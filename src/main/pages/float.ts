@@ -324,7 +324,8 @@ export async function lift(tab: ID, quietly: boolean, away = false): Promise<str
 
 async function lifting(tab: ID, quietly: boolean, away: boolean): Promise<string> {
   if (!floatEnabled()) return 'off'
-  if (floating || homing) return 'busy'
+  await homed
+  if (floating) return 'busy'
   const t = model.tabs.get(tab)
   const rt = runtimes.get(tab)
   const wc = rt?.contents
@@ -347,9 +348,11 @@ async function lifting(tab: ID, quietly: boolean, away: boolean): Promise<string
 /** Float the video of `tab` by hand: the one playing, or the one its page's
  * own button named. False when there is none, or another is out by now. */
 async function floatByHand(tab: ID, win: ID): Promise<boolean> {
+  // A landing still taking its picture: its page comes out of the little window first.
+  await homed
   const rt = runtimes.get(tab)
   const wc = rt?.contents
-  if (!rt?.view || !wc || homing) return false
+  if (!rt?.view || !wc) return false
   const found = await isolated(wc, 'globalThis.__orielFloat.on(false)').catch(() => null)
   if (found !== 'floating') return false
   if (floating || !floatEnabled() || rt.view !== runtimes.get(tab)?.view) { void isolated(wc, 'globalThis.__orielFloat.off()'); return false }
@@ -375,6 +378,8 @@ function closeWindow(f: Floating, quiet: boolean): void {
 /** A landing whose picture is still being taken: the page is still in the
  * little window, so nothing floats out until it is back in its tab. */
 let homing: Floating | null = null
+/** Settled once the landing's picture is taken (at once when none is). */
+let homed: Promise<void> = Promise.resolve()
 
 const within = <T>(p: Promise<T>, ms: number, otherwise: T): Promise<T> =>
   Promise.race([p.catch(() => otherwise), new Promise<T>(r => setTimeout(() => r(otherwise), ms))])
@@ -424,6 +429,8 @@ async function comeHome(f: Floating, c: WindowController): Promise<void> {
   let flying = false
   if (!still && !quietTests && !f.base.isDestroyed() && f.base.isVisible() && !c.base.isDestroyed() && c.base.isVisible() && !c.base.isMinimized()) {
     homing = f
+    let settled!: () => void
+    homed = new Promise(r => { settled = r })
     try {
       const zoom = wc.getZoomFactor() || 1
       const [image, frame] = await Promise.all([
@@ -443,6 +450,7 @@ async function comeHome(f: Floating, c: WindowController): Promise<void> {
       }
     } catch { flying = false }
     if (homing === f) homing = null
+    settled()
   }
   closeWindow(f, flying)
   if (!flying) ghostHide(true)
@@ -452,7 +460,8 @@ async function comeHome(f: Floating, c: WindowController): Promise<void> {
   let landed = false
   // The video in the page, kept unseen while the still flies to it, shown again.
   const showVideo = () => (wc.isDestroyed() ? Promise.resolve(null) : within(isolated(wc, 'globalThis.__orielFloat.home()'), 200, null))
-  const fade = () => { if (flying && !landed) { landed = true; void showVideo(); void ghostFade() } }
+  // Another video floating out meanwhile has put the still away already: nothing more to do with it.
+  const fade = () => { if (flying && !landed) { landed = true; void showVideo(); if (!floating) void ghostFade() } }
   // The page's spot (CSS pixels of its viewport) on the screen, if it can be seen there.
   const onScreen = (s: Spot): { rect: Rect; radius: number } | null => {
     if (c.base.isDestroyed() || wc.isDestroyed()) return null
@@ -484,10 +493,12 @@ async function comeHome(f: Floating, c: WindowController): Promise<void> {
       const guess = onScreen(home)
       if (guess) void ghostFly(guess.rect, guess.radius, light)
     }
-    const safety = flying ? setTimeout(fade, 1500) : null
-    void within(isolated(wc, `globalThis.__orielFloat.landed(${width}, ${still}, ${flying})`), 1200, null).then(at => {
+    // A slow machine lays the page out slowly: the still waits a good while before it gives up.
+    const safety = flying ? setTimeout(fade, 2600) : null
+    void within(isolated(wc, `globalThis.__orielFloat.landed(${width}, ${still}, ${flying})`), 2400, null).then(at => {
       if (safety) clearTimeout(safety)
       if (!flying || landed) return
+      if (floating) { landed = true; void showVideo(); return }
       const to = isSpot(at) ? onScreen(at) : null
       if (!to) { fade(); return }
       landed = true
@@ -601,7 +612,7 @@ model.on('tab-closed', (id: ID) => { if (floating?.tab === id) land() })
 
 /** Oriel left for another app: float.away lifts the video in front. */
 function appLeft(win: ID): void {
-  if (!floatEnabled() || !pref<boolean>('float.away') || floating || homing) return
+  if (!floatEnabled() || !pref<boolean>('float.away') || floating) return
   const w = model.windows.get(win)
   const id = w?.active[w.space]
   if (!w || !id) return
@@ -610,9 +621,10 @@ function appLeft(win: ID): void {
   const view = runtimes.get(id)?.view
   if (!c || !view) return
   void (async () => {
+    await homed
     const t = model.tabs.get(id)
     const wc = runtimes.get(id)?.contents
-    if (!t || !wc || grounded(wc.getURL()) || !t.audible) return
+    if (!t || !wc || floating || grounded(wc.getURL()) || !t.audible) return
     const found = await isolated(wc, 'globalThis.__orielFloat.on(true)').catch(() => null)
     if (found !== 'floating' || floating || !floatEnabled() || anyFocused()) { if (found === 'floating') void isolated(wc, 'globalThis.__orielFloat.off()'); return }
     c.hold(id)

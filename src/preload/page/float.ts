@@ -142,6 +142,8 @@ export function setupFloat(): void {
   let ground = '#ffffff'
   let cover: string | null = null
   let landingRun = 0
+  /** The run its landing() started: a landed() for any other (floated again since) does nothing. */
+  let landingOf = -1
   /** How wide it was in the little window when it started back. */
   let landFrom = 0
   const groundOf = (): string => {
@@ -162,6 +164,8 @@ export function setupFloat(): void {
     if (cover) { try { webFrame.removeInsertedCSS(cover) } catch {} cover = null }
   }
   const frames = (n: number, then: () => void) => { if (n <= 0) then(); else requestAnimationFrame(() => frames(n - 1, then)) }
+  /** A few frames to lay out, or a moment where frames come slowly (a machine without a GPU draws few). */
+  const settle = (then: () => void) => { let done = false; const go = () => { if (!done) { done = true; then() } }; frames(3, () => setTimeout(go, 30)); setTimeout(go, 160) }
 
   // Where the picture is (main/pages/ghost.ts flies a still of it home): the
   // video's own picture inside its box (object-fit contain leaves bars),
@@ -259,6 +263,7 @@ export function setupFloat(): void {
      * where it lands. */
     landing(): Spot | true {
       landingRun++
+      landingOf = landingRun
       dropCover()
       try {
         cover = webFrame.insertCSS(
@@ -281,6 +286,8 @@ export function setupFloat(): void {
      * video waits unseen until home(). */
     landed(width: number, still: boolean, flying = false): Promise<Spot | null> {
       const run = landingRun
+      // Floated out again after its landing began (a site's button at once): that video stays as it is.
+      if (run !== landingOf) return Promise.resolve(null)
       let done = false
       return new Promise(resolve => {
         const finish = () => {
@@ -290,7 +297,7 @@ export function setupFloat(): void {
           const v = back
           if (flying && v) keepAway(v)
           api.off()
-          frames(3, () => setTimeout(() => {
+          settle(() => {
             if (run !== landingRun) { resolve(null); return }
             const at = v && v.isConnected ? spot(v) : null
             back = null
@@ -298,7 +305,7 @@ export function setupFloat(): void {
             if (still || !cover) { dropCover(); return }
             document.documentElement.classList.add('oriel-landing-in')
             setTimeout(() => { if (run === landingRun) dropCover() }, 300)
-          }, 30))
+          })
         }
         const check = () => {
           const w = window.innerWidth

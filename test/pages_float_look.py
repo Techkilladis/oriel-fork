@@ -278,10 +278,10 @@ def main():
         b.wait_for(lambda: not fl()["floating"], within=5, what="landed")
         b.wait_for(lambda: (fl()["ghost"]["last"] or {}).get("how") in ("landed", "faded"), within=5, what="the still home")
         home = fl()["ghost"]["last"]
-        t.ok(home["how"] == "landed", f"its tab picked: a still flies home and lands ({home['how']})")
+        t.ok(home["how"] == "landed", f"its tab picked: a still flies home and lands ({home})")
         t.ok(all(abs(home["from"][k] - frm[k]) < 2 for k in ("x", "y", "width", "height")), f"from just where the little window was ({home['from']}, {frm})")
         win = b.window()["bounds"]
-        to = home["to"]
+        to = home["to"] or {"x": -1, "y": -1, "width": 0, "height": 0}
         t.ok(abs(to["width"] - 640) < 2 and abs(to["height"] - 360) < 2 and win["x"] <= to["x"] and to["x"] + to["width"] <= win["x"] + win["width"]
              and win["y"] <= to["y"] and to["y"] + to["height"] <= win["y"] + win["height"], f"to the video's place in the page, inside the window ({to}, {win})")
         b.wait_for(lambda: not fl()["ghost"]["visible"], within=5, what="the still gone")
@@ -289,6 +289,8 @@ def main():
         t.ok(b.ev(tab, "document.documentElement.classList.contains('oriel-floating') || document.documentElement.classList.contains('oriel-landing')") is False
              and b.ev(tab, "!document.querySelector('video').paused") is True, "the page as it was, its video still playing")
         b.cmd("settings.set", id="motion.instant", value=True)
+        # Paused first: leaving a tab whose video plays and is heard floats it on its own.
+        b.ev(tab, "document.querySelector('video').pause(), 1")
         tab2 = float_it(f"{BASE}/length?again", "again, with Reduce animations")
         b.cmd("tab.open", url=f"{BASE}/length?other2", foreground=True)
         time.sleep(0.6)
