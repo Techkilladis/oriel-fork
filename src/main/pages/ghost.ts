@@ -74,7 +74,8 @@ window.fade = async (ms, shrink) => {
   stop()
   box({ x: b.left, y: b.top, w: b.width, h: b.height }); g.style.transform = 'none'; g.style.transformOrigin = '50% 50%'
   const a = g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: shrink ? 'scale(.96)' : 'none' }], { duration: ms, easing: 'ease-out', fill: 'forwards' })
-  try { await a.finished } catch {}
+  // Its end, or its time: a window that draws no frames never ends an animation.
+  await Promise.race([a.finished.catch(() => {}), new Promise(r => setTimeout(r, ms + 80))])
   stop(); g.style.opacity = '0'; g.style.transformOrigin = '0 0'; now = null; goal = null; moving = null
   return true
 }
@@ -99,7 +100,7 @@ let flight = 0
 let rest: NodeJS.Timeout | null = null
 /** A video floats: the window stays made for its landing, however long it floats. */
 let wanted = false
-let lastFlight: { from: Rect; to: Rect | null; how: string } | null = null
+let lastFlight: { from: Rect; to: Rect | null; how: string; why?: string } | null = null
 
 /** The window and its page, made ahead of time (when a video floats out), so
  * coming back never waits for them. */
@@ -132,6 +133,8 @@ export function noFade(w: BaseWindow): void {
   const api = process.platform === 'win32' ? win32() : null
   if (api && !w.isDestroyed()) { try { api.dwmSet(api.hwnd(w.getNativeWindowHandle()), DWMWA_TRANSITIONS_FORCEDISABLED, 1) } catch {} }
 }
+
+const within = (p: Promise<unknown>, ms: number): Promise<unknown> => Promise.race([p.catch(() => null), new Promise(r => setTimeout(r, ms))])
 
 const run = <T>(js: string): Promise<T> => (view && !view.webContents.isDestroyed() ? view.webContents.executeJavaScript(js, true) as Promise<T> : Promise.reject(new Error('no ghost')))
 
@@ -169,11 +172,14 @@ export function ghostFly(to: Rect, radius: number, light: boolean): Promise<bool
     .then(ok => ok && id === flight, () => { if (id === flight) ghostHide(true); return false })
 }
 
+/** Why the still didn't fly where it was going (for the bench). */
+export function ghostWhy(why: string): void { if (lastFlight) lastFlight.why = lastFlight.why ? `${lastFlight.why}; ${why}` : why }
+
 /** Landed on the video playing in the page: the picture fades into it, and goes. */
 export async function ghostLand(): Promise<void> {
   const id = flight
   if (lastFlight) lastFlight.how = 'landed'
-  await run('fade(140, false)').catch(() => null)
+  await within(run('fade(140, false)'), 600)
   if (id === flight) ghostHide(true)
 }
 
@@ -181,7 +187,7 @@ export async function ghostLand(): Promise<void> {
 export async function ghostFade(): Promise<void> {
   const id = flight
   if (lastFlight) lastFlight.how = 'faded'
-  await run('fade(160, true)').catch(() => null)
+  await within(run('fade(160, true)'), 600)
   if (id === flight) ghostHide(true)
 }
 

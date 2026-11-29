@@ -43,7 +43,7 @@ import { pref } from './facts'
 import { keepOnPage } from '../views/guard'
 import { win32 } from '../win/user32'
 import { savingPower } from '../window/power'
-import { ghostFade, ghostFly, ghostHide, ghostInfo, ghostLand, ghostReady, ghostShow, noFade } from './ghost'
+import { ghostFade, ghostFly, ghostHide, ghostInfo, ghostLand, ghostReady, ghostShow, ghostWhy, noFade } from './ghost'
 
 /** The buttons' own page (src/ui/float.html), built beside the interface's. */
 const controlsPage = join(dirname(fileURLToPath(import.meta.url)), '../ui/float.html')
@@ -480,7 +480,7 @@ async function comeHome(f: Floating, c: WindowController): Promise<void> {
     // little window holds the page, and the window's hold stays.
     if (floating?.view === f.view) { if (flying) ghostHide(); return }
     c.release(f.tab)
-    if (c.base.isDestroyed() || !model.onScreen(f.tab)) { if (!wc.isDestroyed() && floating?.view !== f.view) void isolated(wc, 'globalThis.__orielFloat.off()'); fade(); return }
+    if (c.base.isDestroyed() || !model.onScreen(f.tab)) { if (!wc.isDestroyed() && floating?.view !== f.view) void isolated(wc, 'globalThis.__orielFloat.off()'); ghostWhy('its tab not in sight'); fade(); return }
     c.placePages()
     if (wc.isDestroyed() || floating?.view === f.view) { if (flying) ghostHide(); return }
     const zoom = wc.getZoomFactor() || 1
@@ -489,18 +489,22 @@ async function comeHome(f: Floating, c: WindowController): Promise<void> {
     // A first guess, so the still sets off at once: where the video sat as it
     // floated out, when the page is as big as it was then. Where it really is
     // comes a moment later, and the still turns there if it differs.
+    if (flying) {
+      if (!isSpot(home)) ghostWhy(home === null ? 'no guess: landing() answered late' : 'no guess: nothing kept')
+      else if (Math.abs(home[5] - width) > 2 || Math.abs(home[6] - Math.round(slot.height / zoom)) > 2) ghostWhy(`no guess: ${home[5]}x${home[6]} then, ${width} now`)
+    }
     if (flying && isSpot(home) && Math.abs(home[5] - width) <= 2 && Math.abs(home[6] - Math.round(slot.height / zoom)) <= 2) {
       const guess = onScreen(home)
       if (guess) void ghostFly(guess.rect, guess.radius, light)
     }
     // A slow machine lays the page out slowly: the still waits a good while before it gives up.
-    const safety = flying ? setTimeout(fade, 2600) : null
+    const safety = flying ? setTimeout(() => { ghostWhy('no answer from the page in time'); fade() }, 2600) : null
     void within(isolated(wc, `globalThis.__orielFloat.landed(${width}, ${still}, ${flying})`), 2400, null).then(at => {
       if (safety) clearTimeout(safety)
       if (!flying || landed) return
       if (floating) { landed = true; void showVideo(); return }
       const to = isSpot(at) ? onScreen(at) : null
-      if (!to) { fade(); return }
+      if (!to) { ghostWhy(isSpot(at) ? `out of sight: ${JSON.stringify({ at, slot: f.view.getBounds(), cb: c.base.getContentBounds() })}` : `no spot: ${JSON.stringify(at)}`); fade(); return }
       landed = true
       // There: the video shows again under the still, which then fades into it.
       void ghostFly(to.rect, to.radius, light).then(ok => showVideo().then(() => { if (ok) void ghostLand() }))

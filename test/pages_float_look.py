@@ -284,8 +284,8 @@ def main():
         to = home["to"] or {"x": -1, "y": -1, "width": 0, "height": 0}
         t.ok(abs(to["width"] - 640) < 2 and abs(to["height"] - 360) < 2 and win["x"] <= to["x"] and to["x"] + to["width"] <= win["x"] + win["width"]
              and win["y"] <= to["y"] and to["y"] + to["height"] <= win["y"] + win["height"], f"to the video's place in the page, inside the window ({to}, {win})")
-        b.wait_for(lambda: not fl()["ghost"]["visible"], within=5, what="the still gone")
-        t.ok(True, "landed, the still fades into the video and goes")
+        gone = b.wait_for(lambda: not fl()["ghost"]["visible"], within=5, what="the still gone")
+        t.ok(gone, "landed, the still fades into the video and goes")
         t.ok(b.ev(tab, "document.documentElement.classList.contains('oriel-floating') || document.documentElement.classList.contains('oriel-landing')") is False
              and b.ev(tab, "!document.querySelector('video').paused") is True, "the page as it was, its video still playing")
         b.cmd("settings.set", id="motion.instant", value=True)
@@ -297,7 +297,8 @@ def main():
         b.cmd("tab.select", id=tab2)
         b.wait_for(lambda: not fl()["floating"], within=5, what="landed")
         time.sleep(0.6)
-        t.ok(fl()["ghost"]["last"] == home and not fl()["ghost"]["visible"], "with Reduce animations nothing flies: it is simply back")
+        g = fl()["ghost"]
+        t.ok(all(g["last"].get(k) == home.get(k) for k in ("from", "to", "how")) and not g["visible"], f"with Reduce animations nothing flies: it is simply back ({g})")
         b.cmd("settings.set", id="motion.instant", value=False)
     except Exception as error:
         import traceback
