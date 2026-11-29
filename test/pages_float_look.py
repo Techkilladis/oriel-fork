@@ -271,11 +271,14 @@ def main():
         # carpa, 29 Nov 2026: the way back looked awful).
         pointer(None)
         frm = fl()["floating"]["bounds"]
-        b.cmd("tab.open", url=f"{BASE}/length?other", foreground=True)
+        other = b.cmd("tab.open", url=f"{BASE}/length?other", foreground=True)
+        # In front for good before going back (a slow machine brings a new tab forward late).
+        b.wait_for(lambda: b.window()["activeID"] == other, within=10, what="the other tab in front")
         time.sleep(0.6)
         t.ok(fl()["floating"] is not None, "another tab picked: it still floats")
         b.cmd("tab.select", id=tab)
         b.wait_for(lambda: not fl()["floating"], within=5, what="landed")
+        t.ok(b.window()["activeID"] == tab, "its tab in front")
         b.wait_for(lambda: (fl()["ghost"]["last"] or {}).get("how") in ("landed", "faded"), within=5, what="the still home")
         home = fl()["ghost"]["last"]
         t.ok(home["how"] == "landed", f"its tab picked: a still flies home and lands ({home})")
@@ -292,7 +295,8 @@ def main():
         # Paused first: leaving a tab whose video plays and is heard floats it on its own.
         b.ev(tab, "document.querySelector('video').pause(), 1")
         tab2 = float_it(f"{BASE}/length?again", "again, with Reduce animations")
-        b.cmd("tab.open", url=f"{BASE}/length?other2", foreground=True)
+        other2 = b.cmd("tab.open", url=f"{BASE}/length?other2", foreground=True)
+        b.wait_for(lambda: b.window()["activeID"] == other2, within=10, what="the other tab in front")
         time.sleep(0.6)
         b.cmd("tab.select", id=tab2)
         b.wait_for(lambda: not fl()["floating"], within=5, what="landed")

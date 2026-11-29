@@ -480,7 +480,7 @@ async function comeHome(f: Floating, c: WindowController): Promise<void> {
     // little window holds the page, and the window's hold stays.
     if (floating?.view === f.view) { if (flying) ghostHide(); return }
     c.release(f.tab)
-    if (c.base.isDestroyed() || !model.onScreen(f.tab)) { if (!wc.isDestroyed() && floating?.view !== f.view) void isolated(wc, 'globalThis.__orielFloat.off()'); ghostWhy('its tab not in sight'); fade(); return }
+    if (c.base.isDestroyed() || !model.onScreen(f.tab)) { if (!wc.isDestroyed() && floating?.view !== f.view) void isolated(wc, 'globalThis.__orielFloat.off()'); ghostWhy(`its tab not in sight (in front: ${model.windows.get(f.win)?.active[model.windows.get(f.win)?.space ?? ''] ?? 'none'}, its tab: ${f.tab}, window gone: ${c.base.isDestroyed()})`); fade(); return }
     c.placePages()
     if (wc.isDestroyed() || floating?.view === f.view) { if (flying) ghostHide(); return }
     const zoom = wc.getZoomFactor() || 1
