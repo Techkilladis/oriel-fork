@@ -38,10 +38,12 @@ import { need } from '../context'
 import { quietTests } from '../context'
 import { probe } from '../paths'
 import { runtimes } from '../views/tabs'
-import { allControllers, controllerFor, registerSlice } from '../views/window'
+import { allControllers, controllerFor, registerSlice, type WindowController } from '../views/window'
 import { pref } from './facts'
 import { keepOnPage } from '../views/guard'
 import { win32 } from '../win/user32'
+import { savingPower } from '../window/power'
+import { ghostFade, ghostFly, ghostHide, ghostInfo, ghostLand, ghostReady, ghostShow, noFade } from './ghost'
 
 /** The buttons' own page (src/ui/float.html), built beside the interface's. */
 const controlsPage = join(dirname(fileURLToPath(import.meta.url)), '../ui/float.html')
@@ -169,6 +171,9 @@ function tell(f: Floating, o: Record<string, unknown>): void {
 }
 
 function openWindow(tab: ID, win: ID, view: WebContentsView, away: boolean): Floating {
+  // A still of the last one still flying home goes; the next landing's window is made now.
+  ghostHide()
+  if (!quietTests) void ghostReady()
   const spot = firstSpot()
   const base = new BaseWindow({
     ...spot, frame: false, show: false, alwaysOnTop: true, skipTaskbar: true, resizable: true, minimizable: false, maximizable: false,
@@ -319,7 +324,7 @@ export async function lift(tab: ID, quietly: boolean, away = false): Promise<str
 
 async function lifting(tab: ID, quietly: boolean, away: boolean): Promise<string> {
   if (!floatEnabled()) return 'off'
-  if (floating) return 'busy'
+  if (floating || homing) return 'busy'
   const t = model.tabs.get(tab)
   const rt = runtimes.get(tab)
   const wc = rt?.contents
@@ -332,7 +337,7 @@ async function lifting(tab: ID, quietly: boolean, away: boolean): Promise<string
   if (found !== 'floating') return `found ${found}`
   // Its tab in front again meanwhile, or another video out, or the switch
   // turned off: nothing moves.
-  if (floating || !floatEnabled() || model.onScreen(tab) || rt.view !== runtimes.get(tab)?.view) { void isolated(wc, 'globalThis.__orielFloat.off()'); return 'none' }
+  if (floating || homing || !floatEnabled() || model.onScreen(tab) || rt.view !== runtimes.get(tab)?.view) { void isolated(wc, 'globalThis.__orielFloat.off()'); return 'none' }
   floating = openWindow(tab, win.id, rt.view, away)
   liftedAway = away
   markAll()
@@ -344,7 +349,7 @@ async function lifting(tab: ID, quietly: boolean, away: boolean): Promise<string
 async function floatByHand(tab: ID, win: ID): Promise<boolean> {
   const rt = runtimes.get(tab)
   const wc = rt?.contents
-  if (!rt?.view || !wc) return false
+  if (!rt?.view || !wc || homing) return false
   const found = await isolated(wc, 'globalThis.__orielFloat.on(false)').catch(() => null)
   if (found !== 'floating') return false
   if (floating || !floatEnabled() || rt.view !== runtimes.get(tab)?.view) { void isolated(wc, 'globalThis.__orielFloat.off()'); return false }
@@ -355,6 +360,28 @@ async function floatByHand(tab: ID, win: ID): Promise<boolean> {
   return true
 }
 
+/** The little window goes, its page taken out first. No fade of Windows' own
+ * when a picture of it has taken its place (it would fade in the corner
+ * beside the picture flying away). */
+function closeWindow(f: Floating, quiet: boolean): void {
+  const kids = f.base.isDestroyed() ? [] : f.base.contentView.children
+  if (kids.includes(f.view)) f.base.contentView.removeChildView(f.view)
+  if (!f.controls.webContents.isDestroyed()) f.controls.webContents.close()
+  if (f.base.isDestroyed()) return
+  if (quiet) noFade(f.base)
+  f.base.destroy()
+}
+
+/** A landing whose picture is still being taken: the page is still in the
+ * little window, so nothing floats out until it is back in its tab. */
+let homing: Floating | null = null
+
+const within = <T>(p: Promise<T>, ms: number, otherwise: T): Promise<T> =>
+  Promise.race([p.catch(() => otherwise), new Promise<T>(r => setTimeout(() => r(otherwise), ms))])
+
+type Spot = [number, number, number, number, number, number, number]
+const isSpot = (v: unknown): v is Spot => Array.isArray(v) && v.length >= 7 && v.every(n => typeof n === 'number' && Number.isFinite(n))
+
 /** Back into its tab (Browser.land): the little window closes whatever else is true. */
 export function land(): void {
   const f = floating
@@ -364,45 +391,112 @@ export function land(): void {
   held = null
   clearInterval(f.ticker)
   clearInterval(f.watcher)
-  const kids = f.base.isDestroyed() ? [] : f.base.contentView.children
-  if (kids.includes(f.view)) f.base.contentView.removeChildView(f.view)
-  if (!f.controls.webContents.isDestroyed()) f.controls.webContents.close()
-  if (!f.base.isDestroyed()) f.base.destroy()
   const wc = f.view.webContents
   const c = controllerFor(f.win)
   const back = !!c && model.onScreen(f.tab)
   if (!back || wc.isDestroyed()) {
+    closeWindow(f, false)
+    ghostHide(true)
     c?.release(f.tab)
     if (back) c.placePages()
     if (!wc.isDestroyed()) void isolated(wc, 'globalThis.__orielFloat.off()')
     markAll()
     return
   }
-  // On screen again (its tab picked, Oriel come back to, the back button).
-  // The page lets go of its floating look only once it is back at its own
-  // size: done while it was still the little window's size, it laid itself
-  // out small (a player's mini layout) and again at full size, and the return
-  // stuttered. Even after, the stretched video showed full size for a moment
-  // and then jumped into the page. So it comes back covered with its own
-  // ground colour, lays itself out, and the cover fades (preload/page/float.ts
-  // landing, landed). A page that doesn't answer is placed all the same.
+  markAll()
+  void comeHome(f, c)
+}
+
+/** On screen again (its tab picked, Oriel come back to, the back button).
+ * A still of the video takes the little window's place (main/pages/ghost.ts)
+ * and flies to where the video sits in the page, while the page comes back
+ * in its tab. The page lets go of its floating look only once it is back at
+ * its own size: done while it was still the little window's size, it laid
+ * itself out small (a player's mini layout) and again at full size, and the
+ * return stuttered. So it comes back covered with its own ground colour,
+ * lays itself out, and the cover fades as the still arrives
+ * (preload/page/float.ts landing, landed). A page that doesn't answer is
+ * placed all the same; with Reduce motion nothing flies. */
+async function comeHome(f: Floating, c: WindowController): Promise<void> {
+  const wc = f.view.webContents
   const still = !!pref<boolean>('motion.instant')
+  const light = savingPower()
+  let flying = false
+  if (!still && !quietTests && !f.base.isDestroyed() && f.base.isVisible() && !c.base.isDestroyed() && c.base.isVisible() && !c.base.isMinimized()) {
+    homing = f
+    try {
+      const zoom = wc.getZoomFactor() || 1
+      const [image, frame] = await Promise.all([
+        within(wc.capturePage(), 160, null),
+        within(isolated(wc, 'globalThis.__orielFloat.frame()'), 160, null),
+      ])
+      if (image && !image.isEmpty() && !f.base.isDestroyed()) {
+        const win = f.base.getContentBounds()
+        const size = f.view.getBounds()
+        // The picture alone, without the bars the window shows around a video of another shape.
+        const pic = isSpot(frame) ? { x: frame[0] * zoom, y: frame[1] * zoom, width: frame[2] * zoom, height: frame[3] * zoom } : { x: 0, y: 0, width: size.width, height: size.height }
+        const k = image.getSize().width / Math.max(1, size.width)
+        const crop = { x: Math.round(pic.x * k), y: Math.round(pic.y * k), width: Math.round(pic.width * k), height: Math.round(pic.height * k) }
+        const fills = pic.width >= size.width - 2 && pic.height >= size.height - 2
+        const part = crop.width > 4 && crop.height > 4 ? image.crop(crop) : image
+        flying = await within(ghostShow(part, { x: win.x + pic.x, y: win.y + pic.y, width: pic.width, height: pic.height }, c.base.getContentBounds(), fills ? 8 : 0), 220, false)
+      }
+    } catch { flying = false }
+    if (homing === f) homing = null
+  }
+  closeWindow(f, flying)
+  if (!flying) ghostHide(true)
+  // Its page gone meanwhile (the tab closed as the still was taken).
+  if (wc.isDestroyed()) { ghostHide(true); c.release(f.tab); if (!c.base.isDestroyed()) c.placePages(); markAll(); return }
   let placed = false
-  const place = () => {
+  let landed = false
+  // The video in the page, kept unseen while the still flies to it, shown again.
+  const showVideo = () => (wc.isDestroyed() ? Promise.resolve(null) : within(isolated(wc, 'globalThis.__orielFloat.home()'), 200, null))
+  const fade = () => { if (flying && !landed) { landed = true; void showVideo(); void ghostFade() } }
+  // The page's spot (CSS pixels of its viewport) on the screen, if it can be seen there.
+  const onScreen = (s: Spot): { rect: Rect; radius: number } | null => {
+    if (c.base.isDestroyed() || wc.isDestroyed()) return null
+    const z = wc.getZoomFactor() || 1
+    const slot = f.view.getBounds(), cb = c.base.getContentBounds()
+    const rect = { x: cb.x + slot.x + s[0] * z, y: cb.y + slot.y + s[1] * z, width: s[2] * z, height: s[3] * z }
+    const seen = Math.max(0, Math.min(rect.x + rect.width, cb.x + slot.x + slot.width) - Math.max(rect.x, cb.x + slot.x)) *
+      Math.max(0, Math.min(rect.y + rect.height, cb.y + slot.y + slot.height) - Math.max(rect.y, cb.y + slot.y))
+    if (rect.width < 60 || rect.height < 34 || seen < rect.width * rect.height * 0.5) return null
+    return { rect, radius: s[4] * z }
+  }
+  const place = (home: unknown) => {
     if (placed) return
     placed = true
     // Floated again meanwhile (Oriel left again within the moment): its new
     // little window holds the page, and the window's hold stays.
-    if (floating?.view === f.view) return
+    if (floating?.view === f.view) { if (flying) ghostHide(); return }
     c.release(f.tab)
-    if (c.base.isDestroyed() || !model.onScreen(f.tab)) { if (!wc.isDestroyed() && floating?.view !== f.view) void isolated(wc, 'globalThis.__orielFloat.off()'); return }
+    if (c.base.isDestroyed() || !model.onScreen(f.tab)) { if (!wc.isDestroyed() && floating?.view !== f.view) void isolated(wc, 'globalThis.__orielFloat.off()'); fade(); return }
     c.placePages()
-    if (wc.isDestroyed() || floating?.view === f.view) return
-    const width = Math.round(f.view.getBounds().width / (wc.getZoomFactor() || 1))
-    void isolated(wc, `globalThis.__orielFloat.landed(${width}, ${still})`).catch(() => {})
+    if (wc.isDestroyed() || floating?.view === f.view) { if (flying) ghostHide(); return }
+    const zoom = wc.getZoomFactor() || 1
+    const slot = f.view.getBounds()
+    const width = Math.round(slot.width / zoom)
+    // A first guess, so the still sets off at once: where the video sat as it
+    // floated out, when the page is as big as it was then. Where it really is
+    // comes a moment later, and the still turns there if it differs.
+    if (flying && isSpot(home) && Math.abs(home[5] - width) <= 2 && Math.abs(home[6] - Math.round(slot.height / zoom)) <= 2) {
+      const guess = onScreen(home)
+      if (guess) void ghostFly(guess.rect, guess.radius, light)
+    }
+    const safety = flying ? setTimeout(fade, 1500) : null
+    void within(isolated(wc, `globalThis.__orielFloat.landed(${width}, ${still}, ${flying})`), 1200, null).then(at => {
+      if (safety) clearTimeout(safety)
+      if (!flying || landed) return
+      const to = isSpot(at) ? onScreen(at) : null
+      if (!to) { fade(); return }
+      landed = true
+      // There: the video shows again under the still, which then fades into it.
+      void ghostFly(to.rect, to.radius, light).then(ok => showVideo().then(() => { if (ok) void ghostLand() }))
+    })
   }
   void isolated(wc, 'globalThis.__orielFloat.landing()').catch(() => null).then(place)
-  setTimeout(place, 250)
+  setTimeout(() => place(null), 250)
   markAll()
 }
 
@@ -414,6 +508,8 @@ function goBack(): void {
   const win = model.windows.get(f.win)
   const c = controllerFor(f.win)
   const there = !!win && model.tabs.has(f.tab)
+  // The window up first, so the video can fly into it.
+  if (there && c?.base.isMinimized()) c.base.restore()
   if (there) model.selectTab(win!, f.tab)
   land()
   if (there) { c?.base.show(); c?.base.focus(); c?.focusPage() }
@@ -505,7 +601,7 @@ model.on('tab-closed', (id: ID) => { if (floating?.tab === id) land() })
 
 /** Oriel left for another app: float.away lifts the video in front. */
 function appLeft(win: ID): void {
-  if (!floatEnabled() || !pref<boolean>('float.away') || floating) return
+  if (!floatEnabled() || !pref<boolean>('float.away') || floating || homing) return
   const w = model.windows.get(win)
   const id = w?.active[w.space]
   if (!w || !id) return
@@ -613,6 +709,7 @@ export function floatInfo() {
     floating: f ? { tab: f.tab, win: f.win, bounds: f.base.getBounds(), tucked: !!f.tuckedFrom, away: f.away, holdsPage: f.base.contentView.children.includes(f.view), controls: f.controls.webContents.id, near: f.near, hwnd: f.base.getNativeWindowHandle().readBigUInt64LE(0).toString(), visible: f.base.isVisible(), opacity: f.base.getOpacity(), onTop: f.base.isAlwaysOnTop(), minimized: f.base.isMinimized() } : null,
     fade: { level: fadeLevel(), alpha, watching: !!fader, ...fadeProbe() },
     lifts: lifts.slice(-5),
+    ghost: ghostInfo(),
   }
 }
 export function floatControls(): WebContents | null { return floating && !floating.controls.webContents.isDestroyed() ? floating.controls.webContents : null }

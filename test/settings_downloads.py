@@ -200,6 +200,15 @@ ev(dl, "[...document.querySelectorAll('.dl-row.kept')].find(r => r.querySelector
 time.sleep(0.3)
 t.ok(f"open:{folder / 'a.bin'}" in b.call({"do": "settings.state"})["opened"], "a click on the row opens the file")
 t.ok("Clearing the list leaves the files where they are" in ev(dl, "document.querySelector('.plate-foot').innerText"), "the foot: Clearing the list leaves the files where they are")
+# Copy Address: a button on the row (carpa, 29 Nov 2026: there was none), and its right-click.
+row_a = "[...document.querySelectorAll('.dl-row.kept')].find(r => r.querySelector('.dl-name').textContent === 'a.bin')"
+t.ok(ev(dl, f"{row_a}.querySelector('[data-act=copy]').getAttribute('aria-label')") == "Copy Address", "a kept row has a Copy Address button")
+b.call({"do": "ctxmenu.clipboard", "op": "clear"})
+ev(dl, f"{row_a}.querySelector('[data-act=copy]').click()")
+b.wait_for(lambda: (b.call({"do": "ctxmenu.clipboard"}).get("text") or "").endswith("/file/a.bin"), within=5, what="the address copied")
+t.ok(True, "it copies the file's address")
+b.wait_for(lambda: ev(dl, "document.querySelector('.st-said') && document.querySelector('.st-said').textContent") == "Address copied", within=5, what="Address copied said")
+t.ok(ev(dl, f"{row_a}.querySelector('[data-act=copy]').getAttribute('aria-label')") == "Address copied", "says Address copied at the page's foot, and the button shows its check a moment")
 
 # 8. Floating by the button.
 b.cmd("settings.set", id="downloads.open", value="popover")
@@ -215,6 +224,11 @@ b.wait_for(lambda: b.ui("[...document.querySelectorAll('.dlf .dl-row.live .dl-na
 t.ok(True, "a download starting while the card is open shows in it at once")
 t.ok(b.ui("!!document.querySelector('.dlf .dl-row.live [data-act=pause]') && !!document.querySelector('.dlf .dl-row.live [data-act=cancel]')", root="overlay"),
      "with Pause and Cancel by its name")
+b.call({"do": "ctxmenu.clipboard", "op": "clear"})
+b.ui("document.querySelector('.dlf .dl-row.live [data-act=copy]').click()", root="overlay")
+b.wait_for(lambda: (b.call({"do": "ctxmenu.clipboard"}).get("text") or "").endswith("/file/l.bin?size=900000&gate=l"), within=5, what="the live address copied")
+t.ok(b.ui("document.querySelector('.dlf .dl-row.live [data-act=copy]').getAttribute('aria-label')", root="overlay") == "Address copied",
+     "and Copy Address while it comes in: the address on the clipboard, a check on the button")
 web.gate("l").set()
 b.wait_for(lambda: b.ui("![...document.querySelectorAll('.dlf .dl-row.live .dl-name')].some(e => e.textContent === 'l.bin')", root="overlay"), within=15, what="done in the card")
 t.ok(b.ui("[...document.querySelectorAll('.dlf .dl-row.kept .dl-name')].some(e => e.textContent === 'l.bin')", root="overlay"), "done, it moves to Completed in the card by itself")

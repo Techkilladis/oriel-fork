@@ -264,6 +264,39 @@ def main():
         b.wait_for(lambda: abs(b.ev(tab, "document.querySelector('video').currentTime") - length * 0.8) < 3, within=5, what="the drag seeking")
         t.ok(True, "dragging along it follows the pointer (to four fifths)")
         t.ok(abs(float(ctl("parseFloat(document.querySelector('.track i').style.width)")) - 80) < 6, "and the line shows where it is")
+
+        print("- the way home")
+        # Its tab in front again: a still of it takes the little window's place
+        # and flies into the video's place in the page (main/pages/ghost.ts;
+        # carpa, 29 Nov 2026: the way back looked awful).
+        pointer(None)
+        frm = fl()["floating"]["bounds"]
+        b.cmd("tab.open", url=f"{BASE}/length?other", foreground=True)
+        time.sleep(0.6)
+        t.ok(fl()["floating"] is not None, "another tab picked: it still floats")
+        b.cmd("tab.select", id=tab)
+        b.wait_for(lambda: not fl()["floating"], within=5, what="landed")
+        b.wait_for(lambda: (fl()["ghost"]["last"] or {}).get("how") in ("landed", "faded"), within=5, what="the still home")
+        home = fl()["ghost"]["last"]
+        t.ok(home["how"] == "landed", f"its tab picked: a still flies home and lands ({home['how']})")
+        t.ok(all(abs(home["from"][k] - frm[k]) < 2 for k in ("x", "y", "width", "height")), f"from just where the little window was ({home['from']}, {frm})")
+        win = b.window()["bounds"]
+        to = home["to"]
+        t.ok(abs(to["width"] - 640) < 2 and abs(to["height"] - 360) < 2 and win["x"] <= to["x"] and to["x"] + to["width"] <= win["x"] + win["width"]
+             and win["y"] <= to["y"] and to["y"] + to["height"] <= win["y"] + win["height"], f"to the video's place in the page, inside the window ({to}, {win})")
+        b.wait_for(lambda: not fl()["ghost"]["visible"], within=5, what="the still gone")
+        t.ok(True, "landed, the still fades into the video and goes")
+        t.ok(b.ev(tab, "document.documentElement.classList.contains('oriel-floating') || document.documentElement.classList.contains('oriel-landing')") is False
+             and b.ev(tab, "!document.querySelector('video').paused") is True, "the page as it was, its video still playing")
+        b.cmd("settings.set", id="motion.instant", value=True)
+        tab2 = float_it(f"{BASE}/length?again", "again, with Reduce animations")
+        b.cmd("tab.open", url=f"{BASE}/length?other2", foreground=True)
+        time.sleep(0.6)
+        b.cmd("tab.select", id=tab2)
+        b.wait_for(lambda: not fl()["floating"], within=5, what="landed")
+        time.sleep(0.6)
+        t.ok(fl()["ghost"]["last"] == home and not fl()["ghost"]["visible"], "with Reduce animations nothing flies: it is simply back")
+        b.cmd("settings.set", id="motion.instant", value=False)
     except Exception as error:
         import traceback
         traceback.print_exc()

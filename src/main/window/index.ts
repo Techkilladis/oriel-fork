@@ -72,6 +72,8 @@ benchRequest('window.room', req => {
   return { rect: null }
 })
 benchRequest('window.focus', req => { const c = pick(req.window); c.base.focus(); return {} })
+// Above everything for a screen recording, without taking the keys from whoever works beside it.
+benchRequest('window.top', req => { const c = pick(req.window); c.base.setAlwaysOnTop(!!req.on, 'floating'); return { top: c.base.isAlwaysOnTop() } })
 benchRequest('window.restore', req => { const c = pick(req.window); c.base.restore(); return {} })
 // A press, a few moves with the button held, a release, as the interface's
 // view gets them from a person (globalX/Y give the events their screen place).

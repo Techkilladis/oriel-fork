@@ -163,6 +163,63 @@ export function setupFloat(): void {
   }
   const frames = (n: number, then: () => void) => { if (n <= 0) then(); else requestAnimationFrame(() => frames(n - 1, then)) }
 
+  // Where the picture is (main/pages/ghost.ts flies a still of it home): the
+  // video's own picture inside its box (object-fit contain leaves bars),
+  // cut to what its clipping boxes and the viewport let show, with the
+  // corner it shows. CSS pixels of the viewport.
+  type Spot = [x: number, y: number, w: number, h: number, radius: number, vw: number, vh: number]
+  const spot = (v: HTMLVideoElement): Spot | null => {
+    const b = v.getBoundingClientRect()
+    const cs = getComputedStyle(v)
+    const px = (s: string) => parseFloat(s) || 0
+    let x = b.left + px(cs.borderLeftWidth) + px(cs.paddingLeft), y = b.top + px(cs.borderTopWidth) + px(cs.paddingTop)
+    let w = b.width - px(cs.borderLeftWidth) - px(cs.paddingLeft) - px(cs.borderRightWidth) - px(cs.paddingRight)
+    let h = b.height - px(cs.borderTopWidth) - px(cs.paddingTop) - px(cs.borderBottomWidth) - px(cs.paddingBottom)
+    const iw = v.videoWidth, ih = v.videoHeight
+    if (iw > 0 && ih > 0 && w > 0 && h > 0 && (cs.objectFit === 'contain' || cs.objectFit === 'scale-down')) {
+      let s = Math.min(w / iw, h / ih)
+      if (cs.objectFit === 'scale-down') s = Math.min(1, s)
+      x += (w - iw * s) / 2; y += (h - ih * s) / 2; w = iw * s; h = ih * s
+    }
+    let x1 = Math.min(x + w, innerWidth), y1 = Math.min(y + h, innerHeight)
+    x = Math.max(0, x); y = Math.max(0, y)
+    // Its corners: the first box from the video up that rounds them and sits at the picture's edge.
+    let radius = 0
+    let up: Element | null = v
+    for (let i = 0; up && up !== document.body && up !== document.documentElement && i < 8; i++, up = up.parentElement) {
+      const s = getComputedStyle(up)
+      const clips = up === v || s.overflowX !== 'visible' || s.overflowY !== 'visible' || s.clipPath !== 'none'
+      if (!clips) continue
+      const r = up.getBoundingClientRect()
+      if (up !== v) { x = Math.max(x, r.left); y = Math.max(y, r.top); x1 = Math.min(x1, r.right); y1 = Math.min(y1, r.bottom) }
+      const round = px(s.borderTopLeftRadius)
+      if (!radius && round > 0 && Math.abs(r.left - x) < 4 && Math.abs(r.top - y) < 4 && Math.abs(r.right - x1) < 4 && Math.abs(r.bottom - y1) < 4) radius = round
+    }
+    if (x1 - x < 2 || y1 - y < 2) return null
+    return [x, y, x1 - x, y1 - y, radius, innerWidth, innerHeight]
+  }
+  /** Where it sat in its page as it floated out: where it should come back to. */
+  let home: Spot | null = null
+  /** The video coming back, until it has landed. */
+  let back: HTMLVideoElement | null = null
+  // While the still flies home the video waits unseen in its place (its
+  // player's own ground shows), so the page never shows it twice; the main
+  // process shows it again as the still arrives (home), or this does after a while.
+  const AWAY = 'data-oriel-home'
+  let awaySheet: string | null = null
+  let awayTimer: ReturnType<typeof setTimeout> | undefined
+  const showAgain = () => {
+    clearTimeout(awayTimer)
+    for (const el of document.querySelectorAll(`[${AWAY}]`)) el.removeAttribute(AWAY)
+    if (awaySheet) { try { webFrame.removeInsertedCSS(awaySheet) } catch {} awaySheet = null }
+  }
+  const keepAway = (v: HTMLVideoElement) => {
+    showAgain()
+    v.setAttribute(AWAY, '')
+    try { awaySheet = webFrame.insertCSS(`[${AWAY}] { opacity:0 !important }`, { cssOrigin: 'user' }) } catch {}
+    awayTimer = setTimeout(showAgain, 2000)
+  }
+
   const api = {
     on(quietly: boolean): 'floating' | 'none' {
       // One a site's button named floats even paused; else the one playing.
@@ -175,8 +232,11 @@ export function setupFloat(): void {
       if (!v) return 'none'
       landingRun++
       dropCover()
+      showAgain()
       api.off()
       ground = groundOf()
+      home = spot(v)
+      back = null
       video = v
       v.setAttribute(MARK, '')
       document.documentElement.classList.add('oriel-floating')
@@ -190,47 +250,69 @@ export function setupFloat(): void {
       if (sheet) { try { webFrame.removeInsertedCSS(sheet) } catch {} sheet = null }
       video = null
     },
-    /** Coming back into sight: covered first, before the window shows it. */
-    landing(): boolean {
+    /** The picture in the little window, while it floats (for the still that flies home). */
+    frame(): Spot | null {
+      return video ? spot(video) : null
+    },
+    /** Coming back into sight: covered first, before the window shows it.
+     * Says where the video sat before it floated, for a first guess of
+     * where it lands. */
+    landing(): Spot | true {
       landingRun++
       dropCover()
       try {
         cover = webFrame.insertCSS(
           'html.oriel-landing::after { content:"" !important; display:block !important; position:fixed !important; inset:0 !important;' +
           ` z-index:2147483647 !important; background:${ground} !important; pointer-events:none !important; opacity:1 !important; visibility:visible !important }` +
-          ' html.oriel-landing.oriel-landing-in::after { opacity:0 !important; transition:opacity .16s ease-out !important }',
+          ' html.oriel-landing.oriel-landing-in::after { opacity:0 !important; transition:opacity .24s ease-out !important }',
           { cssOrigin: 'user' })
       } catch {}
       document.documentElement.classList.add('oriel-landing')
       landFrom = window.innerWidth
-      return true
+      back = video
+      return home ?? true
     },
     /** In its tab, about `width` wide (CSS pixels, what the main process
      * read; the view may not have its new size yet): its own look again once
      * the page has changed size from the little window's, a few frames to
-     * lay out (a player redraws at its new size), then the cover goes. */
-    landed(width: number, still: boolean): void {
+     * lay out (a player redraws at its new size), then the cover goes.
+     * Answers, as the cover starts to go, where the video now is (null:
+     * gone, or out of sight). flying: a still is on its way to it, so the
+     * video waits unseen until home(). */
+    landed(width: number, still: boolean, flying = false): Promise<Spot | null> {
       const run = landingRun
       let done = false
-      const finish = () => {
-        if (done || run !== landingRun) return
-        done = true
-        window.removeEventListener('resize', check)
-        api.off()
-        frames(3, () => setTimeout(() => {
-          if (run !== landingRun) return
-          if (still || !cover) { dropCover(); return }
-          document.documentElement.classList.add('oriel-landing-in')
-          setTimeout(() => { if (run === landingRun) dropCover() }, 220)
-        }, 30))
-      }
-      const check = () => {
-        const w = window.innerWidth
-        if (Math.abs(w - landFrom) > 2 || (Math.abs(width - landFrom) > 2 && Math.abs(w - width) <= 2)) finish()
-      }
-      window.addEventListener('resize', check)
-      check()
-      setTimeout(finish, 300)
+      return new Promise(resolve => {
+        const finish = () => {
+          if (done || run !== landingRun) { if (!done) resolve(null); done = true; return }
+          done = true
+          window.removeEventListener('resize', check)
+          const v = back
+          if (flying && v) keepAway(v)
+          api.off()
+          frames(3, () => setTimeout(() => {
+            if (run !== landingRun) { resolve(null); return }
+            const at = v && v.isConnected ? spot(v) : null
+            back = null
+            resolve(at)
+            if (still || !cover) { dropCover(); return }
+            document.documentElement.classList.add('oriel-landing-in')
+            setTimeout(() => { if (run === landingRun) dropCover() }, 300)
+          }, 30))
+        }
+        const check = () => {
+          const w = window.innerWidth
+          if (Math.abs(w - landFrom) > 2 || (Math.abs(width - landFrom) > 2 && Math.abs(w - width) <= 2)) finish()
+        }
+        window.addEventListener('resize', check)
+        check()
+        setTimeout(finish, 300)
+      })
+    },
+    /** The still has arrived (or isn't coming): the video shows again under it. */
+    home(): boolean {
+      showAgain()
+      return true
     },
     toggle(): boolean {
       const v = video

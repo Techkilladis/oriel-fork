@@ -479,7 +479,15 @@ handle('download.remove', ({ id }) => {
 handle('download.clear', () => { kept = []; saveKept(); changed() })
 handle('download.open', ({ id }) => { const { live: l, keep } = find(id); const p = keep?.path ?? (l?.entry.state === 'completed' ? l.entry.path : undefined); if (p && existsSync(p)) openPath(p, 'open') })
 handle('download.reveal', ({ id }) => { const { live: l, keep } = find(id); const p = keep?.path ?? l?.entry.path; if (p) openPath(p, 'reveal') })
-handle('download.copy', ({ id }) => { const { live: l, keep } = find(id); const a = keep?.address ?? l?.entry.url; if (a) clipboard.writeText(a) })
+// Copy Address, from a row's button or its right-click, coming in or kept ("Address copied", Browser.swift:2728).
+handle('download.copy', ({ id }) => {
+  const { live: l, keep } = find(id)
+  const a = keep?.address ?? l?.entry.url
+  if (!a) return { said: null }
+  clipboard.writeText(a)
+  say('Address copied')
+  return { said: 'Address copied' }
+})
 handle('download.folder', () => openPath(downloadsFolder(), 'open'))
 
 /** Dragged out of the list as its file, with the file's icon under the

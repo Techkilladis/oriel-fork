@@ -11,7 +11,7 @@ import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from 's
 import type { DownloadEntry } from '../../shared/modules/settings'
 import type { OverlayLayer } from '../../shared/state'
 import { state, cmd } from '../lib/store'
-import { call, onUpdate } from './bridge'
+import { announce, call, onUpdate, said } from './bridge'
 import { Caption, Card, Pill, PlatePage } from './controls'
 import { Symbol } from './symbols'
 
@@ -86,6 +86,24 @@ function Act(p: { name: string; icon: string; label: string; act: () => void; re
   )
 }
 
+/** Copy Address (the Mac's row menu, Recall.swift; a button too, coming in
+ * or kept: the address of a file is wanted most while it comes, carpa 29
+ * Nov 2026). The button shows a check for a moment, whichever way it was
+ * copied. Kept by download, not in the row: the list is made again many
+ * times a second while a file comes in, and its rows with it. */
+const [copiedId, setCopiedId] = createSignal<string | null>(null)
+let copiedTimer: ReturnType<typeof setTimeout> | undefined
+function copier(e: () => DownloadEntry, run: (c: string) => void) {
+  return {
+    copied: () => copiedId() === e().id,
+    copy: () => { run('download.copy'); setCopiedId(e().id); clearTimeout(copiedTimer); copiedTimer = setTimeout(() => setCopiedId(null), 1400) },
+  }
+}
+
+function CopyAct(p: { copied: boolean; copy: () => void }) {
+  return <Act name="copy" icon={p.copied ? 'checkmark' : 'link'} label={p.copied ? 'Address copied' : 'Copy Address'} act={p.copy} />
+}
+
 const fractionOf = (e: DownloadEntry) => (e.total > 0 ? Math.min(1, Math.max(0, e.received / e.total)) : null)
 
 /** The line under a file coming in: how much, how fast, how long. */
@@ -108,15 +126,18 @@ function liveStatus(e: DownloadEntry): string {
 function FetchRow(p: { e: DownloadEntry; run: (c: string) => void }) {
   const fraction = () => fractionOf(p.e)
   const moving = () => ['downloading', 'resuming', 'pausing'].includes(p.e.state)
+  const { copied, copy } = copier(() => p.e, p.run)
   // The buttons sit by the name, so the bar and the line under it have the row's whole width.
   return (
-    <div class="dl-row live" data-download={p.e.id} data-state={p.e.state} classList={{ stalled: !!p.e.stalled && p.e.state === 'downloading' }}>
+    <div class="dl-row live" data-download={p.e.id} data-state={p.e.state} classList={{ stalled: !!p.e.stalled && p.e.state === 'downloading' }}
+      onContextMenu={e => { if (p.e.url) { e.preventDefault(); copy() } }}>
       <Tile name={p.e.name} />
       <div class="dl-words">
         <div class="dl-top">
           <span class="dl-name" title={p.e.name}>{p.e.name}</span>
           <Show when={fraction() !== null && p.e.state !== 'failed'}><span class="dl-pct">{`${Math.floor(fraction()! * 100)}%`}</span></Show>
           <div class="dl-actions">
+            <Show when={p.e.url}><CopyAct copied={copied()} copy={copy} /></Show>
             <Show when={p.e.state === 'downloading'}><Act name="pause" icon="pause.fill" label="Pause" act={() => p.run('download.pause')} /></Show>
             <Show when={p.e.state === 'paused' || p.e.state === 'failed'}>
               <Show when={p.e.canResume} fallback={<Show when={p.e.canRetry}><Act name="retry" icon="arrow.clockwise" label="Try again from the beginning" act={() => p.run('download.retry')} /></Show>}>
@@ -142,10 +163,11 @@ function FetchRow(p: { e: DownloadEntry; run: (c: string) => void }) {
 function KeptRow(p: { e: DownloadEntry; run: (c: string) => void }) {
   // Dragged out as its file, onto a page or into File Explorer (Search 1.0.20):
   // the system's drag, started by the main process; a file gone has nothing to drag.
+  const { copied, copy } = copier(() => p.e, p.run)
   return (
-    <div class="dl-row kept" classList={{ gone: !p.e.there }} data-download={p.e.id} onClick={e => { if (!(e.target as HTMLElement).closest('button') && p.e.there) p.run('download.open') }}
+    <div class="dl-row kept" classList={{ gone: !p.e.there, copied: copied() }} data-download={p.e.id} onClick={e => { if (!(e.target as HTMLElement).closest('button') && p.e.there) p.run('download.open') }}
       draggable={!!p.e.there} onDragStart={e => { e.preventDefault(); if (p.e.there) p.run('download.drag') }}
-      onContextMenu={e => { if (p.e.url) { e.preventDefault(); p.run('download.copy') } }}
+      onContextMenu={e => { if (p.e.url) { e.preventDefault(); copy() } }}
       title={p.e.there ? `Open ${p.e.name}${p.e.url ? '. Right-click: Copy Address' : ''}` : 'The file was moved or deleted'}>
       <Tile name={p.e.name} gone={!p.e.there} />
       <div class="dl-words">
@@ -158,6 +180,7 @@ function KeptRow(p: { e: DownloadEntry; run: (c: string) => void }) {
         </div>
       </div>
       <div class="dl-actions">
+        <Show when={p.e.url}><CopyAct copied={copied()} copy={copy} /></Show>
         <Show when={p.e.there}><Act name="reveal" icon="folder" label="Show in File Explorer" act={() => p.run('download.reveal')} /></Show>
         <Act name="remove" icon="xmark" label="Remove from list (the file stays)" act={() => p.run('download.remove')} />
       </div>
@@ -232,7 +255,8 @@ export function DownloadsPage() {
     void load()
     onCleanup(onUpdate('downloads', () => void load()))
   })
-  const run = (command: string, id?: string) => void call({ do: command, ...(id ? { id } : {}) } as never).then(load)
+  // What a command says (Address copied) shows at the page's foot, as Settings' do.
+  const run = (command: string, id?: string) => void call<{ said?: string } | null>({ do: command, ...(id ? { id } : {}) } as never).then(r => { announce(r?.said); return load() })
   return (
     <PlatePage title="Downloads" foot={
       <>
@@ -245,6 +269,7 @@ export function DownloadsPage() {
     }>
       <div class="dl-summary" classList={{ busy: !!data()?.current.some(e => e.state === 'downloading') }}>{summaryOf(data())}</div>
       <DownloadsList data={data()} run={run} />
+      <Show when={said()}>{s => <div class="st-said" data-n={s().n}>{s().text}</div>}</Show>
     </PlatePage>
   )
 }
