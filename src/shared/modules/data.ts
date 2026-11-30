@@ -257,6 +257,7 @@ declare module '../commands' {
     // passwords (studio/05 §2)
     'passwords.list': { query?: string }
     'passwords.add': { host: string; user: string; password: string }
+    'passwords.edit': { host: string; user: string; newUser?: string; password?: string }
     'passwords.remove': { host: string; user: string }
     'passwords.removeAll': { query?: string }
     'passwords.reveal': { host: string; user: string }

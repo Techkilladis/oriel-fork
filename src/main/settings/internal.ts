@@ -136,7 +136,7 @@ export function allowPage(page: string, grant: Partial<PageGrant>): void {
   grants.set(page, g)
 }
 
-const passwordsCommands = ['passwords.list', 'passwords.remove', 'passwords.removeAll', 'passwords.reveal', 'passwords.copy', 'passwords.add', 'passwords.forgetNever']
+const passwordsCommands = ['passwords.list', 'passwords.remove', 'passwords.removeAll', 'passwords.reveal', 'passwords.copy', 'passwords.add', 'passwords.edit', 'passwords.forgetNever']
 allowPage('settings', {
   commands: ['settings.', 'permission.', 'import.open', 'passwords.list', 'passwords.forgetNever', 'history.clear', 'downloads.show'],
   slices: ['prefs'],

@@ -98,8 +98,18 @@ function Site(p: { host: string; logins: KeptLogin[]; open: boolean; toggle: () 
   )
 }
 
-/** Ten dots whatever its length; Show and Copy ask first. */
+/** Ten dots whatever its length; Show and Copy ask first. Edit opens the
+ * account in place. */
 function Account(p: { login: KeptLogin; changed: () => void }) {
+  const [editing, setEditing] = createSignal(false)
+  return (
+    <Show when={editing()} fallback={<Kept login={p.login} changed={p.changed} edit={() => setEditing(true)} />}>
+      <EditForm login={p.login} done={() => { setEditing(false); p.changed() }} cancel={() => setEditing(false)} />
+    </Show>
+  )
+}
+
+function Kept(p: { login: KeptLogin; changed: () => void; edit: () => void }) {
   const [secret, setSecret] = createSignal<string | null>(null)
   let hide: ReturnType<typeof setTimeout> | undefined
   const reveal = async () => {
@@ -119,8 +129,42 @@ function Account(p: { login: KeptLogin; changed: () => void }) {
       <span class="pw-actions">
         <Quick title={secret() !== null ? 'Hide' : 'Show'} act={() => (secret() !== null ? setSecret(null) : void reveal())} />
         <Quick title="Copy" act={() => void copy()} />
+        <Quick title="Edit" act={() => { clearTimeout(hide); setSecret(null); p.edit() }} />
         <Quick title="Remove" red act={() => void forget()} />
       </span>
+    </div>
+  )
+}
+
+/** The name and the password of one account, changed in place: an empty
+ * password keeps the one there, Escape leaves things as they were. */
+function EditForm(p: { login: KeptLogin; done: () => void; cancel: () => void }) {
+  const [user, setUser] = createSignal(p.login.user)
+  const [password, setPassword] = createSignal('')
+  const changed = () => user().trim() !== p.login.user || !!password()
+  const keep = async () => {
+    if (!changed()) { p.cancel(); return }
+    const r = await call<{ ok: boolean; said: string }>({ do: 'passwords.edit', host: p.login.host, user: p.login.user, newUser: user().trim(), password: password() } as never)
+    announce(r?.said)
+    if (r?.ok) p.done()
+  }
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === 'Enter') { e.preventDefault(); void keep() }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); p.cancel() }
+  }
+  return (
+    <div class="pw-edit" data-editing={p.login.user}>
+      <div class="pw-add-row">
+        <input class="pw-field" placeholder="Username" aria-label="Username" value={user()} onInput={e => setUser(e.currentTarget.value)} onKeyDown={keys} />
+        <input class="pw-field mono" type="password" placeholder="New password" aria-label="New password" value={password()} onInput={e => setPassword(e.currentTarget.value)} onKeyDown={keys}
+          ref={el => setTimeout(() => el.focus())} />
+      </div>
+      <div class="pw-add-row">
+        <span class="pw-edit-note">Leave the password empty to keep the one there.</span>
+        <span style={{ flex: 1 }} />
+        <Pill title="Cancel" act={p.cancel} />
+        <Pill title="Save" filled disabled={!changed()} act={() => void keep()} />
+      </div>
     </div>
   )
 }

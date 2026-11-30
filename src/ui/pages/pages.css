@@ -19,6 +19,9 @@
 .pw-actions { display: flex; gap: 4px; visibility: hidden; }
 .pw-account:hover .pw-actions, .pw-account.shown .pw-actions { visibility: visible; }
 .pw-add { display: flex; flex-direction: column; gap: 8px; padding: 14px; }
+/* One account open for changes, in its row's place (fields 9px + 8px in). */
+.pw-edit { display: flex; flex-direction: column; gap: 8px; margin: 2px 0; padding: 8px; border-radius: 17px; background: color-mix(in srgb, var(--wash) 60%, transparent); }
+.pw-edit-note { font-size: 11.5px; color: var(--muted); padding-left: 4px; }
 .pw-add-row { display: flex; gap: 8px; align-items: center; }
 .pw-field { flex: 1; padding: 7px 10px; border-radius: 9px; background: var(--wash); font-size: 12.5px; user-select: text; }
 .pw-field::placeholder { color: rgb(var(--ink-rgb) / .3); }

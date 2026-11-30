@@ -264,6 +264,26 @@ function put(el: HTMLInputElement, value: string): void {
 
 // what a sign-in sends (Forms.swift offer)
 
+/** Every password box on show in the page's own tree. */
+function shownBoxes(): HTMLInputElement[] {
+  return Array.from(document.querySelectorAll(passwordBoxes)).filter(b => maskedBox(b) && shown(b)) as HTMLInputElement[]
+}
+/** A password still sits in a box on show: a form that set a new password is
+ * done when its boxes are gone or emptied. */
+function filled(): boolean { return shownBoxes().some(b => !!b.value) }
+
+/** A form that sets a new password (a change, a reset, a sign-up) rather
+ * than signs in: it holds the new one twice, or asks for the old one beside
+ * it, or says so itself. `old` is what was typed for the old one. */
+function renewal(pass: HTMLInputElement): { fresh: boolean; old: string } {
+  const scope = formOf(pass)
+  const boxes = shownBoxes()
+  const mine = (scope ? boxes.filter(b => formOf(b) === scope) : boxes).filter(b => b !== pass && !!b.value)
+  const again = mine.some(b => b.value === pass.value)
+  const old = mine.find(b => b.value !== pass.value && !newPassword(b))
+  return { fresh: newPassword(pass) || again || !!old, old: old ? old.value : '' }
+}
+
 let offered = 0
 function offer(): void {
   if (framed) return
@@ -278,8 +298,9 @@ function offer(): void {
   if (lastTyped && lastTyped.isConnected && lastTyped !== both.pass) both = pair(lastTyped) || both
   if (!both.pass.value || !touched.has(both.pass)) return
   offered = Date.now()
-  tell({ kind: 'submit', user: both.user ? both.user.value : '', password: both.pass.value })
-  watchSettle()
+  const { fresh, old } = renewal(both.pass)
+  tell({ kind: 'submit', user: both.user ? both.user.value : '', password: both.pass.value, old, fresh })
+  watchSettle(fresh)
 }
 
 document.addEventListener('submit', offer, true)
@@ -300,19 +321,26 @@ document.addEventListener('click', e => {
 // 45 s after a sign-in is sent (main/data/forms.ts settle() waits no longer).
 let told = false, settling: ReturnType<typeof setTimeout> | undefined, looking: ReturnType<typeof setTimeout> | null = null
 let settleWatch: MutationObserver | null = null, settleEnd: ReturnType<typeof setTimeout> | undefined
+// A form that set a new password says it took by its boxes going or being
+// emptied, which no mutation tells: looked at on a timer as well.
+let renewed = false, settlePoll: ReturnType<typeof setInterval> | undefined
+const busy = () => (renewed ? filled() : !!pair())
 function look(): void {
   looking = null
-  if (!told) { if (pair()) told = true; return }
-  if (pair()) return
+  if (!told) { if (busy()) told = true; return }
+  if (busy()) return
   told = false
   clearTimeout(settling)
-  settling = setTimeout(() => { if (!pair()) tell({ kind: 'settled' }) }, 400)
+  settling = setTimeout(() => { if (!busy()) tell({ kind: 'settled' }) }, 400)
 }
-function watchSettle(): void {
+function watchSettle(fresh = false): void {
   if (framed || !document.documentElement) return
   told = true
+  renewed = fresh
   clearTimeout(settleEnd)
-  settleEnd = setTimeout(() => { settleWatch?.disconnect(); settleWatch = null }, 45_000)
+  clearInterval(settlePoll)
+  settlePoll = fresh ? setInterval(() => { if (!looking) looking = setTimeout(look, 0) }, 500) : undefined
+  settleEnd = setTimeout(() => { settleWatch?.disconnect(); settleWatch = null; clearInterval(settlePoll) }, 45_000)
   if (settleWatch) return
   settleWatch = new MutationObserver(() => { if (!looking) looking = setTimeout(look, 250) })
   settleWatch.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] })
@@ -396,7 +424,8 @@ const calls: Record<string, (args: Record<string, string>) => unknown> = {
     put(box, user)
     return true
   },
-  hasPassword() { return !!pair() },
+  // Still a sign-in on show; for a form that set a new password, still filled.
+  hasPassword({ fresh }) { return fresh === '1' ? filled() : !!pair() },
   // A form on its way out that no listener here heard (form.submit() from
   // the page's script): Search asks as the page starts to leave.
   sent() { if (Date.now() - offered > 2000) offer(); return true },

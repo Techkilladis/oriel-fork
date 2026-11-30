@@ -41,6 +41,17 @@ handle('passwords.add', ({ host, user, password }) => {
   return { ok, said: ok ? `Kept for ${site}` : 'The vault refused it' }
 })
 
+/** A kept account's name or password changed as typed (an empty password
+ * keeps the one there). Nothing is read out, so no proof, as for Remove. */
+handle('passwords.edit', ({ host, user, newUser, password }) => {
+  const name = (newUser ?? user).trim()
+  const r = vault.edit(host, user, { user: name, password: password || undefined })
+  const said = r === 'ok' ? `Updated for ${host}`
+    : r === 'exists' ? `${host} already keeps ${name || 'a password with no username'}`
+    : r === 'missing' ? 'That password is gone' : 'The vault refused it'
+  return { ok: r === 'ok', said }
+})
+
 /** Immediate, no question and no proof, as on the Mac. */
 handle('passwords.remove', ({ host, user }) => ({ ok: vault.forget(host, user) }))
 

@@ -148,6 +148,25 @@ export const vault = {
     } catch { return false }
   },
 
+  /** One kept account changed: its name, its password, or both. A name is
+   * part of what seals a password, so a renamed account's password is opened
+   * here and sealed again; it never leaves. */
+  edit(host: string, user: string, next: { user?: string; password?: string }): 'ok' | 'missing' | 'exists' | 'refused' {
+    try {
+      const v = load()
+      const row = v.logins.find(r => r.host === host && r.user === user)
+      if (!row) return 'missing'
+      const name = next.user ?? user
+      if (name !== user && v.logins.some(r => r.host === host && r.user === name)) return 'exists'
+      const password = next.password || unseal(row)
+      if (password == null) return 'refused'
+      row.secret = seal(host, name, password)
+      row.user = name
+      write()
+      return 'ok'
+    } catch { return 'refused' }
+  },
+
   /** Several at once, written once (an import). */
   saveMany(list: { host: string; user: string; password: string; used?: number | null; clear?: boolean }[]): number {
     let kept = 0

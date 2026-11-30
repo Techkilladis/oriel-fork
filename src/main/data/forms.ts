@@ -18,7 +18,7 @@ import { parse, registrable, siteHost } from './urls'
 
 interface TabSignIn {
   /** A name and password just sent, held until the next page says it took. */
-  sent?: { host: string; user: string; password: string; clear: boolean; at: number }
+  sent?: { host: string; user: string; password: string; clear: boolean; at: number; old: string; fresh: boolean }
   /** The name a first step just sent, for the password page after it. */
   named?: { site: string; user: string; at: number }
   /** Picked from the list: it doesn't come back for the same box. */
@@ -63,8 +63,14 @@ function wire(wc: WebContents, id: ID): void {
   wc.on('will-navigate', () => void call(wc, 'sent'))
   wc.on('did-navigate', () => hideList(id))
   // Going elsewhere, or to another step of a page that changes its own address.
-  wc.on('did-start-navigation', (e: { isMainFrame?: boolean; isSameDocument?: boolean }) => { if (e?.isMainFrame !== false && !e?.isSameDocument) hideList(id) })
-  wc.on('did-navigate-in-page', (_e, _url, isMainFrame) => { if (isMainFrame) hideList(id) })
+  wc.on('did-start-navigation', (e: { isMainFrame?: boolean; isSameDocument?: boolean; initiator?: unknown }) => {
+    if (e?.isMainFrame === false || e?.isSameDocument) return
+    hideList(id)
+    // Somewhere the person went themselves (an address, a bookmark, Back):
+    // what the page sent before is not judged by where they went.
+    if (e && 'initiator' in e && !e.initiator) { const s = tabs.get(id); if (s) s.sent = undefined }
+  })
+  wc.on('did-navigate-in-page', (_e, _url, isMainFrame) => { if (isMainFrame) { hideList(id); if (tabs.get(id)?.sent?.fresh) void settle(id, wc, true) } })
   wc.on('destroyed', () => { tabs.delete(id); hideList(id) })
 }
 
@@ -77,7 +83,7 @@ ipcMain.on('data:forms', (event, msg: Record<string, any>) => {
   wire(wc, id)
   switch (msg.kind) {
     case 'focus': void focused(id, wc, msg.rect ?? null, !!msg.name, msg.wide !== false); break
-    case 'submit': sentSignIn(id, wc, String(msg.user ?? ''), String(msg.password ?? '')); break
+    case 'submit': sentSignIn(id, wc, String(msg.user ?? ''), String(msg.password ?? ''), String(msg.old ?? ''), msg.fresh === true); break
     case 'name': gaveName(id, wc, String(msg.user ?? '')); break
     case 'settled': void settle(id, wc, false); break
     case 'listKey': listKey(id, String(msg.key)); break
@@ -228,12 +234,12 @@ function gaveName(id: ID, wc: WebContents, user: string): void {
   stateOf(id).named = { site: registrable(page.host), user, at: Date.now() }
 }
 
-function sentSignIn(id: ID, wc: WebContents, user: string, password: string): void {
+function sentSignIn(id: ID, wc: WebContents, user: string, password: string, old: string, fresh: boolean): void {
   const page = pageHost(wc)
   if (!page || !password) return
   // A password page with no name on it: the name the step before sent.
   const name = user || givenName(id, page.host) || ''
-  stateOf(id).sent = { host: page.host, user: name, password, clear: page.clear, at: Date.now() }
+  stateOf(id).sent = { host: page.host, user: name, password, clear: page.clear, at: Date.now(), old, fresh }
 }
 
 /** A new document judged at once; boxes gone without one given 1.5 s. Still
@@ -248,21 +254,31 @@ async function settle(id: ID, wc: WebContents, navigated: boolean): Promise<void
     setTimeout(() => { if (tabs.get(id)?.sent?.at === stamp) void settle(id, wc, true) }, 1500)
     return
   }
-  if ((await call(wc, 'hasPassword')) === true) return
+  // A sign-in is still going while its boxes show; a form that set a new
+  // password, while its boxes still hold what was typed.
+  if ((await call(wc, 'hasPassword', { fresh: sent.fresh ? '1' : '0' })) === true) return
   if (s.sent !== sent) return
   s.sent = undefined
   s.named = undefined
-  credentials(id, sent.host, sent.user, sent.password, sent.clear)
+  credentials(id, sent.host, sent.user, sent.password, sent.clear, sent.old, sent.fresh)
 }
+
+/** The same person, as sites tell them: an e-mail's case is not a new name. */
+const sameName = (a: string, b: string) => a === b || a.toLowerCase() === b.toLowerCase()
 
 /** A sign-in that took: offered a place in the vault, unless it is known,
  * the site said never, the tab is private, or saving is off (onCredentials). */
-function credentials(id: ID, host: string, user: string, password: string, clear: boolean): void {
+function credentials(id: ID, host: string, user: string, password: string, clear: boolean, old = '', fresh = false): void {
   const tab = model.tabs.get(id)
   if (!model.pref<boolean>('passwords.save') || !password || !tab || tab.shy) return
   if (never.has(host) || /^chrome-extension:/i.test(tab.url)) return
   const known = vault.matching(host, false)
-  const same = known.find(k => k.user === user)
+  let same = known.find(k => k.user === user) ?? known.find(k => sameName(k.user, user))
+  // A form that sets a new password rarely names the account: it is the one
+  // whose password was just typed as the old one, else the only one kept for
+  // the site, else the one used last.
+  if (!same && fresh && !user) same = known.find(k => old && vault.secret(host, k.user) === old) ?? known[0]
+  if (same) user = same.user
   if (same && vault.secret(host, user) === password) { vault.touch(host, user, clear); return }
   offering = { tab: id, host, user, changed: !!same, password, clear }
   ask()

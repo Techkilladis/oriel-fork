@@ -4,8 +4,10 @@ took (Save, Update, Not now, Never here), none after one refused, none for a
 known pair; the accounts under a sign-in box (http only for http, half a
 second before a click counts, arrows and Enter), the name of a first step
 carried to the password page, Windows Hello before filling when Settings
-asks (a minute's grace), and Remove All behind a proof. A local site on
-127.0.0.1 plays the sign-in."""
+asks (a minute's grace), and Remove All behind a proof; forms that set a
+new password (a change, a reset, a sign-up) asking to Update the right
+account, and Edit on oriel://passwords. A local site on 127.0.0.1 plays
+the sign-in."""
 import json
 import os
 import sys
@@ -31,6 +33,36 @@ PAGES = {
                "<input id=p type=password name=password autocomplete=current-password><button id=go>Sign in</button></form>"),
 }
 
+# Forms that set a new password: a change (old, new, again) that stays on
+# its page and empties its boxes, or keeps them, or moves on; a reset from
+# an e-mailed link (the new one twice, back to sign in); a sign-up.
+CHANGE = ("<!doctype html><title>{title}</title><form id=f>"
+          "<input id=old type=password autocomplete=current-password>"
+          "<input id=new type=password autocomplete=new-password>"
+          "<input id=again type=password autocomplete=new-password>"
+          "<button id=go type=submit>Change password</button></form><div id=out></div>"
+          "<script>document.getElementById('f').onsubmit = async e => {{ e.preventDefault();"
+          " const r = await fetch('/api', {{ method: 'POST', body: document.getElementById('old').value }});"
+          " document.getElementById('out').textContent = r.ok ? 'Password changed' : 'Wrong';"
+          " if (r.ok && {empty}) document.querySelectorAll('input').forEach(i => {{ i.value = '' }}) }}</script>")
+PAGES.update({
+    "/change": CHANGE.format(title="Change", empty="true"),
+    "/change-keep": CHANGE.format(title="Change keep", empty="false"),
+    "/change-nav": ("<!doctype html><title>Change nav</title><form method=post action=/change-done>"
+                    "<input id=old type=password name=old autocomplete=current-password>"
+                    "<input id=new type=password name=new autocomplete=new-password>"
+                    "<input id=again type=password name=again autocomplete=new-password>"
+                    "<button id=go type=submit>Change password</button></form>"),
+    "/reset": ("<!doctype html><title>Reset</title><form method=post action=/reset-done>"
+               "<input id=new type=password name=new><input id=again type=password name=again>"
+               "<button id=go type=submit>Save</button></form>"),
+    "/signup": ("<!doctype html><title>Sign up</title><form method=post action=/signup-done>"
+                "<input id=u type=email name=email autocomplete=username>"
+                "<input id=p type=password name=password autocomplete=new-password>"
+                "<input id=p2 type=password name=confirm autocomplete=new-password>"
+                "<button id=go type=submit>Create account</button></form>"),
+})
+
 
 class Site(BaseHTTPRequestHandler):
     def reply(self, code, body="", location=None):
@@ -47,7 +79,17 @@ class Site(BaseHTTPRequestHandler):
         self.reply(200, PAGES.get(self.path.split("?")[0], "<title>404</title>"))
 
     def do_POST(self):
-        form = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode())
+        raw = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+        path = self.path.split("?")[0]
+        if path == "/api":
+            return self.reply(200 if raw.startswith("right") else 403, "x")
+        if path == "/change-done":
+            return self.reply(200, "<!doctype html><title>Done</title>Password changed")
+        if path == "/reset-done":
+            return self.reply(303, location="/login")
+        if path == "/signup-done":
+            return self.reply(303, location="/home")
+        form = parse_qs(raw)
         if form.get("password", [""])[0].startswith("right"):
             self.reply(303, location="/home")
         else:
@@ -274,6 +316,87 @@ t.ok(b.cmd("passwords.removeAll")["removed"] == 0, "Remove All: no without the o
 req("data.prove", answer=True)
 r = b.cmd("passwords.removeAll")
 t.ok(r["removed"] == 2 and r["said"] == "Removed 2 passwords", f"Remove All ({r})")
+
+# A form that sets a new password asks to Update too (the user's 30 Nov 2026
+# report): the account is the one whose old password was typed, else the
+# only one kept, else the one used last. It took when its boxes go or empty,
+# or a new page comes.
+b.cmd("passwords.add", host="http://127.0.0.1", user="alice", password="right")
+
+
+def renew(path, title, boxes):
+    tab = open_page(path, title)
+    for box, value in boxes:
+        typed(tab, box, value)
+    b.ev(tab, "document.getElementById('go').click()")
+    return tab
+
+
+def offer_soon(within=6):
+    try:
+        return b.wait_for(lambda: forms()["offering"], within=within, what="the question")
+    except AssertionError:
+        return None
+
+
+renew("/change", "Change", [("old", "right"), ("new", "right5"), ("again", "right5")])
+f = offer_soon()
+t.ok(f == {"host": "127.0.0.1", "user": "alice", "changed": True}, f"a change that stays on its page: Update for the only account ({f})")
+t.ok(b.cmd("save.answer", answer="save") == "Password updated for 127.0.0.1" and req("data.secret", host="127.0.0.1", user="alice")["value"] == "right5", "Update keeps the new one")
+renew("/change-nav", "Change nav", [("old", "right5"), ("new", "right6"), ("again", "right6")])
+f = offer_soon()
+t.ok(f == {"host": "127.0.0.1", "user": "alice", "changed": True}, f"a change that moves on: Update, not a nameless Save ({f})")
+b.cmd("save.answer", answer="notNow")
+renew("/reset", "Reset", [("new", "right7"), ("again", "right7")])
+f = offer_soon()
+t.ok(f == {"host": "127.0.0.1", "user": "alice", "changed": True}, f"a reset back to the sign-in page: Update ({f})")
+b.cmd("save.answer", answer="notNow")
+# No sign it took, then somewhere the person goes themselves: nothing asked.
+renew("/change-keep", "Change keep", [("old", "right5"), ("new", "right8"), ("again", "right8")])
+time.sleep(1.5)
+t.ok(forms()["offering"] is None, "a change with no sign it took asks nothing")
+open_page("/home", "Home")
+time.sleep(1.0)
+t.ok(forms()["offering"] is None, "nor once the person goes elsewhere")
+renew("/signup", "Sign up", [("u", "dave@example.com"), ("p", "right9"), ("p2", "right9")])
+f = offer_soon()
+t.ok(f == {"host": "127.0.0.1", "user": "dave@example.com", "changed": False}, f"a sign-up: Save for its name ({f})")
+b.cmd("save.answer", answer="save")
+sign_in("DAVE@example.com", "right10")
+f = offer_soon()
+t.ok(f == {"host": "127.0.0.1", "user": "dave@example.com", "changed": True}, f"an e-mail in capitals is the same account ({f})")
+b.cmd("save.answer", answer="notNow")
+renew("/change", "Change", [("old", "right9"), ("new", "right11"), ("again", "right11")])
+f = offer_soon()
+t.ok(f == {"host": "127.0.0.1", "user": "dave@example.com", "changed": True}, f"two accounts: the one whose old password was typed ({f})")
+b.cmd("save.answer", answer="notNow")
+
+# Edit, on oriel://passwords: a name, a password, or both; nothing read out.
+r = b.cmd("passwords.edit", host="127.0.0.1", user="alice", newUser="alice2", password="")
+t.ok(r == {"ok": True, "said": "Updated for 127.0.0.1"}, f"Edit: a new name ({r})")
+t.ok(req("data.secret", host="127.0.0.1", user="alice2")["value"] == "right5" and req("data.secret", host="127.0.0.1", user="alice")["value"] is None, "the same password under it")
+r = b.cmd("passwords.edit", host="127.0.0.1", user="alice2", newUser="dave@example.com")
+t.ok(r == {"ok": False, "said": "127.0.0.1 already keeps dave@example.com"}, f"a name already kept is refused ({r})")
+r = b.cmd("passwords.edit", host="127.0.0.1", user="nobody", password="x")
+t.ok(r["ok"] is False and r["said"] == "That password is gone", "one that is gone")
+b.cmd("tab.go", input="oriel://passwords")
+b.wait_for(lambda: b.active()["title"] == "Passwords" and not b.active()["loading"], what="the Passwords page")
+tab = b.active()["id"]
+time.sleep(0.8)
+b.ev(tab, "document.querySelector('.pw-site-row').click()")
+time.sleep(0.4)
+rows = b.ev(tab, "[...document.querySelectorAll('.pw-account')].map(a => a.querySelector('.pw-user').textContent + ': ' + [...a.querySelectorAll('.st-quick')].map(q => q.textContent).join(' ')).join(' | ')")
+t.ok("alice2: Show Copy Edit Remove" in rows, f"every account has Edit ({rows})")
+b.ev(tab, "[...document.querySelectorAll('.pw-account')].find(a => a.querySelector('.pw-user').textContent === 'alice2').querySelector('.st-quick:nth-child(3)').click()")
+time.sleep(0.4)
+form = b.ev(tab, "(() => { const e = document.querySelector('.pw-edit'); return e ? { user: e.querySelector('input').value, focus: document.activeElement && document.activeElement.getAttribute('aria-label'), off: [...e.querySelectorAll('.pill-st')].find(x => x.textContent === 'Save').disabled } : null })()")
+t.ok(form == {"user": "alice2", "focus": "New password", "off": True}, f"open in place, the caret in New password, Save off until a change ({form})")
+b.ev(tab, "(() => { const i = document.querySelector('.pw-edit input[type=password]'); i.value = 'from-the-page'; i.dispatchEvent(new Event('input', { bubbles: true })) })()")
+time.sleep(0.15)
+b.ev(tab, "[...document.querySelectorAll('.pw-edit .pill-st')].find(x => x.textContent === 'Save').click()")
+time.sleep(0.6)
+t.ok(req("data.secret", host="127.0.0.1", user="alice2")["value"] == "from-the-page", "Save from the page keeps it")
+t.ok(b.ev(tab, "!document.querySelector('.pw-edit') && document.body.innerText.includes('Updated for 127.0.0.1')") is True, "the row comes back and says so")
 
 srv.shutdown()
 t.done()
