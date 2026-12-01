@@ -9,7 +9,6 @@ import { need } from '../context'
 import type { WindowController } from '../views/window'
 import { mark, showPanel, windowData } from '../data/store'
 import { records } from '../data/meta'
-import { benchRequest } from '../bench/server'
 import { installed, byName, profilesOf, usualOf, type Source } from './sources'
 import { bookmarksSaid, broughtBefore, importHooks, listed, n, plural, preview, takeBookmarks, takePlaces, dayMonth } from './bring'
 import { readPasswords, passwordsSaid, passwordMode } from './passwords'
@@ -247,12 +246,4 @@ handle('import.trashFile', async ({ path: file }, ctx) => {
 
 // bench
 
-benchRequest('data.importSources', () => ({
-  sources: installed().map(s => {
-    const v = view(s)
-    return { ...v, preview: preview(s, v.usual) }
-  }),
-}))
-benchRequest('data.records', () => ({ records: records.all() }))
-benchRequest('data.keyAsks', () => ({ value: keyAsks }))
 export { plural, dayMonth, broughtBefore }

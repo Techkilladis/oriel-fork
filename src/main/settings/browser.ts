@@ -17,7 +17,6 @@ import path from 'node:path'
 import { brand } from '../../shared/brand'
 import { addDefaults } from '../../shared/prefs'
 import { fileURL } from '../address'
-import { benchRequest } from '../bench/server'
 import { model } from '../model/model'
 import { probe } from '../paths'
 import { testEnv } from '../testhooks'
@@ -259,13 +258,3 @@ app.whenReady().then(() => setImmediate(() => {
 
 /** What Windows would answer, and Oriel coming to the front (`front`), for a
  * test; `args` and `registry` ask how a command line or reg.exe's output reads. */
-benchRequest('settings.default', async req => {
-  if ('browser' in req) fake.browser = !!req.browser
-  if ('mail' in req) fake.mail = !!req.mail
-  if ('scope' in req) fake.scope = (req.scope as Answer['scope']) ?? null
-  if ('portable' in req) fake.portable = !!req.portable
-  if (req.front) { onFront(true); await reading }
-  if (Array.isArray(req.args)) return { links: linkArgs(req.args as string[]) }
-  if (typeof req.registry === 'string') return { progId: chosenProgId(req.registry) }
-  return { answer, asked: { ...asked }, facts: defaultFacts(), offer: offer ? { ...offer } : null, link: settingsLink(), offered: !!model.pref('browser.offered') }
-})

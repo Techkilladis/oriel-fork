@@ -12,7 +12,6 @@ import { spawn } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readSync, renameSync, statSync } from 'node:fs'
 import path from 'node:path'
 import type { ImportSaid } from '../../shared/modules/data'
-import { benchRequest } from '../bench/server'
 import { mark, windowData } from '../data/store'
 import { probe } from '../paths'
 import { downloadsFolder } from '../settings/prefs'
@@ -171,5 +170,3 @@ async function take(c: WindowController, w: Watch, file: string, done: (said: Im
   done(said)
 }
 
-benchRequest('data.exportLaunched', () => ({ value: launched }))
-benchRequest('data.exportFolders', () => ({ value: exportFolders() }))

@@ -10,7 +10,6 @@ import { DownloadsDoor, DownloadsFloat, DownloadsPage } from './Downloads'
 import { PermissionQuestion } from './Permission'
 import { UpdatePopup } from './UpdatePopup'
 import { DefaultOffer } from './DefaultOffer'
-import { StarAsk } from './StarAsk'
 import './settings.css'
 
 // Pages load when a tab shows them: the window's own interface never draws one.
@@ -22,6 +21,5 @@ registerPanel('settings.permission', PermissionQuestion)
 registerPanel('settings.downloads', DownloadsFloat)
 registerPanel('settings.update', UpdatePopup)
 registerPanel('settings.default', DefaultOffer)
-registerPanel('settings.star', StarAsk)
 registerOutlet('sidebar.foot', () => <DownloadsDoor where="foot" />)
 registerOutlet('strip.end', () => <DownloadsDoor where="strip" />)

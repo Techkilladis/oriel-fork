@@ -32,7 +32,6 @@ import { need, tabRuntime } from '../context'
 import { addDefaults } from '../../shared/prefs'
 import { controllerFor, overlayFree, pageAttached, type WindowController } from '../views/window'
 import { runtimes } from '../views/tabs'
-import { benchRequest } from '../bench/server'
 import { Springs } from '../../shared/spring'
 import { savingPower } from './power'
 
@@ -227,15 +226,3 @@ handle('view.zoom', ({ by, reset, id }, ctx) => {
 // Chromium turns Ctrl+wheel into zoom-changed everywhere but on a Mac (where
 // the OS pinches instead, WebContentsImpl::HandleWheelEvent): there the bench
 // raises what Windows would, one zoom-changed for each notch.
-benchRequest('window.wheel', async req => {
-  const c = [...runtimes.entries()].find(([id]) => model.onScreen(id))
-  const wc = c?.[1].contents
-  if (!wc) return { ok: false }
-  const { x = 200, y = 200, deltaY = 120, count = 1, gap = 0 } = req as { x?: number; y?: number; deltaY?: number; count?: number; gap?: number }
-  for (let i = 0; i < Number(count); i++) {
-    if (process.platform === 'darwin') wc.emit('zoom-changed', {}, Number(deltaY) > 0 ? 'in' : 'out')
-    else wc.sendInputEvent({ type: 'mouseWheel', x: Number(x), y: Number(y), deltaX: 0, deltaY: Number(deltaY), wheelTicksY: Math.sign(Number(deltaY)), canScroll: true, modifiers: ['control'] } as Electron.MouseWheelInputEvent)
-    if (gap) await new Promise(r => setTimeout(r, Number(gap)))
-  }
-  return { ok: true }
-})

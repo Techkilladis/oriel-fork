@@ -17,7 +17,6 @@ import { model, type TabRecord, type WindowRecord } from '../model/model'
 import { readJSON, writeJSON } from '../model/persist'
 import { need } from '../context'
 import { runtimes } from '../views/tabs'
-import { benchRequest } from '../bench/server'
 import { allowPage, openInternal, scheme, tellPages } from '../settings/internal'
 import { holdsTyping, keptAwake, shyAwake, siteOf } from './sleep'
 
@@ -190,6 +189,3 @@ handle('tab.keepAwake', ({ id, on }) => {
 })
 model.on('tab-closed', (id: string) => shyAwake.delete(id))
 
-benchRequest('settingsb.closeLeftAlone', async () => ({ closed: await closeLeftAlone() }))
-benchRequest('settingsb.stays', req => { const t = model.tabs.get(String(req.id)); return { reason: t ? stays(t) : 'gone' } })
-benchRequest('settingsb.archive', () => ({ archive: archived() }))

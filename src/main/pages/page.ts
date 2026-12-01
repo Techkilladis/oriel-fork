@@ -37,8 +37,6 @@ export interface PagePrefs {
   noShorts: string[] | null
   /** Copying set free on this page (everywhere, or this site). */
   copyFree: boolean
-  /** Settings > Floating video: a site's own picture in picture button floats the video, or is refused. */
-  floatOn: boolean
   /** Settings > Pages > Scroll bars: Oriel's (true) or Windows' own. */
   bars: boolean
   /** Settings › Keyboard & Mouse › Backspace goes back. */
@@ -81,7 +79,6 @@ export function pagePrefs(wc: WebContents, address: string): PagePrefs | null {
     style: host ? siteStyle(host) : '',
     noShorts: pref<boolean>('youtube.hideShorts') ? [...youtubeHosts, ...testHosts('test.youtubeHosts')] : null,
     copyFree: copyFreeOn(host),
-    floatOn: pref<boolean>('float.enabled') !== false,
     bars: pref<string>('pages.scrollbars') !== 'windows',
     backspace: pref<boolean>('keys.backspaceBack') === true,
     stealth: !!(shield && host && !allowed && /^https?:/i.test(address) && stealthOn(host)),
@@ -184,7 +181,7 @@ export function retell(): void {
   }
 }
 
-const watched = ['youtube.hideShorts', 'shield', 'shield.stealth', 'shield.paused', 'media.click', 'fullscreen.escapeTwice', 'autoscroll', 'links.optionSplit', 'links.peek', 'links.peekClick', 'sites.styles', 'privacy.gpc', 'float.enabled', 'pages.scrollbars', 'keys.backspaceBack']
+const watched = ['youtube.hideShorts', 'shield', 'shield.stealth', 'shield.paused', 'media.click', 'fullscreen.escapeTwice', 'autoscroll', 'links.optionSplit', 'links.peek', 'links.peekClick', 'sites.styles', 'privacy.gpc', 'pages.scrollbars', 'keys.backspaceBack']
 let last = ''
 let timer: NodeJS.Timeout | null = null
 model.on('window-changed', (_id: string, slices: string[]) => {

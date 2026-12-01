@@ -161,5 +161,3 @@ export async function setupExtensions(profile: Session): Promise<void> {
   await installChromeWebStore({ session: profile, extensionsPath, autoUpdate: false, beforeInstall: beforeStoreInstall as never })
   await restoreAtStart()
 }
-
-import './bench'

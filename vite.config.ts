@@ -2,8 +2,8 @@ import { defineConfig } from 'vite'
 import solid from 'vite-plugin-solid'
 
 // The interface: one page, two roots (?root=chrome under the pages,
-// ?root=overlay above them), the pages in a tab (page.html) and the floating
-// video's buttons (float.html). Built into out/ui and loaded from disk.
+// ?root=overlay above them), and the pages in a tab (page.html). Built into
+// out/ui and loaded from disk.
 
 // Text size (Settings › Appearance, text.scale): every font size and line
 // height the interface sets in pixels is multiplied by --text-scale (1 to
@@ -29,6 +29,6 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'chrome150',
     sourcemap: true,
-    rollupOptions: { input: { index: 'src/ui/index.html', page: 'src/ui/page.html', float: 'src/ui/float.html' } },
+    rollupOptions: { input: { index: 'src/ui/index.html', page: 'src/ui/page.html' } },
   },
 })

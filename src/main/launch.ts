@@ -7,7 +7,6 @@ import { app } from 'electron'
 import { run } from './router'
 import { allControllers, type WindowController } from './views/window'
 import { openWindow } from './context'
-import { benchRequest } from './bench/server'
 
 export type LaunchAction = 'window' | 'privateTab'
 
@@ -48,8 +47,3 @@ export function setupJumpList(): void {
 }
 
 // For the bench: how a command line reads, and a second launch with one.
-benchRequest('app.launch', async req => {
-  const args = Array.isArray(req.args) ? (req.args as string[]) : []
-  if (req.second) { app.emit('second-instance', {} as Electron.Event, ['Oriel.exe', ...args], process.cwd(), undefined as never); return { sent: true } }
-  return { action: launchAction(args) }
-})

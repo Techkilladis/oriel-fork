@@ -57,7 +57,6 @@ function shown(b: Binding): boolean {
   if (b.section === 'Profiles' || AI.has(b.id)) return false
   if (DUSK.has(b.id) && !pref('pages.dusk')) return false
   if (b.id === 'history.archive' && !(Number(pref('tabs.close.after') ?? 0) > 0)) return false
-  if (b.id === 'view.capture' && !pref('pages.capture')) return false
   if (b.id === 'view.style' && !pref('sites.styles')) return false
   return true
 }

@@ -9,8 +9,6 @@
 
 import { contextBridge, ipcRenderer, webFrame } from 'electron'
 import { youtubePage, youtubeSkipper } from './youtube'
-import { holdPictureInPicture, setFloatOn, setupFloat } from './float'
-import { setupCapture } from './capture'
 import { setupReader } from './reader'
 import { runScriptlets, watchPage, type Watch } from './blocker'
 import { handOn } from './blank'
@@ -43,8 +41,6 @@ interface PagePrefs {
   noShorts: string[] | null
   /** Copying set free on this page. */
   copyFree: boolean
-  /** Settings > Floating video is on. */
-  floatOn: boolean
   bars?: boolean
   backspace?: boolean
   /** Hide the blocker from sites (stealth.ts). */
@@ -67,9 +63,6 @@ function start(first: PagePrefs): void {
   // Before the page's own scripts too: copying set free, YouTube without Shorts (sites.ts).
   setCopyFree(!!first.copyFree)
   hideShorts(first.noShorts ?? null)
-  // Picture in picture is the floating video's or none, from the page's start.
-  setFloatOn(first.floatOn !== false)
-  holdPictureInPicture()
   // Only on YouTube itself: elsewhere its 7 KB would be compiled to do nothing.
   if (first.youtube?.includes(location.hostname)) {
     try { contextBridge.executeInMainWorld({ func: youtubePage, args: [first.youtube, first.standIn] }) } catch {}
@@ -145,7 +138,6 @@ function start(first: PagePrefs): void {
     now = q
     stealth?.set(!!q.stealth)
     hideShorts(q.noShorts ?? null)
-    setFloatOn(q.floatOn !== false)
     if (q.css !== was.css || q.style !== was.style || q.bars !== was.bars) dress(q)
     // Off or paused here, or back on: the page's own rules go or come back.
     if (!q.css !== !was.css || q.dom !== was.dom) follow(q)
@@ -233,8 +225,6 @@ function start(first: PagePrefs): void {
   }, true)
 
   autoScroll(() => now.autoscroll)
-  setupFloat()
-  setupCapture()
   setupReader()
 
   // The element that filled the screen, to put back after an Escape.

@@ -17,7 +17,6 @@ import { screen } from 'electron'
 import type { Rect } from '../../shared/state'
 import { model } from '../model/model'
 import { allControllers, overlayFree, type WindowController } from '../views/window'
-import { benchRequest } from '../bench/server'
 import { win32 } from '../win/user32'
 
 /** Fold.swift:389-422 (Search 1.0.22): the edge (6; 28 for a column resting
@@ -223,12 +222,3 @@ model.on('window-changed', (_id: string, slices: string[]) => { if (slices.inclu
 setInterval(() => { if (!timer) watchEdges() }, 1000).unref()
 
 // For the tests: a pointer of their own (null: the real one again), and what is out.
-benchRequest('window.pointer', req => {
-  fake = req.x == null ? null : { x: Number(req.x), y: Number(req.y) }
-  watchEdges()
-  return {}
-})
-benchRequest('window.edges', req => {
-  const c = allControllers().find(x => !req.window || x.record.id === req.window) ?? allControllers()[0]
-  return { peek: !!c && peeking(c), going: !!c && leavingOut(c), reveal: !!c && revealed(c), region: c?.overlay.getBounds() ?? null, watching: !!timer }
-})
