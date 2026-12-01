@@ -158,7 +158,7 @@ export async function setupExtensions(profile: Session): Promise<void> {
     if (wc && extensions && wc.session === profile) tell(() => extensions!.selectTab(wc))
   })
 
-  await installChromeWebStore({ session: profile, extensionsPath, autoUpdate: true, beforeInstall: beforeStoreInstall as never })
+  await installChromeWebStore({ session: profile, extensionsPath, autoUpdate: false, beforeInstall: beforeStoreInstall as never })
   await restoreAtStart()
 }
 

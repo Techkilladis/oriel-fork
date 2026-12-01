@@ -7,17 +7,31 @@ import { addDefaults } from '../../shared/prefs'
 import { model } from '../model/model'
 import { addressURL } from '../address'
 import { probe } from '../paths'
+import {
+  DEFAULT_SEARCH_ENGINE,
+  DEFAULT_SEARCH_SUGGEST,
+  engineTable,
+  templateHost,
+  bareHost,
+  written,
+  resolveEngineID,
+  resolveEngineTemplate,
+  resolveEngineName,
+  type EngineID,
+} from './engineDefaults'
+
+export { engineTable, bareHost, written, type EngineID }
 
 // The field's settings, with Prefs.swift's names and defaults (studio/03 §1.14, §9).
 addDefaults({
-  'search.engine': 'google',
+  'search.engine': DEFAULT_SEARCH_ENGINE,
   'search.custom': '',
   /** Where a custom engine's suggestions come from, %s for the words (Search 1.0.20). */
   'search.customSuggest': '',
   'search.shift': '',
   'search.shiftCustom': '',
   'search.keywords': [],
-  'search.suggest': false,
+  'search.suggest': DEFAULT_SEARCH_SUGGEST,
   commandbar: true,
   'newtab.floating': false,
   'field.window': false,
@@ -26,20 +40,6 @@ addDefaults({
   'address.shown': false,
   'address.width': 'small',
 })
-
-export type EngineID = 'google' | 'duckduckgo' | 'bing' | 'ecosia' | 'startpage' | 'kagi' | 'brave' | 'qwant' | 'custom'
-
-/** Engine.swift: title, template, and where it suggests (EngineSuggest.swift). */
-export const engineTable: Record<Exclude<EngineID, 'custom'>, { title: string; template: string; suggest: string }> = {
-  google: { title: 'Google', template: 'https://www.google.com/search?q=%s', suggest: 'https://suggestqueries.google.com/complete/search?client=firefox&q=%s' },
-  duckduckgo: { title: 'DuckDuckGo', template: 'https://duckduckgo.com/?q=%s', suggest: 'https://duckduckgo.com/ac/?q=%s&type=list' },
-  bing: { title: 'Bing', template: 'https://www.bing.com/search?q=%s', suggest: 'https://www.bing.com/osjson.aspx?query=%s' },
-  ecosia: { title: 'Ecosia', template: 'https://www.ecosia.org/search?q=%s', suggest: 'https://ac.ecosia.org/autocomplete?q=%s&type=list' },
-  startpage: { title: 'Startpage', template: 'https://www.startpage.com/sp/search?query=%s', suggest: 'https://www.startpage.com/osuggestions?q=%s' },
-  kagi: { title: 'Kagi', template: 'https://kagi.com/search?q=%s', suggest: 'https://kagi.com/api/autosuggest?q=%s' },
-  brave: { title: 'Brave Search', template: 'https://search.brave.com/search?q=%s', suggest: 'https://search.brave.com/api/suggest?q=%s' },
-  qwant: { title: 'Qwant', template: 'https://www.qwant.com/?q=%s', suggest: 'https://api.qwant.com/api/suggest/?q=%s&client=opensearch' },
-}
 
 const MARK = 'SEARCHWORDSGOHERE'
 
@@ -61,31 +61,6 @@ export function engineURL(text: string, template: string): string | null {
   return base.replace(MARK, encodeWords(words))
 }
 
-/** A template's host, the same whatever the words (Engine.host). */
-function templateHost(template: string): string | null {
-  const t = template.trim()
-  if (!t.includes('%s')) return null
-  try {
-    const a = new URL(t.replaceAll('%s', 'a'))
-    const b = new URL(t.replaceAll('%s', 'b'))
-    if (a.protocol !== 'http:' && a.protocol !== 'https:') return null
-    if (!a.hostname || a.hostname !== b.hostname) return null
-    return a.hostname.toLowerCase()
-  } catch { return null }
-}
-
-export function bareHost(template: string): string | null {
-  const host = templateHost(template)
-  return host ? host.replace(/^www\./, '') : null
-}
-
-/** A custom engine as people bring it: {searchTerms}, or without https://. */
-export function written(template: string): string {
-  let text = template.trim().replaceAll('{searchTerms}', '%s')
-  if (text && !text.includes('://')) text = 'https://' + text
-  return text
-}
-
 /** A custom engine's suggestions address, when the field may ask it
  * (EngineSuggest.customEndpoint, Search 1.0.20): https, with %s where the
  * words go, on one host. Empty or anything else: no suggestions. A test
@@ -99,16 +74,11 @@ export function customSuggestTemplate(custom = model.pref<string>('search.custom
 }
 
 export function engineID(): EngineID {
-  const id = model.pref<string>('search.engine')
-  return (id in engineTable || id === 'custom' ? id : 'google') as EngineID
+  return resolveEngineID(model.pref<string>('search.engine'))
 }
 
 export function engineTemplate(id: EngineID = engineID(), custom = model.pref<string>('search.custom') ?? ''): string {
-  if (id === 'custom') {
-    const t = written(custom)
-    return templateHost(t) ? t : engineTable.google.template
-  }
-  return engineTable[id]?.template ?? engineTable.google.template
+  return resolveEngineTemplate(id, custom)
 }
 
 /** The engine Shift-Return searches with (Settings › Browsing ›
@@ -121,8 +91,7 @@ export function shiftTemplate(): string | null {
 }
 
 export function engineName(id: EngineID = engineID()): string {
-  if (id === 'custom') return bareHost(written(model.pref<string>('search.custom') ?? '')) ?? engineTable.google.title
-  return engineTable[id].title
+  return resolveEngineName(id, model.pref<string>('search.custom') ?? '')
 }
 
 export function searchURL(words: string): string | null {
