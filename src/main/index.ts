@@ -22,7 +22,7 @@ import type { Command } from '../shared/commands'
 import { testEnv } from './testhooks'
 import { linkArgs } from './settings/browser'
 import { launchAction, doLaunch, frontController, setupJumpList } from './launch'
-import { PRIVACY_SWITCHES, disabledFeatures } from './privacyFlags'
+import { PRIVACY_SWITCHES, LOW_RAM_SWITCHES, disabledFeatures } from './privacyFlags'
 
 setupPaths()
 setupUserAgent()
@@ -77,6 +77,10 @@ if (process.platform === 'win32') app.commandLine.appendSwitch('enable-features'
 // pictures and layout stay true (CalculateNativeWinOcclusion).
 app.commandLine.appendSwitch('disable-features', disabledFeatures(!!probe).join(','))
 for (const sw of PRIVACY_SWITCHES) app.commandLine.appendSwitch(sw)
+for (const [sw, val] of LOW_RAM_SWITCHES) {
+  if (val !== undefined) app.commandLine.appendSwitch(sw, val)
+  else app.commandLine.appendSwitch(sw)
+}
 
 // One Search at a time per world: a second launch hands its link over.
 if (!app.requestSingleInstanceLock({ probe })) {

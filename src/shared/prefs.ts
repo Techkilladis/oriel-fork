@@ -94,7 +94,7 @@ export const defaults = {
   'tabs.popupWindows': false,
   // Tabs › Memory
   'tabs.sleep': true,
-  'tabs.sleep.pace': 'normal', // later (2 h) | normal (30 min) | sooner (10 min)
+  'tabs.sleep.pace': 'normal', // later (2 h) | normal (7 min) | sooner (5 min)
   'tabs.sleep.dim': false,
   /** Hours: 0 never, 12, 24, 168, 720. */
   'tabs.close.after': 0,

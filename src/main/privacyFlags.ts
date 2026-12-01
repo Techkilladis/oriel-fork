@@ -12,6 +12,12 @@ export const PRIVACY_SWITCHES: readonly string[] = [
   'no-pings',
 ]
 
+export const RENDERER_PROCESS_LIMIT = 4
+
+export const LOW_RAM_SWITCHES: ReadonlyArray<readonly [string, string?]> = [
+  ['renderer-process-limit', String(RENDERER_PROCESS_LIMIT)],
+]
+
 export function disabledFeatures(probe: boolean, platform: string = process.platform): string[] {
   return [
     'FedCm',
@@ -21,6 +27,12 @@ export function disabledFeatures(probe: boolean, platform: string = process.plat
     'MediaRouter',
     'AutofillServerCommunication',
     'PreconnectToSearch',
+    'Prerender2',
+    'NoStatePrefetch',
+    'SpareRendererForSitePerProcess',
+    'BackForwardCache',
+    'Translate',
+    'InterestFeedContentSuggestions',
     ...(platform === 'win32' && probe ? ['CalculateNativeWinOcclusion'] : []),
   ]
 }
