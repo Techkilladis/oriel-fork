@@ -17,7 +17,6 @@ import { Row } from './Row'
 import { GroupHeading, FolderHeading, KeepLine, NewTabRow, RowGhost, openColumnMenu } from './Lines'
 import { PinGrid } from './Pins'
 import { Foot, capRoom, doorsUp, spaceStep } from './Foot'
-import { PlayerRow } from './Player'
 import { Tiles } from './Tiles'
 import { wash, grain } from './look'
 import { Chase, Springs, leave, stay, arrive, swipe, reducedMotion, keepLeaving, quietOn, type Box } from './motion'
@@ -298,20 +297,6 @@ export function Column() {
   // Buttons at the top (sidebar.doorsUp; Side.swift:196-203): up only if they
   // fit beside the helm, keptWidth ≤ beyondHelm (Foot.tsx); never with icons only.
 
-  // What's playing in other tabs (sidebar.player; Player.swift, Search
-  // 1.0.22): a row for every tab playing out of sight, the newest on top,
-  // pinned tabs and tabs left playing in another space included (main's
-  // tabs/player.ts keeps the list and what was paused from here). Not the
-  // pages on screen, nor the one out in the floating window, which has its
-  // own controls. Paused from here, a row stays with its play.
-  const shownIDs = () => new Set([state.activeID, ...(state.splits.find(s => s.tabs.includes(state.activeID ?? ''))?.tabs ?? [])])
-  const players = () => {
-    if (!pref('sidebar.player', true) || icons()) return []
-    const shown = shownIDs()
-    return (state.players ?? []).filter(t => !shown.has(t.id) && t.id !== state.float?.tab)
-  }
-  const playOrPause = (id: string, play: boolean) => void cmd({ do: 'tab.media', id, play })
-
   return (
     <aside class="sidebar on-frame" data-tabs-ui="column" classList={{ icons: icons(), right: state.sidebar.side === 'right', contrast: P.contrast() }}
       style={{ width: `${width()}px` }} onWheel={wheel}
@@ -352,7 +337,6 @@ export function Column() {
         </Show>
         <div class="void" onDblClick={() => void cmd({ do: 'tab.new' })} onPointerDown={voidDown} />
       </div>
-      <For each={players()}>{t => <PlayerRow tab={t} stilled={!!t.stilled} still={playOrPause} />}</For>
       <Show when={!doorsUp()}><Foot vertical={icons()} /></Show>
       <div class="grip" classList={{ held: gripping() }} onPointerDown={startResize}
         onDblClick={() => { void cmd({ do: 'prefs.set', key: 'sidebar.narrowed', value: false }); void cmd({ do: 'sidebar.resize', width: 232 }) }}>

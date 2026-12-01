@@ -17,7 +17,6 @@ import { model, newID, type TabRecord, type WindowRecord } from '../model/model'
 import { controllerFor, type WindowController } from '../views/window'
 import { pagePreload, sessionFor } from '../views/tabs'
 import { closePanel, panelOf, PANEL } from '../extensions/sidepanel'
-import { benchRequest } from '../bench/server'
 import { pageMayNotOpen } from '../settings/openers'
 import { keepOnPage } from '../views/guard'
 import { groundPage } from '../pages/ground'
@@ -175,27 +174,3 @@ handle('panel.site', ({ url }, ctx) => showSite(need(ctx), String(url)))
 handle('panel.siteToTab', (_a, ctx) => toTab(need(ctx)))
 handle('panel.siteClose', (_a, ctx) => closeSite(need(ctx)))
 
-benchRequest('settingsb.sitePanel', req => {
-  const c = controllerFor(String(req.window ?? '')) ?? [...open.keys()].map(id => controllerFor(id)).find(Boolean)
-  const s = c ? open.get(c.record.id) : undefined
-  if (!c || !s) return { open: false }
-  return {
-    open: true, space: s.space, url: s.page.webContents.getURL(), arrived: s.arrived, line: lineName(s.arrived),
-    bounds: s.box.getBounds(), partition: (s.page.webContents.session as unknown as { storagePath?: string }).storagePath ?? null,
-    room: c.sideRoom(),
-  }
-})
-benchRequest('settingsb.sitePanelLine', async req => {
-  const c = controllerFor(String(req.window ?? '')) ?? [...open.keys()].map(id => controllerFor(id)).find(Boolean)
-  const s = c ? open.get(c.record.id) : undefined
-  if (!s) throw new Error('no site panel')
-  // The click can close the line before the answer comes back.
-  if (req.click) { void s.line.webContents.executeJavaScript(`document.getElementById(${JSON.stringify(String(req.click))}).click()`).catch(() => {}); return {} }
-  return { text: await s.line.webContents.executeJavaScript("document.getElementById('site').textContent") }
-})
-benchRequest('settingsb.sitePanelEval', async req => {
-  const c = controllerFor(String(req.window ?? '')) ?? [...open.keys()].map(id => controllerFor(id)).find(Boolean)
-  const s = c ? open.get(c.record.id) : undefined
-  if (!s) throw new Error('no site panel')
-  return { value: await s.page.webContents.executeJavaScript(String(req.js), true) }
-})

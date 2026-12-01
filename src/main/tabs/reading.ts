@@ -11,7 +11,6 @@ import { IPC } from '../../shared/ipc'
 import { model } from '../model/model'
 import { controllerFor, pageAttached, type WindowController } from '../views/window'
 import { runtimes } from '../views/tabs'
-import { benchRequest } from '../bench/server'
 
 /** Hundredths each tab last said, 0 for one that hasn't. */
 const progress = new Map<string, number>()
@@ -76,9 +75,3 @@ model.on('window-changed', (wid: string, slices: string[]) => {
 
 /** The tests: what is held for a tab and what its window's interface was told;
  * `say` plays a page that reported (a tab out of sight, or a bad value). */
-benchRequest('tabs.reading', req => {
-  const id = String(req.id ?? '')
-  if ('say' in req) say(id, req.say)
-  const tab = model.tabs.get(id)
-  return { held: fractionOf(id), told: (tab && told.get(tab.win)) ?? null }
-})

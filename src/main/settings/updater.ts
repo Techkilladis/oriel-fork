@@ -21,7 +21,6 @@ import { app, net } from 'electron'
 import { model } from '../model/model'
 import { handle } from '../router'
 import { probe } from '../paths'
-import { benchRequest } from '../bench/server'
 import { allControllers, overlayFree } from '../views/window'
 import { openInternal, scheme, tellPages } from './internal'
 import { hidePanel, markAllSettings, settingsPart, showPanel } from './slice'
@@ -321,11 +320,3 @@ app.whenReady().then(() => setTimeout(() => {
   open()
 }, 1200))
 
-benchRequest('settings.updater', req => {
-  if ('version' in req) fake.version = (req.version as string | null) ?? null
-  if ('notes' in req) fake.notes = (req.notes as string | undefined) ?? undefined
-  if ('failDownload' in req) fake.failDownload = !!req.failDownload
-  if ('releases' in req) fakeNotes.splice(0, fakeNotes.length, ...(req.releases as ReleaseNotes[]))
-  if (req.check) void check(true)
-  return { stage: update.stage, checking: update.checking, checked: update.checked, fake: { ...fake }, active: !!source, feed: !!feed, portable, popup, shown: [...shown] }
-})

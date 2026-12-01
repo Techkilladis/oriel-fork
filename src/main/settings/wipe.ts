@@ -18,7 +18,6 @@ import { model } from '../model/model'
 import { flushJSON, removeFile } from '../model/persist'
 import { dataFile, probe } from '../paths'
 import { onPageSession } from '../views/tabs'
-import { benchRequest } from '../bench/server'
 import { forgetPermissions } from './permissions'
 import { forgetDownloadAddresses } from './downloads'
 
@@ -122,5 +121,3 @@ app.whenReady().then(() => {
   arm()
 })
 
-benchRequest('settingsb.wipeAnswer', req => { answers.push(String(req.answer)); return {} })
-benchRequest('settingsb.wipeAsked', () => ({ asked }))

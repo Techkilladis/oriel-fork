@@ -14,7 +14,6 @@ import { model, type Slice } from '../model/model'
 import { flushJSON } from '../model/persist'
 import { onPageSession } from '../views/tabs'
 import { allControllers, controllerFor } from '../views/window'
-import { benchRequest } from '../bench/server'
 import { isSettling, placementNow } from './windows'
 
 /** Cookies and site storage are Chromium's: written by it on a normal quit;
@@ -65,20 +64,3 @@ model.on('window-changed', (id: string, slices: Slice[]) => {
 })
 
 // For the tests (test/persist_all.py).
-benchRequest('persist.placement', () => ({
-  pid: process.pid,
-  windows: allControllers().map(c => ({
-    id: c.record.id, place: c.record.place, now: placementNow(c), state: c.frame.state, visual: c.frame.visual(), bounds: c.base.getBounds(),
-    settling: isSettling(c), visible: c.base.isVisible(), loading: c.ui.webContents.isLoading(),
-  })),
-}))
-benchRequest('persist.end', req => {
-  const c = allControllers()[0]
-  const event = { preventDefault() {}, reasons: ['shutdown'] }
-  if (req.how === 'shutdown') powerMonitor.emit('shutdown', event)
-  else if (c) {
-    c.base.emit('query-session-end', event)
-    if (req.how !== 'query') c.base.emit('session-end', event)
-  }
-  return { pid: process.pid }
-})

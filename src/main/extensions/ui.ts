@@ -20,7 +20,6 @@ import { model } from '../model/model'
 import { allControllers, registerSlice, focusedController, type WindowController } from '../views/window'
 import { runtimes } from '../views/tabs'
 import { probe } from '../paths'
-import { benchRequest } from '../bench/server'
 import { importHooks } from '../import/bring'
 import { writeFileAtomic } from '../model/persist'
 import { actionOf, popupUrl, sendEvent, tabDetails, onActionsChanged, handleApi } from './lib'
@@ -387,11 +386,7 @@ importHooks.installExtensions = ids => {
   if (probe) return // the tests see what would be asked for, not the store
   void (async () => { for (const id of ids) await install(id) })()
 }
-benchRequest('ext.broughtOver', () => ({ ids: [...broughtOver] }))
 /** The store page's button, as its install would ask (test/extensions_themes.py). */
-benchRequest('ext.beforeStoreInstall', async req => beforeStoreInstall({
-  id: String(req.id ?? ''), localizedName: String(req.name ?? ''), manifest: (req.manifest ?? {}) as chrome.runtime.Manifest, icon: nativeImage.createEmpty(),
-}))
 
 /** The Web Store page's own button: the same question first. */
 export async function beforeStoreInstall(details: { id: string; localizedName: string; manifest: chrome.runtime.Manifest; icon: Electron.NativeImage }): Promise<{ action: 'allow' | 'deny' }> {
@@ -564,11 +559,6 @@ function contextItems(c: WindowController, id: string): Electron.MenuItemConstru
 }
 
 // For the tests: the menu's words, on or off.
-benchRequest('ext.menu', (req: Record<string, unknown>) => {
-  const c = allControllers()[0]
-  const items = c ? contextItems(c, String(req.id)) : null
-  return { labels: items ? items.map(i => (i.type === 'separator' ? '-' : String(i.label))) : null }
-})
 
 function setPinned(id: string, on: boolean): void {
   saved.pinned = saved.pinned.filter(p => p !== id)

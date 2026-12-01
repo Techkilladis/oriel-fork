@@ -17,8 +17,6 @@ declare module '../commands' {
     'panel.site': { url: string }
     'panel.siteToTab': None
     'panel.siteClose': None
-    /** A tab's menu › Open in Small Window (links.little). */
-    'tab.little': { id: ID }
     /** A pin's ⌘-click: a new tab with pins.commandNewTab, picked otherwise. */
     'pin.commandClick': { id: ID }
     /** History › Archived Tabs… (oriel://archive) and its page's commands. */

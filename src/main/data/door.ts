@@ -18,7 +18,6 @@ import { model } from '../model/model'
 import { addDefaults } from '../../shared/prefs'
 import { controllerFor, type WindowController } from '../views/window'
 import { runtimes } from '../views/tabs'
-import { benchRequest } from '../bench/server'
 import { bookmarks, dataPart, mark, onBookmarks } from './store'
 import { isFolder, count, isHome, homeFolder } from './bookmarks'
 import { lastFolder } from './places'
@@ -459,8 +458,3 @@ onBookmarks(() => {
 })
 
 // bench: the popover as the window has it
-benchRequest('data.popover', req => {
-  const c = req.window ? controllerFor(String(req.window)) : undefined
-  const any = c ?? [...open.keys()].map(controllerFor).find(Boolean)
-  return { popover: any ? view(any) : null, overlay: any ? any.overlayLayer : null }
-})

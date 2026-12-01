@@ -11,7 +11,6 @@ import { popups, pageInput, runtimeFor } from '../views/tabs'
 import { controllerFor, type WindowController } from '../views/window'
 import { shortcut } from '../keys'
 import { iconOption } from '../win/icon'
-import { benchRequest } from '../bench/server'
 import { groundPage } from '../pages/ground'
 
 // Sized pop-ups (Browser.swift:8976-8988, Windows.swift:320-324)
@@ -86,6 +85,3 @@ handle('pin.commandClick', ({ id }, ctx) => {
 })
 
 /** The bench: windows that aren't Oriel's own (sized pop-ups). */
-benchRequest('settingsb.popupWindows', () => ({
-  windows: BrowserWindow.getAllWindows().map(w => ({ url: w.webContents.getURL(), bounds: w.getContentBounds() })),
-}))

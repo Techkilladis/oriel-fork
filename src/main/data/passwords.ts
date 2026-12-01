@@ -6,7 +6,6 @@ import { clipboard, ClipboardItem } from 'electron'
 import { handle } from '../router'
 import { need } from '../context'
 import { addDefaults } from '../../shared/prefs'
-import { benchRequest } from '../bench/server'
 import { prove, setTestAnswer, fillProof, asked } from './proof'
 import { windowsProof, closeOwnedDialogs, factories, current as helloNow } from './hello'
 import { appName } from '../../shared/modules/data'
@@ -102,42 +101,8 @@ handle('passwords.forgetNever', () => { never.clear() })
 
 // bench (test worlds only)
 
-benchRequest('data.vault', () => ({
-  logins: vault.all(),
-  never: never.list(),
-  file: existsSync(dataFile('vault.json')) ? readFileSync(dataFile('vault.json'), 'utf8') : null,
-}))
-benchRequest('data.secret', req => ({ value: vault.secret(String(req.host), String(req.user)) }))
-benchRequest('data.prove', req => { setTestAnswer(req.answer === true ? true : req.answer === false ? false : null); return {} })
-benchRequest('data.forms', () => {
-  const c = focusedController()
-  const d = c ? windowData(c) : null
-  return { fill: d?.fill ?? null, save: d?.save ?? null, offering: pendingOffer(), said: lastSaid, proofs: asked, fillAsked: fillProof.asked, overlay: c?.overlayLayer ?? null }
-})
-benchRequest('data.fillAge', req => { fillProof.age(Number(req.ms)); return {} })
 // A key to the page in front, as a person's keyboard would send it: the
 // bench's own key goes to whatever has focus, and a window behind others has none.
-benchRequest('data.pageKey', req => {
-  const c = focusedController()
-  const id = c?.record.active[c.record.space]
-  const wc = id ? runtimes.get(id)?.contents : null
-  if (!wc) throw new Error('no page')
-  wc.focus()
-  // Electron's names for the keys: Down, not ArrowDown.
-  const keyCode = ({ ArrowDown: 'Down', ArrowUp: 'Up' } as Record<string, string>)[String(req.key)] ?? String(req.key)
-  wc.sendInputEvent({ type: 'keyDown', keyCode })
-  if (keyCode === 'Enter') wc.sendInputEvent({ type: 'char', keyCode: '\r' })
-  wc.sendInputEvent({ type: 'keyUp', keyCode })
-  return {}
-})
 // Windows Hello for real, in a test world on Windows: what each step did.
 // A runner has no face nor finger: Hello says no device, and the password
 // dialog comes, closed here as a person's Cancel would close it.
-benchRequest('data.helloTrace', async req => {
-  const c = focusedController()
-  return { trace: await windowsProof(String(req.reason ?? 'fill your password for example.com'), c?.base ?? null, appName, { within: Number(req.within ?? 15_000) }) }
-})
-benchRequest('data.helloFactories', () => factories())
-benchRequest('data.helloClose', () => closeOwnedDialogs(allControllers().map(c => c.base)))
-benchRequest('data.helloNow', () => ({ trace: helloNow }))
-benchRequest('data.vaultReload', () => { vault.reload(); return {} })

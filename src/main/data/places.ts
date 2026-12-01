@@ -6,7 +6,6 @@ import { data, provideData, type Bookmark, type HistoryVisit } from './api'
 import { handle } from '../router'
 import { need } from '../context'
 import { model } from '../model/model'
-import { benchRequest } from '../bench/server'
 import { bookmarks, history, mark } from './store'
 import { getMeta, setMeta } from './meta'
 import { editable, identity } from './urls'
@@ -128,25 +127,3 @@ handle('history.clear', () => { history().clear(); forgetAll() })
 
 // bench (test worlds only)
 
-benchRequest('data.visit', req => {
-  history().record(String(req.url), String(req.title ?? ''))
-  return {}
-})
-benchRequest('data.title', req => { history().retitle(String(req.url), String(req.title)); return {} })
-benchRequest('data.take', req => {
-  for (const p of req.places as { url: string; title?: string; count?: number; daysAgo?: number }[]) {
-    history().take(p.url, p.title ?? '', p.count ?? 1, Date.now() - (p.daysAgo ?? 0) * 86_400_000)
-  }
-  history().settle()
-  return { size: history().size }
-})
-benchRequest('data.suggest', async req => ({ offers: placeOffers(String(req.text), Number(req.limit ?? 3)) }))
-benchRequest('data.kinds', async req => ({ rows: await data.suggest(String(req.text), Number(req.limit ?? 12)) }))
-benchRequest('data.visitsTo', req => ({ counts: data.visits((req.sites ?? []) as string[]) }))
-benchRequest('data.everything', req => ({ traces: data.everything(String(req.text ?? ''), Number(req.limit ?? 50)) }))
-benchRequest('data.historyOffers', req => ({ offers: history().suggestions(String(req.text), Number(req.limit ?? 5)) }))
-benchRequest('data.history', () => ({ size: history().size, file: history().fileList() }))
-benchRequest('data.bookmarks', () => ({ roots: bookmarks().roots, count: bookmarks().count }))
-benchRequest('data.isBookmarked', req => ({ value: bookmarks().contains(String(req.url)) }))
-benchRequest('data.flush', () => { history().flush(); bookmarks().flush(); return {} })
-benchRequest('data.editable', req => ({ value: editable(String(req.url)) }))

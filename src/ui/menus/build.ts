@@ -99,13 +99,11 @@ function shieldPaused(t: TabView): boolean {
   return !!site && ((state.prefs['shield.paused'] as string[] | undefined) ?? []).includes(site)
 }
 
-/** Don't Float Videos Here and Developer Mode, as the main process offers
- * them for the tab (state.siteTools); ticked when on. */
+/** Developer Mode, as the main process offers it for the tab (state.siteTools); ticked when on. */
 function siteToolItems(t: TabView): Entry[] {
   const s = state.siteTools
   if (!s) return []
   const out: Entry[] = []
-  if (t.id in s.nofloat) out.push({ label: "Don't Float Videos Here", checked: s.nofloat[t.id] || undefined, act: { cmd: { do: 'pages.nofloat', id: t.id, on: !s.nofloat[t.id] } as Command } })
   if (t.id in s.dev) out.push({ label: 'Developer Mode', checked: s.dev[t.id] || undefined, accel: s.devKey ?? undefined, act: { cmd: { do: 'view.developerMode', id: t.id } as Command } })
   return out
 }
@@ -149,8 +147,6 @@ export function tabMenu(t: TabView): Entry[] {
   if (routeItem) items.push(routeItem)
   items.push(off('Open in Split View'))
   if (!t.pinID) items.push(off('Move to New Window'))
-  // With links from other apps in a small window on (Browser.liftable).
-  if (state.prefs['links.little'] !== false && !t.pinID) items.push({ label: 'Open in Small Window', enabled: web(t) && !t.shy && /^https?:/i.test(t.url), act: { cmd: { do: 'tab.little', id: t.id } } })
   items.push(
     sep,
     { label: 'Rename', act: { ui: 'rename', id: t.id } },

@@ -16,7 +16,6 @@ import { model } from '../model/model'
 import { registerSlice, allControllers } from '../views/window'
 import { bookmarks } from '../data/store'
 import { homeFolder } from '../data/bookmarks'
-import { benchRequest } from '../bench/server'
 
 export interface HomeSite { id: string; title: string; url: string }
 
@@ -56,4 +55,3 @@ model.on('window-changed', (_id: string, slices: string[]) => {
   settle(on)
 })
 
-benchRequest('tabs.homeSites', () => ({ sites: homeSites(), home: homeFolder(bookmarks().roots) ?? null }))

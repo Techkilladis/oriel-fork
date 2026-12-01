@@ -153,12 +153,6 @@ declare module '../commands' {
     'update.dismiss': None
     /** Update and Restart: fetched, put in place, opened. */
     'update.now': None
-    // the star card after an update (settings/star.ts)
-    'star.open': None
-    'star.coffee': None
-    'star.later': None
-    /** The star card's size as drawn (CSS px), for its region. */
-    'star.fit': { width: number; height: number }
     // keys.ts's table: Settings… (Ctrl+,), Passwords… (Alt+Shift+L),
     // Show History… (Ctrl+H), Downloads… (Ctrl+J), Clear Browsing Data…
     'app.settings': None

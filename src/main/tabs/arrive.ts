@@ -22,9 +22,14 @@ import { someWindow, quietTests } from '../context'
 import { probe } from '../paths'
 import { closeField } from '../field/commands'
 import { showPanel, hidePanel } from '../settings/slice'
-import { benchRequest } from '../bench/server'
 import { compose } from './pagelinks'
-import { openLittle, littleWith, front as littleFront, frontWindow } from './little'
+
+function frontWindow(): WindowRecord | null {
+  const f = model.front ? model.windows.get(model.front) : undefined
+  if (f && !f.shy) return f
+  for (const w of [...model.windows.values()].reverse()) if (!w.shy) return w
+  return null
+}
 
 // Send links to a space (SpaceRoutes.swift)
 
@@ -120,11 +125,9 @@ function deliver(url: string, space: string | null): string | null {
   return id
 }
 
-/** The page already open: a small window that has it comes forward, or a
- * tab that has it (each window's space on screen, the one in front first). */
+/** The page already open: a tab that has it (each window's space on screen,
+ * the one in front first). */
 function goToOpen(url: string): boolean {
-  const little = littleWith(url)
-  if (little) { littleFront(little); return true }
   const wins = [model.front ? model.windows.get(model.front) : undefined, ...[...model.windows.values()].reverse()]
   for (const w of wins) {
     if (!w || w.shy) continue
@@ -142,19 +145,7 @@ function asksSpace(url: string): boolean {
   return model.pref<boolean>('links.ask') && model.spacesOn() && /^https?:/i.test(url) && model.spaces.length > 1
 }
 
-export type Arrival = { went: 'tab' | 'little' | 'ask' | 'open' | 'nowhere'; id?: string | null }
-
-/** A link that would open in a small window with no browser window open:
- * not sent to a space, no space asked, small windows on. At launch such
- * links open alone, the browser's windows kept away (main/index.ts). */
-export function goesLittle(url: string): boolean {
-  if (/^mailto:/i.test(url)) {
-    const page = compose(url)
-    if (!page) return false
-    url = page
-  }
-  return !!model.pref<boolean>('links.little') && !routedSpace(url) && !asksSpace(url)
-}
+export type Arrival = { went: 'tab' | 'ask' | 'open' | 'nowhere'; id?: string | null }
 
 /** A link from another app (Links.take). */
 export function arrive(url: string, sender?: string): Arrival {
@@ -167,9 +158,8 @@ export function arrive(url: string, sender?: string): Arrival {
   }
   const route = routedSpace(url)
   if (!route) {
-    if (model.pref<boolean>('links.little') && model.pref<boolean>('links.little.tabs') && goToOpen(url)) return { went: 'open' }
+    if (model.pref<boolean>('links.little.tabs') && goToOpen(url)) return { went: 'open' }
     if (asksSpace(url)) { ask(url, sender); return { went: 'ask' } }
-    if (model.pref<boolean>('links.little')) return { went: 'little', id: openLittle(url).id }
   }
   return { went: 'tab', id: deliver(url, route) }
 }
@@ -257,7 +247,7 @@ handle('spaces.route', ({ url, space }) => {
 // Open the address field from any app (Launcher.swift, HotKey.swift)
 
 let registered: string | null = null
-let launchedFrom: { win: string; until: number; little: boolean } | null = null
+let launchedFrom: { win: string } | null = null
 
 /** The key in Settings as Electron names it ("Ctrl+Shift+Space"). */
 function accelerator(): string | null {
@@ -296,42 +286,12 @@ export function launch(): void {
   forward(c)
   // Return opens what was typed in a new tab of the window in front: ⌘T's.
   void run({ do: 'tab.new' } as never, { window: c })
-  launchedFrom = { win: win.id, until: Date.now() + 60_000, little: model.pref<boolean>('launcher.little') }
+  launchedFrom = { win: win.id }
 }
-
-// Open in a small window: the page Return opens goes into a small window
-// rather than staying in Oriel's.
-model.on('tab-changed', (t: { id: string; win: string; url: string; pinID?: string }, patch: { url?: string }) => {
-  if (!launchedFrom?.little || !('url' in patch) || t.win !== launchedFrom.win || !/^https?:/i.test(t.url) || t.pinID) return
-  if (Date.now() > launchedFrom.until) { launchedFrom = null; return }
-  launchedFrom = null
-  const url = t.url
-  const win = model.windows.get(t.win)
-  if (!win) return
-  // The tab Return was opening goes as if it never was; the small window has the page.
-  setImmediate(() => {
-    if (!model.tabs.has(t.id)) return
-    const back = model.tabBefore(win, t.id)
-    model.closeParked(win, t.id)
-    if (back) model.selectTab(win, back)
-    else if (!win.active[win.space]) model.newTab(win)
-    openLittle(url, win.space)
-  })
-})
-model.on('window-changed', (id: string, slices: string[]) => {
-  if (!launchedFrom || launchedFrom.win !== id || !slices.includes('field')) return
-  const w = model.windows.get(id)
-  // Put away without opening anything: a moment more, for the page Return started.
-  if (w && !w.field.open) launchedFrom.until = Math.min(launchedFrom.until, Date.now() + 1500)
-})
 
 model.on('window-changed', (_id: string, slices: string[]) => { if (slices.includes('prefs')) arm() })
 app.whenReady().then(() => setTimeout(arm, 0))
 app.on('will-quit', () => { if (registered && !probe) globalShortcut.unregister(registered) })
-
-benchRequest('settingsb.launcher', () => ({ registered }))
-benchRequest('settingsb.launch', () => { launch(); return {} })
-benchRequest('settingsb.asking', () => ({ waiting: waiting.map(a => a.url), data: waiting[0] ? panelData(waiting[0]) : null }))
 
 // A link a page opens in a new tab, from a page in another space: in its
 // space, in front (Browser.sendToSpace).

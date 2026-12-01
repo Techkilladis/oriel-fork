@@ -12,7 +12,6 @@ import { ipcMain, nativeTheme, WebContentsView } from 'electron'
 import { model, type TabRecord } from '../model/model'
 import { runtimes, runtimeFor } from '../views/tabs'
 import { controllerFor, type WindowController } from '../views/window'
-import { benchRequest } from '../bench/server'
 import { keepOnPage } from '../views/guard'
 
 const tabOf = (sender: Electron.WebContents): TabRecord | undefined => {
@@ -125,14 +124,6 @@ model.on('tab-changed', (t: TabRecord, patch: Partial<TabRecord>) => {
   if (c && bubbles.get(c.record.id)?.url) hide(c)
 })
 
-benchRequest('settingsb.linkCard', req => {
-  const c = controllerFor(String(req.window ?? model.front ?? [...model.windows.keys()][0]))
-  const b = c && bubbles.get(c.record.id)
-  const front = c && c.record.active[c.record.space]
-  const pageArea = front ? runtimes.get(front)?.view?.getBounds() ?? null : null
-  return { url: b?.url ?? '', bounds: b && !b.view.webContents.isDestroyed() ? b.view.getBounds() : null, page: pageArea }
-})
-
 // A swipe on the page (§7.36), closing a link's tab (§3.15)
 
 ipcMain.on('search:tab-swipe', (e, direction: 'back' | 'forward') => {
@@ -149,31 +140,8 @@ ipcMain.on('search:tab-swipe', (e, direction: 'back' | 'forward') => {
 })
 
 /** The bench's two fingers: horizontal wheel events the page itself gets. */
-benchRequest('settingsb.swipe', async req => {
-  const wc = runtimes.get(String(req.id))?.contents
-  if (!wc) throw new Error('no page')
-  const dx = Number(req.deltaX ?? -40)
-  // A page Chromium counts as hidden (the screen locked or asleep on a night
-  // run) gets no wheel events at all: shown for the swipe, as on screen.
-  wc.setBackgroundThrottling(false)
-  setTimeout(() => { if (!wc.isDestroyed()) wc.setBackgroundThrottling(true) }, 1500)
-  for (let i = 0; i < Number(req.count ?? 8); i++) {
-    wc.sendInputEvent({ type: 'mouseWheel', x: 200, y: 200, deltaX: -dx, deltaY: 0, canScroll: true } as Electron.MouseWheelInputEvent)
-    await new Promise(r => setTimeout(r, 16))
-  }
-  return {}
-})
 
 /** The bench's pointer moved over the page on screen, without a click. */
-benchRequest('settingsb.hover', req => {
-  const c = controllerFor(String(req.window ?? model.front ?? [...model.windows.keys()][0]))
-  const front = c && c.record.active[c.record.space]
-  const view = front ? runtimes.get(front)?.view : null
-  if (!view) throw new Error('no page')
-  const at = view.getBounds()
-  view.webContents.sendInputEvent({ type: 'mouseMove', x: Number(req.x) - at.x, y: Number(req.y) - at.y })
-  return {}
-})
 
 // Email links open in (Webmail.swift)
 
@@ -252,5 +220,3 @@ export function openCompose(tabID: string, mailto: string): boolean {
   return true
 }
 
-benchRequest('settingsb.mailSeen', () => ({ seen: mailSeen }))
-benchRequest('settingsb.compose', req => ({ url: compose(String(req.mailto), req.webmail === undefined ? undefined : String(req.webmail)) }))

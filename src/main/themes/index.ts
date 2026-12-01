@@ -11,7 +11,6 @@ import path from 'node:path'
 import { handle } from '../router'
 import { need } from '../context'
 import { dataFile, probe } from '../paths'
-import { benchRequest } from '../bench/server'
 import { allowPage } from '../settings/internal'
 import { pref, setKey } from '../settings/prefs'
 
@@ -108,6 +107,3 @@ handle('themes.facts', () => ({ accent: accent(), dark: nativeTheme.shouldUseDar
 allowPage('settings', { commands: ['themes.'] })
 
 // The bench: a picture chosen without the dialog, and where things are.
-benchRequest('themes.pick', req => ({ value: choosePicked(typeof req.file === 'string' ? req.file : null) }))
-benchRequest('themes.answer', req => { answers.file = typeof req.file === 'string' ? req.file : null; return {} })
-benchRequest('themes.folder', () => ({ folder: folder(), files: existsSync(folder()) ? readdirSync(folder()) : [] }))

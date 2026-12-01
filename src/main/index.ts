@@ -11,13 +11,10 @@ import { IPC } from '../shared/ipc'
 import { allControllers, controllerFor, isInterfacePage, type WindowController } from './views/window'
 import { hooks } from './views/tabs'
 import { openWindow, setSessions, someWindow } from './context'
-import { goesLittle } from './tabs/arrive'
 import './modules'
 import { onLeftover, wireKeys } from './keys'
 import { setupExtensions } from './extensions'
 import { attachNet } from './net'
-import { startBench } from './bench/server'
-import './bench/checks'
 import type { Command } from '../shared/commands'
 import { testEnv } from './testhooks'
 import { linkArgs } from './settings/browser'
@@ -204,24 +201,9 @@ app.whenReady().then(async () => {
 
   const urls = linkArgs(process.argv.slice(1))
   const action = launchAction(process.argv.slice(1))
-  // Started by links that each open in a small window (Settings › Browsing ›
-  // Open links from other apps in a small window): those windows alone, the
-  // browser's kept away until Open in Oriel, Oriel launched again or the
-  // taskbar's New Window ask for one (studio/01 §10.27 keepWindowsAway).
-  // Before, the browser window opened too and, ready a moment later, came up
-  // over the small one: Oriel seemed to open without the link, and the link
-  // had to be clicked again (the user's report, 27 Nov 2026).
-  if (urls.length && !action && urls.every(goesLittle)) {
-    // Nothing came of them (a page that wouldn't open): the browser after all,
-    // never an Oriel running with no window at all.
-    void arriveAll(urls).then(() => { if (!BaseWindow.getAllWindows().length) someWindow() })
-  } else {
-    const first = openWindow({ restore: !model.pref<boolean>('start.fresh') })
-    if (urls.length) void arriveAll(urls)
-    // Opened by the Jump List's New Private Tab: its window, a private tab in it.
-    else if (action === 'privateTab') void doLaunch('privateTab', first).catch(e => keep('launch', e))
-  }
+  const first = openWindow({ restore: !model.pref<boolean>('start.fresh') })
+  if (urls.length) void arriveAll(urls)
+  // Opened by the Jump List's New Private Tab: its window, a private tab in it.
+  else if (action === 'privateTab') void doLaunch('privateTab', first).catch(e => keep('launch', e))
   setupJumpList()
-
-  if (probe) startBench(probe)
 })

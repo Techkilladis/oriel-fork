@@ -32,7 +32,6 @@ import { dataFile } from '../paths'
 import { bookmarks } from '../data/store'
 import { moreFacts, setKey } from '../settings/prefs'
 import { tellPages } from '../settings/internal'
-import { benchRequest } from '../bench/server'
 import { controllerFor } from '../views/window'
 
 // MARK: - the merge (SyncMerge.swift)
@@ -715,9 +714,3 @@ function summary(): string {
 function tell(): void { tellPages('sync', summary(), 'settings') }
 moreFacts.sync = summary
 
-benchRequest('settingsb.sync', () => ({ on: !!folder, folder, device: device(), name: machineName(), others, problem, lastSynced, summary: summary() }))
-benchRequest('settingsb.syncPass', async () => {
-  for (let i = 0; running && i < 200; i++) await new Promise(r => setTimeout(r, 25))
-  await pass()
-  return { problem, others, summary: summary() }
-})

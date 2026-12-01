@@ -12,7 +12,6 @@ import { handle } from '../router'
 import { model } from '../model/model'
 import { probe } from '../paths'
 import { allControllers, focusedController, type WindowController } from '../views/window'
-import { benchRequest } from '../bench/server'
 
 /** A test world's answers, in place of the question on someone's screen. */
 const answers: string[] = []
@@ -65,5 +64,3 @@ handle('window.closeByKey', (_a, ctx) => {
   return { closed: true }
 })
 
-benchRequest('settingsb.quitAnswer', req => { answers.push(String(req.answer)); return {} })
-benchRequest('settingsb.quitAsked', () => ({ asked }))

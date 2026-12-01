@@ -2,4 +2,3 @@
 // §5.3): its rows and commands (menu.ts), and the bench's view of it.
 
 import './menu'
-import './bench'

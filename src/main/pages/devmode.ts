@@ -30,10 +30,8 @@ import { probe } from '../paths'
 import { TabRuntime, runtimes } from '../views/tabs'
 import { allControllers, controllerFor, registerSlice, type WindowController } from '../views/window'
 import { bindings, keysOf, live, wireKeys } from '../keys'
-import { benchRequest } from '../bench/server'
 import { keepOnPage } from '../views/guard'
 import { peekInfo } from './peek'
-import { groundOffer } from './float'
 
 // On by default, but off in a test world unless a test asks, so no other
 // test's pages on 127.0.0.1 wear the bar (Prefs.swift developerLocal).
@@ -359,16 +357,13 @@ function changed(): void {
 
 registerSlice('siteTools', c => {
   const dev: Record<ID, boolean> = {}
-  const nofloat: Record<ID, boolean> = {}
   for (const id of model.spaceTabs(c.record)) {
     const t = model.tabs.get(id)
     if (!t || t.empty || t.internal) continue
     const address = addressOf(id)
     if (devHost(address)) dev[id] = devOn(address, !!t.shy)
-    const g = groundOffer(t, address)
-    if (g !== null) nofloat[id] = g
   }
-  return { dev, devKey: keyOf('view.developerMode'), nofloat }
+  return { dev, devKey: keyOf('view.developerMode') }
 })
 
 model.on('window-changed', (id: ID, slices: string[]) => {
@@ -401,36 +396,6 @@ handle('view.inspector', ({ id }, ctx) => {
 
 // the bench (the Mac's `devmode` request, Tests/arc_extras.py)
 
-benchRequest('pages.devmode', req => {
-  const c = allControllers()[0]
-  const id = String(req.id ?? (c ? c.record.active[c.record.space] : ''))
-  const t = model.tabs.get(id)
-  const address = addressOf(id)
-  const shy = !!t?.shy
-  if (typeof req.set === 'boolean') setOn(req.set, address, shy)
-  if (req.toggle && c) setOn(!devOn(address, shy), address, shy)
-  if (typeof req.cache === 'boolean') setSkipsCache(req.cache, address)
-  if (req.reload) runtimes.get(id)?.reload(req.hard === true)
-  for (const x of allControllers()) sync(x)
-  const bars = allControllers().flatMap(x => [...barsOf(x).values()].map(b => ({
-    window: x.record.id, tab: b.tab, bounds: b.view.getBounds(), page: runtimes.get(b.tab)?.view?.getBounds() ?? null, ready: b.ready,
-    above: x.base.contentView.children.indexOf(b.view) > x.base.contentView.children.indexOf(runtimes.get(b.tab)?.view as never),
-    underOverlay: x.base.contentView.children.indexOf(b.view) === x.base.contentView.children.indexOf(x.overlay) - 1,
-  })))
-  return {
-    on: devOn(address, shy), local: local(), isLocal: !!devHost(address) && isLocalHost(devHost(address)!), command: handled().includes('view.developerMode'),
-    sites: sites(), cacheOff: skipsCache(address), bars, inspected: inspected.slice(-5), key: keyOf('view.developerMode'),
-  }
-})
-
 /** Script in a tab's bar (a press on one of its buttons, what it shows). */
-benchRequest('pages.devbar', async req => {
-  for (const c of allControllers()) {
-    const bar = barsOf(c).get(String(req.id))
-    if (bar) return { value: await bar.view.webContents.executeJavaScript(String(req.js), true) }
-  }
-  throw new Error('no bar on that tab')
-})
 
 /** For the bench: whether a host counts as this computer's. */
-benchRequest('pages.devlocal', req => ({ local: ((req.hosts as string[] | undefined) ?? []).map(h => [h, isLocalHost(String(h))]) }))

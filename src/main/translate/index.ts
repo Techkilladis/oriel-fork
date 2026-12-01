@@ -16,7 +16,6 @@ import { need, tabRuntime } from '../context'
 import { model } from '../model/model'
 import { controllerFor, registerSlice, type WindowController } from '../views/window'
 import { runtimes } from '../views/tabs'
-import { benchRequest } from '../bench/server'
 import { probe } from '../paths'
 import { brand } from '../../shared/brand'
 import { addDefaults } from '../../shared/prefs'
@@ -472,20 +471,3 @@ async function translateGroup(job: Job, language: string, pairs: Pair[], units: 
 
 // bench
 
-benchRequest('translate.report', req => {
-  const tab = String(req.id ?? '')
-  return { report: jobs.get(tab)?.report ?? null, mark: marks.get(tab) ?? null }
-})
-benchRequest('translate.wait', async req => {
-  const tab = String(req.id ?? '')
-  const within = Number(req.within ?? 60) * 1000
-  const job = jobs.get(tab)
-  if (!job) return { report: null, mark: marks.get(tab) ?? null }
-  if (job.passed || job.cancelled) return { report: { ...job.report, from: job.from, to: job.to }, mark: marks.get(tab) ?? null }
-  const report = await Promise.race([
-    new Promise<Record<string, unknown>>(r => job.waiters.push(r)),
-    new Promise<null>(r => setTimeout(() => r(null), within)),
-  ])
-  return { report, mark: marks.get(tab) ?? null }
-})
-benchRequest('translate.fetched', () => ({ fetched: [...fetched] }))

@@ -9,7 +9,6 @@
 
 import { model, newID, type TabRecord, type WindowRecord } from '../model/model'
 import type { GroupView } from '../../shared/state'
-import { benchRequest } from '../bench/server'
 
 interface TwinDef { id: string; url: string; title: string; name?: string; group?: string }
 
@@ -101,4 +100,3 @@ function toggled(): void {
   for (const win of model.windows.values()) for (const space of win.loaded) say(win, space)
 }
 
-benchRequest('settingsb.twins', () => ({ on, rows: Object.fromEntries(rows), joined: [...joined] }))
