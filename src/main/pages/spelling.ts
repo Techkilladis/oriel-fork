@@ -5,18 +5,15 @@
 
 import { onPageSession } from '../views/tabs'
 import { model } from '../model/model'
-import { pref } from './facts'
 
 const sessions = new Set<Electron.Session>()
-const apply = (s: Electron.Session) => { try { s.setSpellCheckerEnabled(pref<boolean>('autocorrect') !== false) } catch {} }
+// Disabled to prevent Electron's Chromium spellchecker from downloading
+// dictionaries from redirector.gvt1.com / Google in the background.
+const apply = (s: Electron.Session) => { try { s.setSpellCheckerEnabled(false) } catch {} }
 
 onPageSession(s => { sessions.add(s); apply(s) })
 
-let was: boolean | null = null
 model.on('window-changed', (_id: string, slices: string[]) => {
   if (!slices.includes('prefs')) return
-  const now = pref<boolean>('autocorrect') !== false
-  if (now === was) return
-  was = now
   sessions.forEach(apply)
 })

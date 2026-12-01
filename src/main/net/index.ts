@@ -5,6 +5,7 @@
 // Owned by the orchestrator.
 
 import type { Session, OnBeforeRequestListenerDetails, OnBeforeSendHeadersListenerDetails, OnHeadersReceivedListenerDetails } from 'electron'
+import { isBlockedBackgroundGooglePing } from '../privacyFlags'
 
 export type BeforeRequest = (d: OnBeforeRequestListenerDetails) => { cancel?: boolean; redirectURL?: string } | void
 export type BeforeSendHeaders = (d: OnBeforeSendHeadersListenerDetails, headers: Record<string, string>) => { cancel?: boolean } | void
@@ -21,6 +22,12 @@ export const net = {
   onBeforeSendHeaders(name: string, order: number, f: BeforeSendHeaders) { sendHeaders.push({ name, order, f }); sendHeaders.sort((a, b) => a.order - b.order) },
   onHeadersReceived(name: string, order: number, f: HeadersReceived) { received.push({ name, order, f }); received.sort((a, b) => a.order - b.order) },
 }
+
+// Block background Google telemetry, Safe Browsing, component update, and
+// spellcheck dictionary download endpoints before other handlers run.
+net.onBeforeRequest('privacy-background-block', 50, d => {
+  if (isBlockedBackgroundGooglePing(d.url)) return { cancel: true }
+})
 
 const attached = new WeakSet<Session>()
 

@@ -243,7 +243,7 @@ const oneOf = (list: unknown[], fallback: unknown) => ({ read: (v: unknown) => (
 const settings: Record<string, { read: (v: unknown) => unknown; ok: (v: unknown) => boolean }> = {
   look: oneOf(['light', 'dark', 'system'], 'system'),
   glyph: oneOf(['letters', 'icons'], 'letters'),
-  'search.engine': oneOf(['google', 'duckduckgo', 'bing', 'ecosia', 'startpage', 'kagi', 'brave', 'qwant', 'custom'], 'google'),
+  'search.engine': oneOf(['google', 'duckduckgo', 'bing', 'ecosia', 'startpage', 'kagi', 'brave', 'qwant', 'custom'], 'duckduckgo'),
   'search.custom': { read: v => (isStr(v) ? v : ''), ok: isStr },
   'search.keywords': {
     read: v => {

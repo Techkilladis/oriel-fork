@@ -22,6 +22,7 @@ import type { Command } from '../shared/commands'
 import { testEnv } from './testhooks'
 import { linkArgs } from './settings/browser'
 import { launchAction, doLaunch, frontController, setupJumpList } from './launch'
+import { PRIVACY_SWITCHES, disabledFeatures } from './privacyFlags'
 
 setupPaths()
 setupUserAgent()
@@ -74,7 +75,8 @@ if (process.platform === 'win32') app.commandLine.appendSwitch('enable-features'
 // back to its pop-up, which Oriel opens. And, in a test world on Windows, a
 // window covered by another (a console on the test machine) keeps drawing, so
 // pictures and layout stay true (CalculateNativeWinOcclusion).
-app.commandLine.appendSwitch('disable-features', ['FedCm', ...(process.platform === 'win32' && probe ? ['CalculateNativeWinOcclusion'] : [])].join(','))
+app.commandLine.appendSwitch('disable-features', disabledFeatures(!!probe).join(','))
+for (const sw of PRIVACY_SWITCHES) app.commandLine.appendSwitch(sw)
 
 // One Search at a time per world: a second launch hands its link over.
 if (!app.requestSingleInstanceLock({ probe })) {
@@ -177,6 +179,7 @@ app.whenReady().then(async () => {
   applyUserAgent(profile)
   attachNet(profile)
   applyUserAgent(session.defaultSession)
+  try { session.defaultSession.setSpellCheckerEnabled(false) } catch {}
   setSessions(pageSession)
   model.load()
 

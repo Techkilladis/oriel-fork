@@ -120,7 +120,7 @@ const written = (t: string) => { const s = (t ?? '').trim().replace('{searchTerm
 function bareHost(template: string): string | null {
   try { const u = new URL(written(template).replace('%s', 'x')); if (u.protocol !== 'https:' && u.protocol !== 'http:') return null; return u.hostname.replace(/^www\./, '') || null } catch { return null }
 }
-const engineName = (engine: string, custom: string) => (engine === 'custom' ? bareHost(custom) ?? 'Google' : engineTitles.find(([k]) => k === engine)?.[1] ?? 'Google')
+const engineName = (engine: string, custom: string) => (engine === 'custom' ? bareHost(custom) ?? 'DuckDuckGo' : engineTitles.find(([k]) => k === engine)?.[1] ?? 'DuckDuckGo')
 /** A custom engine's suggestions address the field may ask: https, %s once
  * on one host (EngineSuggest.customEndpoint, Search 1.0.20). */
 const customSuggests = (address: string) => { const t = written(address ?? ''); return /^https:\/\//i.test(t) && !!templateHost(t) }
@@ -207,18 +207,18 @@ function detail(i: Item): string {
     case 'sync': return p<string>('sync.folder') ? f?.sync || p<string>('sync.folder') : i.detail
     case 'search.engine': {
       if (p('search.engine') !== 'custom') return "Where words that aren't an address go"
-      if (!bareHost(p<string>('search.custom') ?? '')) return 'An http or https address with %s where the words go. Until then, Google'
+      if (!bareHost(p<string>('search.custom') ?? '')) return 'An http or https address with %s where the words go. Until then, DuckDuckGo'
       return `Words go to ${engineName('custom', p<string>('search.custom'))}`
     }
     case 'search.shift': {
       const e = p<string>('search.shift')
       if (!e) return i.detail
       if (e !== 'custom') return `Shift-Return sends what you typed to ${engineName(e, '')}`
-      if (!bareHost(p<string>('search.shiftCustom') ?? '')) return 'An http or https address with %s where the words go. Until then, Google'
+      if (!bareHost(p<string>('search.shiftCustom') ?? '')) return 'An http or https address with %s where the words go. Until then, DuckDuckGo'
       return `Shift-Return sends what you typed to ${engineName('custom', p<string>('search.shiftCustom'))}`
     }
     case 'search.suggest': {
-      const e = p<string>('search.engine') ?? 'google'
+      const e = p<string>('search.engine') ?? 'duckduckgo'
       // A custom engine's suggestions come from the address given under it (Search 1.0.20).
       if (e === 'custom') {
         if (hasSuggestions(e)) return 'What you type is sent to the suggestions address as you type'
@@ -336,7 +336,7 @@ function control(i: Item): JSX.Element {
     case 'tabs.close.after': return <Menu label="Close tabs you leave alone" value={Number(p('tabs.close.after') ?? 0)} set={v => void set('tabs.close.after', v)}
       options={[[0, 'Never'], [12, 'After 12 hours'], [24, 'After a day'], [168, 'After a week'], [720, 'After a month']]} />
     // Browsing
-    case 'search.engine': return <Menu label="Search with" value={p<string>('search.engine') ?? 'google'} set={v => void set('search.engine', v)} options={engineTitles} />
+    case 'search.engine': return <Menu label="Search with" value={p<string>('search.engine') ?? 'duckduckgo'} set={v => void set('search.engine', v)} options={engineTitles} />
     case 'search.shift': return <Menu label="Shift-Return searches with" value={p<string>('search.shift') ?? ''} set={v => void set('search.shift', v)}
       options={[['', 'Off'], null, ...engineTitles]} />
     case 'search.keywords': return (
