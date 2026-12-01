@@ -142,9 +142,10 @@ export async function sleepIdle(within = sleepAfter()): Promise<string[]> {
     return await executeSleepPass(
       candidates,
       { now, withinSeconds: within, maxAwakeBackground: MAX_AWAKE_BACKGROUND_TABS },
-      async id => {
+      async (id, reason) => {
         const fresh = model.tabs.get(id)
-        if (!fresh) return false
+        if (!fresh || fresh.asleep) return false
+        if (reason === 'idle' && Date.now() - (fresh.touched ?? 0) < within * 1000) return false
         return !(await sleepTab(id))
       },
     )

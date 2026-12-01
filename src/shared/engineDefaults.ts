@@ -26,6 +26,11 @@ export const engineTable: Record<Exclude<EngineID, 'custom'>, { title: string; t
   qwant: { title: 'Qwant', template: 'https://www.qwant.com/?q=%s', suggest: 'https://api.qwant.com/api/suggest/?q=%s&client=opensearch' },
 }
 
+export const engineTitles: [EngineID, string][] = [
+  ...(Object.entries(engineTable) as [Exclude<EngineID, 'custom'>, { title: string }][]).map(([k, v]) => [k, v.title] as [EngineID, string]),
+  ['custom', 'Custom'],
+]
+
 /** A template's host, the same whatever the words (Engine.host). */
 export function templateHost(template: string): string | null {
   const t = template.trim()
@@ -46,7 +51,7 @@ export function bareHost(template: string): string | null {
 
 /** A custom engine as people bring it: {searchTerms}, or without https://. */
 export function written(template: string): string {
-  let text = template.trim().replaceAll('{searchTerms}', '%s')
+  let text = (template ?? '').trim().replaceAll('{searchTerms}', '%s')
   if (text && !text.includes('://')) text = 'https://' + text
   return text
 }
@@ -65,5 +70,5 @@ export function resolveEngineTemplate(id: EngineID, custom: string): string {
 
 export function resolveEngineName(id: EngineID, custom: string): string {
   if (id === 'custom') return bareHost(written(custom)) ?? engineTable.duckduckgo.title
-  return engineTable[id].title
+  return engineTable[id]?.title ?? engineTable.duckduckgo.title
 }

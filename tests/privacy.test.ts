@@ -6,7 +6,7 @@ import {
   resolveEngineID,
   resolveEngineTemplate,
   resolveEngineName,
-} from '../src/main/field/engineDefaults.ts'
+} from '../src/shared/engineDefaults.ts'
 import {
   PRIVACY_SWITCHES,
   disabledFeatures,

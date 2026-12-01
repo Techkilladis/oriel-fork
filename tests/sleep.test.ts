@@ -106,7 +106,7 @@ describe('hard LRU cap on awake background tabs', () => {
     assert.deepEqual(slept, ['oldest-1', 'oldest-2'])
   })
 
-  it('skips tabs holding typed input (holdsTyping) and sleeps the next oldest non-exempt tab', async () => {
+  it('skips tabs holding typed input (holdsTyping) and sleeps next oldest tabs until at most 5 remain awake', async () => {
     const now = 2_000_000
     const tabs: SleepCandidate[] = [
       makeTab('typing-oldest', { touched: now - 60_000 }),
@@ -123,8 +123,9 @@ describe('hard LRU cap on awake background tabs', () => {
       { now, withinSeconds: 420 },
       async id => id !== 'typing-oldest',
     )
-    // typing-oldest stays awake (holdsTyping), so second-oldest is slept to keep 5 non-exempt awake
-    assert.deepEqual(slept, ['second-oldest'])
+    // typing-oldest stays awake (holdsTyping), so 2 other oldest tabs are slept so at most 5 remain awake
+    assert.deepEqual(slept, ['second-oldest', 'third-oldest'])
+    assert.equal(tabs.length - slept.length, 5)
   })
 })
 

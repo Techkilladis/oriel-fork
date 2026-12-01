@@ -18,7 +18,7 @@ import {
   resolveEngineTemplate,
   resolveEngineName,
   type EngineID,
-} from './engineDefaults'
+} from '../../shared/engineDefaults'
 
 export { engineTable, bareHost, written, type EngineID }
 

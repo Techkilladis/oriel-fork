@@ -74,10 +74,7 @@ if (process.platform === 'win32') app.commandLine.appendSwitch('enable-features'
 // pictures and layout stay true (CalculateNativeWinOcclusion).
 app.commandLine.appendSwitch('disable-features', disabledFeatures(!!probe).join(','))
 for (const sw of PRIVACY_SWITCHES) app.commandLine.appendSwitch(sw)
-for (const [sw, val] of LOW_RAM_SWITCHES) {
-  if (val !== undefined) app.commandLine.appendSwitch(sw, val)
-  else app.commandLine.appendSwitch(sw)
-}
+for (const [sw, val] of LOW_RAM_SWITCHES) app.commandLine.appendSwitch(sw, val)
 
 // One Search at a time per world: a second launch hands its link over.
 if (!app.requestSingleInstanceLock({ probe })) {

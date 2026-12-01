@@ -14,7 +14,7 @@ export const PRIVACY_SWITCHES: readonly string[] = [
 
 export const RENDERER_PROCESS_LIMIT = 4
 
-export const LOW_RAM_SWITCHES: ReadonlyArray<readonly [string, string?]> = [
+export const LOW_RAM_SWITCHES: ReadonlyArray<readonly [string, string]> = [
   ['renderer-process-limit', String(RENDERER_PROCESS_LIMIT)],
 ]
 

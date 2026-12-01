@@ -94,19 +94,21 @@ export function selectTabsToSleep(
 export async function executeSleepPass(
   tabs: readonly SleepCandidate[],
   opts: { now: number; withinSeconds: number; maxAwakeBackground?: number },
-  trySleep: (id: string) => Promise<boolean>,
+  trySleep: (id: string, reason: 'idle' | 'lru') => Promise<boolean>,
 ): Promise<string[]> {
   const maxAwake = opts.maxAwakeBackground ?? MAX_AWAKE_BACKGROUND_TABS
   const { idleDue, remaining } = selectTabsToSleep(tabs, opts)
   const slept: string[] = []
 
   for (const t of idleDue) {
-    if (await trySleep(t.id)) slept.push(t.id)
+    if (await trySleep(t.id, 'idle')) slept.push(t.id)
   }
 
-  while (remaining.length > maxAwake) {
+  let stillAwake = 0
+  while (remaining.length > 0 && remaining.length + stillAwake > maxAwake) {
     const oldest = remaining.shift()!
-    if (await trySleep(oldest.id)) slept.push(oldest.id)
+    if (await trySleep(oldest.id, 'lru')) slept.push(oldest.id)
+    else stillAwake++
   }
 
   return slept

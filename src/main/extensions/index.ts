@@ -158,6 +158,9 @@ export async function setupExtensions(profile: Session): Promise<void> {
     if (wc && extensions && wc.session === profile) tell(() => extensions!.selectTab(wc))
   })
 
+  // autoUpdate: false disables background update polling to update.googleapis.com.
+  // Manual Chrome Web Store installs download CRX files from clients2.google.com/service/update2/crx,
+  // so clients2.google.com is intentionally left unblocked in privacyFlags.ts.
   await installChromeWebStore({ session: profile, extensionsPath, autoUpdate: false, beforeInstall: beforeStoreInstall as never })
   await restoreAtStart()
 }
