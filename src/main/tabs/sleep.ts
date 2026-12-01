@@ -6,49 +6,71 @@ import { model, type TabRecord } from '../model/model'
 import { runtimes, onPageSession } from '../views/tabs'
 import { savingPower } from '../window/power'
 import { testEnv } from '../testhooks'
+import {
+  TIGHT_AFTER,
+  MAX_AWAKE_BACKGROUND_TABS,
+  isMemoryTight,
+  computeSleepAfter,
+  exemptionReason,
+  executeSleepPass,
+  type SleepCandidate,
+} from './sleepPolicy'
+
+export { TIGHT_AFTER, MAX_AWAKE_BACKGROUND_TABS }
 
 /** Windows short of memory (under 15% or 1.5 GB free): tabs left alone 2
  * minutes sleep, whatever the pace, as Chrome's Memory Saver does under
  * pressure (the user's wish, 26 Nov 2026: as little memory as can be).
  * ORIEL_MEMORY_TIGHT=1 stands in for it in a test world. */
-export const TIGHT_AFTER = 120
 export function memoryTight(): boolean {
-  if (testEnv('ORIEL_MEMORY_TIGHT') === '1') return true
-  try { const m = process.getSystemMemoryInfo(); return m.free < m.total * 0.15 || m.free < 1.5 * 1024 * 1024 } catch { return false }
+  let info: { free: number; total: number } | null = null
+  try { info = process.getSystemMemoryInfo() } catch {}
+  return isMemoryTight(info, testEnv('ORIEL_MEMORY_TIGHT') === '1')
 }
 
-/** Later 2 h, Normal 30 min, Sooner 10 min; `sleep.after` (seconds) wins, for tests. */
+/** Later 2 h, Normal 7 min, Sooner 5 min; `sleep.after` (seconds) wins, for tests. */
 export function sleepAfter(): number {
-  const forced = model.pref<number>('sleep.after')
-  if (typeof forced === 'number' && forced >= 0) return forced
-  const pace = model.pref<string>('tabs.sleep.pace')
-  const paced = pace === 'later' ? 7200 : pace === 'sooner' ? 600 : 1800
-  const wait = memoryTight() ? Math.min(paced, TIGHT_AFTER) : paced
-  // Saving power: no later than Sooner (Sleep.swift:88, motion.light).
-  return savingPower() ? Math.min(wait, 600) : wait
+  return computeSleepAfter({
+    forcedSeconds: model.pref<number>('sleep.after'),
+    pace: model.pref<string>('tabs.sleep.pace'),
+    memoryTight: memoryTight(),
+    savingPower: savingPower(),
+  })
+}
+
+function collectFrontOpeners(): Set<string> {
+  const openers = new Set<string>()
+  for (const w of model.windows.values()) {
+    const front = w.active[w.space]
+    const opener = front ? model.tabs.get(front)?.opener : undefined
+    if (opener) openers.add(opener)
+  }
+  return openers
+}
+
+function toSleepCandidate(t: TabRecord, frontOpeners: Set<string>): SleepCandidate {
+  const win = model.windows.get(t.win)
+  return {
+    id: t.id,
+    touched: t.touched ?? 0,
+    awake: !!runtimes.get(t.id)?.awake,
+    asleep: !!t.asleep,
+    onScreen: model.onScreen(t.id),
+    pinnedInActiveSpace: !!(t.pinID && win && win.space === t.space),
+    bench: !!t.bench,
+    empty: !!t.empty,
+    loading: !!t.loading,
+    keptAwake: keptAwake(t),
+    audible: !!t.audible,
+    capturing: !!t.capturing,
+    downloads: t.downloads ?? 0,
+    openerOfFront: frontOpeners.has(t.id),
+  }
 }
 
 /** Why a tab stays awake, in Sleep.swift's order, or null (awake(because:)). */
 export function awakeBecause(t: TabRecord): string | null {
-  const win = model.windows.get(t.win)
-  if (model.onScreen(t.id)) return 'on screen'
-  // Pins in the space on screen; elsewhere they sleep like the rest (their
-  // site's notifications are the permissions module's to say).
-  if (t.pinID && win && win.space === t.space) return 'pinned'
-  if (t.bench) return 'a bench tab'
-  if (t.empty) return 'blank'
-  if (t.asleep) return 'already asleep'
-  if (!runtimes.get(t.id)?.awake) return 'no page'
-  if (t.loading) return 'still loading'
-  if (keptAwake(t)) return 'kept awake for this site'
-  if (t.audible) return 'playing sound'
-  if (t.capturing) return 'on a call'
-  if ((t.downloads ?? 0) > 0) return 'downloading'
-  for (const w of model.windows.values()) {
-    const front = w.active[w.space]
-    if (front && model.tabs.get(front)?.opener === t.id) return 'the page on screen came from it'
-  }
-  return null
+  return exemptionReason(toSleepCandidate(t, collectFrontOpeners()))
 }
 
 /** Keep This Site Awake (§9.24): the host exactly, any port, http(s) only;
@@ -109,25 +131,26 @@ export async function putToSleep(id: string): Promise<{ asleep: boolean; awake?:
 
 let running = false
 
-/** One round: every tab left long enough, the longest left first. */
+/** One round: every tab left long enough, the longest left first, then LRU cap. */
 export async function sleepIdle(within = sleepAfter()): Promise<string[]> {
   if (running || model.pref<boolean>('tabs.sleep') === false) return []
   running = true
-  const slept: string[] = []
   try {
     const now = Date.now()
-    const due = [...model.tabs.values()]
-      .filter(t => runtimes.get(t.id)?.awake && !t.asleep && now - (t.touched ?? 0) >= within * 1000 && !awakeBecause(t))
-      .sort((a, b) => (a.touched ?? 0) - (b.touched ?? 0))
-    for (const t of due) {
-      const fresh = model.tabs.get(t.id)
-      if (!fresh || now - (fresh.touched ?? 0) < within * 1000) continue
-      if (!(await sleepTab(t.id))) slept.push(t.id)
-    }
+    const frontOpeners = collectFrontOpeners()
+    const candidates = [...model.tabs.values()].map(t => toSleepCandidate(t, frontOpeners))
+    return await executeSleepPass(
+      candidates,
+      { now, withinSeconds: within, maxAwakeBackground: MAX_AWAKE_BACKGROUND_TABS },
+      async id => {
+        const fresh = model.tabs.get(id)
+        if (!fresh) return false
+        return !(await sleepTab(id))
+      },
+    )
   } finally {
     running = false
   }
-  return slept
 }
 
 /** Every min(60, max(5, wait/4)) s, worked out once at launch (§9.22). */
