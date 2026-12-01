@@ -7,7 +7,7 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/carpaaaaa/oriel.git"
+    "url": "https://github.com/Techkilladis/oriel-fork.git"
   },
   "main": "out/main/index.js",
   "type": "module",
@@ -15,7 +15,7 @@
     "build": "node scripts/build.mjs",
     "start": "node scripts/build.mjs && electron .",
     "typecheck": "tsc -p .",
-    "dist": "node scripts/build.mjs --release && electron-builder --win --x64 --arm64",
+    "dist": "node scripts/build.mjs --release && electron-builder --win --x64",
     "licenses": "node scripts/licenses.mjs",
     "icon": "node scripts/make-icon.mjs"
   },
@@ -65,8 +65,7 @@
     "asar": true,
     "win": {
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ],
       "icon": "build/icon.ico"
     },
@@ -87,9 +86,6 @@
         ]
       }
     ],
-    "portable": {
-      "artifactName": "${productName}-Portable-${version}-${arch}.${ext}"
-    },
     "extraResources": [
       {
         "from": "THIRD_PARTY_LICENSES.md",
@@ -112,25 +108,10 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "carpaaaaa",
-        "repo": "oriel",
+        "owner": "Techkilladis",
+        "repo": "oriel-fork",
         "releaseType": "release"
       }
-    ],
-    "appx": {
-      "identityName": "CharStudio.OrielBrowser",
-      "publisher": "CN=69839DB2-F9FE-4B33-AB87-4BEAF5C37102",
-      "publisherDisplayName": "Char Studio",
-      "displayName": "Oriel Browser",
-      "applicationId": "Oriel",
-      "backgroundColor": "transparent",
-      "languages": [
-        "en-US"
-      ],
-      "minVersion": "10.0.17763.0",
-      "maxVersionTested": "10.0.26100.0",
-      "customExtensionsPath": "build/appx-extensions.xml",
-      "artifactName": "${productName}-Store-${version}-${arch}.${ext}"
-    }
+    ]
   }
 }
