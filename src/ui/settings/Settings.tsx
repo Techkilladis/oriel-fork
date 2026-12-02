@@ -363,7 +363,7 @@ function control(i: Item): JSX.Element {
     case 'updates.version': {
       const u = facts()?.update
       const s = u?.stage
-      if (u?.portable) return <Pill title="Download…" act={() => void call({ do: 'tab.new', url: 'https://github.com/carpaaaaa/oriel/releases/latest' })} />
+      if (u?.portable) return <Pill title="Download…" act={() => void call({ do: 'tab.new', url: 'https://github.com/Techkilladis/oriel-fork/releases/latest' })} />
       if (u?.store) return null
       if (!s || s.kind === 'none') return <Pill title={u?.checking ? 'Checking…' : 'Check now'} disabled={u?.checking} act={() => void act('updates.check')} />
       if (s.kind === 'fetching') return <span class="st-ring" aria-label="Downloading" />

@@ -8,18 +8,24 @@ name: release
 # shows it), "Building…" otherwise.
 
 on:
+  pull_request:
+    types: [closed]
+    branches: ['main']
   push:
     tags: ['v*']
   workflow_dispatch:
 
 jobs:
   test:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.merged == true }}
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && 'main' || '' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -30,6 +36,7 @@ jobs:
       - run: npm ci
       - run: npx tsc -p .
       - run: npm run build
+      - run: node --test tests/*.test.ts
       - name: Fase 0, core
         run: python test/f0_core.py
       - name: Oriel's own pages, apart from websites
@@ -55,17 +62,30 @@ jobs:
 
   publish:
     needs: test
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.merged == true }}
     runs-on: windows-latest
     timeout-minutes: 45
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && 'main' || '' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Bump patch version on PR merge into main
+        if: ${{ github.event_name == 'pull_request' }}
+        shell: bash
+        run: |
+          version="$(node scripts/release-helpers.mjs bump package.json)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json
+          git commit -m "chore: bump version to v$version [skip ci]"
+          git push origin HEAD:main
       # koffi's prebuilt binary for the other architecture too (npm only
       # installs the one of the machine it runs on).
       - run: npm install --no-save --force @koromix/koffi-win32-x64@3.3.8 @koromix/koffi-win32-arm64@3.3.8
@@ -82,24 +102,31 @@ jobs:
         run: |
           version="$(node -p "require('./package.json').version")"
           tag="v$version"
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+          if [[ "$GITHUB_REF" == refs/tags/* ]] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
             echo "The tag $GITHUB_REF_NAME isn't the version in package.json ($tag)"; exit 1
           fi
           notes="release-notes/$tag.md"
           if gh release view "$tag" >/dev/null 2>&1; then
             if [ -f "$notes" ]; then gh release edit "$tag" --notes-file "$notes"; fi
           elif [ -f "$notes" ]; then
-            gh release create "$tag" --title "Oriel $version" --notes-file "$notes"
+            gh release create "$tag" --title "Pane $version" --notes-file "$notes"
           else
-            gh release create "$tag" --title "Oriel $version" --notes "Building…"
+            gh release create "$tag" --title "Pane $version" --notes "Building…"
           fi
-      - name: Build and publish
+      - name: Build and publish (Windows x64 NSIS on PR merge into main)
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win nsis --x64 --publish always
+      - name: Build and publish (full multi-arch on tag or manual dispatch)
+        if: ${{ github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder --win nsis portable --x64 --arm64 --publish always
       # SHA256SUMS.txt beside the installers: what anyone can check a download
       # against, and what winget, Scoop and Chocolatey read.
       - name: Checksums
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

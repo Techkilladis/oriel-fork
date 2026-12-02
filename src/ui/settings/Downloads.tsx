@@ -108,18 +108,19 @@ const fractionOf = (e: DownloadEntry) => (e.total > 0 ? Math.min(1, Math.max(0, 
 
 /** The line under a file coming in: how much, how fast, how long. */
 function liveStatus(e: DownloadEntry): string {
+  const prefix = e.synthetic && e.from ? `${e.from} · ` : ''
   const amount = e.total > 0 ? `${bytes(e.received)} of ${bytes(e.total)}` : `${bytes(e.received)} so far`
   switch (e.state) {
     case 'downloading': {
-      if (e.stalled) return `Stalled, waiting for the server · ${amount}`
-      if (e.speed === undefined) return `Starting… · ${amount}`
-      return [amount, e.speed > 0 ? rate(e.speed) : null, e.left !== undefined ? timeLeft(e.left) : null].filter(Boolean).join(' · ')
+      if (e.stalled) return `${prefix}Stalled, waiting for the server · ${amount}`
+      if (e.speed === undefined) return `${prefix}Starting… · ${amount}`
+      return prefix + [amount, e.speed > 0 ? rate(e.speed) : null, e.left !== undefined ? timeLeft(e.left) : null].filter(Boolean).join(' · ')
     }
-    case 'resuming': return `Resuming… · ${amount}`
-    case 'pausing': return `Pausing… · ${amount}`
-    case 'paused': return `Paused · ${amount}`
-    case 'failed': return `Failed · ${amount}`
-    default: return amount
+    case 'resuming': return `${prefix}Resuming… · ${amount}`
+    case 'pausing': return `${prefix}Pausing… · ${amount}`
+    case 'paused': return `${prefix}Paused · ${amount}`
+    case 'failed': return `${prefix}Failed · ${amount}`
+    default: return `${prefix}${amount}`
   }
 }
 
@@ -130,15 +131,15 @@ function FetchRow(p: { e: DownloadEntry; run: (c: string) => void }) {
   // The buttons sit by the name, so the bar and the line under it have the row's whole width.
   return (
     <div class="dl-row live" data-download={p.e.id} data-state={p.e.state} classList={{ stalled: !!p.e.stalled && p.e.state === 'downloading' }}
-      onContextMenu={e => { if (p.e.url) { e.preventDefault(); copy() } }}>
+      onContextMenu={e => { if (!p.e.synthetic && p.e.url) { e.preventDefault(); copy() } }}>
       <Tile name={p.e.name} />
       <div class="dl-words">
         <div class="dl-top">
           <span class="dl-name" title={p.e.name}>{p.e.name}</span>
           <Show when={fraction() !== null && p.e.state !== 'failed'}><span class="dl-pct">{`${Math.floor(fraction()! * 100)}%`}</span></Show>
           <div class="dl-actions">
-            <Show when={p.e.url}><CopyAct copied={copied()} copy={copy} /></Show>
-            <Show when={p.e.state === 'downloading'}><Act name="pause" icon="pause.fill" label="Pause" act={() => p.run('download.pause')} /></Show>
+            <Show when={!p.e.synthetic && p.e.url}><CopyAct copied={copied()} copy={copy} /></Show>
+            <Show when={!p.e.synthetic && p.e.state === 'downloading'}><Act name="pause" icon="pause.fill" label="Pause" act={() => p.run('download.pause')} /></Show>
             <Show when={p.e.state === 'paused' || p.e.state === 'failed'}>
               <Show when={p.e.canResume} fallback={<Show when={p.e.canRetry}><Act name="retry" icon="arrow.clockwise" label="Try again from the beginning" act={() => p.run('download.retry')} /></Show>}>
                 <Act name="resume" icon="play.fill" label="Resume" act={() => p.run('download.resume')} />
@@ -165,24 +166,26 @@ function KeptRow(p: { e: DownloadEntry; run: (c: string) => void }) {
   // the system's drag, started by the main process; a file gone has nothing to drag.
   const { copied, copy } = copier(() => p.e, p.run)
   return (
-    <div class="dl-row kept" classList={{ gone: !p.e.there, copied: copied() }} data-download={p.e.id} onClick={e => { if (!(e.target as HTMLElement).closest('button') && p.e.there) p.run('download.open') }}
-      draggable={!!p.e.there} onDragStart={e => { e.preventDefault(); if (p.e.there) p.run('download.drag') }}
-      onContextMenu={e => { if (p.e.url) { e.preventDefault(); copy() } }}
-      title={p.e.there ? `Open ${p.e.name}${p.e.url ? '. Right-click: Copy Address' : ''}` : 'The file was moved or deleted'}>
-      <Tile name={p.e.name} gone={!p.e.there} />
+    <div class="dl-row kept" classList={{ gone: !p.e.synthetic && !p.e.there, copied: copied() }} data-download={p.e.id} onClick={e => { if (!(e.target as HTMLElement).closest('button') && !p.e.synthetic && p.e.there) p.run('download.open') }}
+      draggable={!p.e.synthetic && !!p.e.there} onDragStart={e => { e.preventDefault(); if (!p.e.synthetic && p.e.there) p.run('download.drag') }}
+      onContextMenu={e => { if (!p.e.synthetic && p.e.url) { e.preventDefault(); copy() } }}
+      title={p.e.synthetic ? `${p.e.name}${p.e.from ? ` (${p.e.from})` : ''}` : (p.e.there ? `Open ${p.e.name}${p.e.url ? '. Right-click: Copy Address' : ''}` : 'The file was moved or deleted')}>
+      <Tile name={p.e.name} gone={!p.e.synthetic && !p.e.there} />
       <div class="dl-words">
         <div class="dl-name">{p.e.name}</div>
         {/* "<size> · <site> · <when>": the site's name is cut with an ellipsis when short of room; the size and the time stay. */}
         <div class="dl-state">
-          <Show when={!p.e.there} fallback={<Show when={p.e.size}><span class="dl-size">{`${bytes(p.e.size!)} · `}</span></Show>}><span class="dl-size dl-missing">{'Moved or deleted · '}</span></Show>
+          <Show when={!p.e.synthetic} fallback={<Show when={p.e.size}><span class="dl-size">{`${bytes(p.e.size!)} · `}</span></Show>}>
+            <Show when={!p.e.there} fallback={<Show when={p.e.size}><span class="dl-size">{`${bytes(p.e.size!)} · `}</span></Show>}><span class="dl-size dl-missing">{'Moved or deleted · '}</span></Show>
+          </Show>
           <Show when={p.e.from}><span class="dl-host">{p.e.from}</span></Show>
           <span class="dl-when">{`${p.e.from ? ' · ' : ''}${when(p.e.date)}`}</span>
         </div>
       </div>
       <div class="dl-actions">
-        <Show when={p.e.url}><CopyAct copied={copied()} copy={copy} /></Show>
-        <Show when={p.e.there}><Act name="reveal" icon="folder" label="Show in File Explorer" act={() => p.run('download.reveal')} /></Show>
-        <Act name="remove" icon="xmark" label="Remove from list (the file stays)" act={() => p.run('download.remove')} />
+        <Show when={!p.e.synthetic && p.e.url}><CopyAct copied={copied()} copy={copy} /></Show>
+        <Show when={!p.e.synthetic && p.e.there}><Act name="reveal" icon="folder" label="Show in File Explorer" act={() => p.run('download.reveal')} /></Show>
+        <Act name="remove" icon="xmark" label={p.e.synthetic ? 'Remove from list' : 'Remove from list (the file stays)'} act={() => p.run('download.remove')} />
       </div>
     </div>
   )
@@ -346,6 +349,25 @@ function doorSays(): string {
   return 'Downloads'
 }
 
+/** Watches for newly started downloads in this window and opens the floating
+ * downloads card—anchoring to the downloads button when visible,
+ * or falling back to a screen-edge popup when the sidebar is hidden/fullscreen. */
+export function DownloadsPeek() {
+  createEffect(on(() => state.settings?.downloadsPeek ?? 0, (n, prior) => {
+    if (prior === undefined || !n || n === prior) return
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const btn = [...document.querySelectorAll<HTMLElement>('.fetch-door')].find(el => {
+        const r = el.getBoundingClientRect()
+        return r.width > 0 && r.height > 0
+      })
+      const r = btn?.getBoundingClientRect()
+      const anchor = r ? { x: r.left + r.width / 2, y: r.top } : undefined
+      void cmd({ do: 'downloads.show', peek: true, ...(anchor ? { anchor } : {}) })
+    }))
+  }))
+  return null
+}
+
 /** The downloads button (Fetching.swift:658-773 FetchDoor): at the column's
  * foot, or at the end of the tab strip before the extensions. There while a
  * file comes in and 5 s after the last is in, while one stopped or failed is
@@ -357,20 +379,9 @@ function doorSays(): string {
 export function DownloadsDoor(p: { where?: 'foot' | 'strip' }) {
   const s = () => state.settings
   const [swell, setSwell] = createSignal(false)
-  let button: HTMLButtonElement | undefined
   createEffect(on(() => s()?.downloadsStarted ?? 0, (n, prior) => {
     if (prior === undefined || !n) return
     setSwell(false); requestAnimationFrame(() => setSwell(true)); setTimeout(() => setSwell(false), 450)
-  }))
-  // A download started from this window: the card shows by this button,
-  // once it is drawn (it may come with the same news).
-  createEffect(on(() => s()?.downloadsPeek ?? 0, (n, prior) => {
-    if (prior === undefined || !n || n === prior) return
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const r = button?.getBoundingClientRect()
-      if (!r || !r.width || !r.height) return
-      void cmd({ do: 'downloads.show', peek: true, anchor: { x: r.left + r.width / 2, y: r.top } })
-    }))
   }))
   const progress = () => s()?.downloadsProgress ?? -1
   const done = () => !!s()?.downloadsDone
@@ -378,7 +389,7 @@ export function DownloadsDoor(p: { where?: 'foot' | 'strip' }) {
   const R = 5.6, C = 2 * Math.PI * R
   return (
     <Show when={s()?.downloadsButton}>
-      <button ref={button} class="door fetch-door" classList={{ swell: swell(), done: done(), coming: progress() !== -1 }} title={`${doorSays()}   Ctrl+J`} aria-label={doorSays()} data-where={p.where}
+      <button class="door fetch-door" classList={{ swell: swell(), done: done(), coming: progress() !== -1 }} title={`${doorSays()}   Ctrl+J`} aria-label={doorSays()} data-where={p.where}
         onClick={e => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); void cmd({ do: 'downloads.show', toggle: true, anchor: { x: r.left + r.width / 2, y: r.top } }) }}>
         <Show when={!done()} fallback={<span class="fetch-done"><Symbol name="checkmark" size={11} weight="semibold" /></span>}>
           <Show when={progress() !== -1} fallback={<Symbol name="arrow.down.circle" size={12} weight="medium" />}>

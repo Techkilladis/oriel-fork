@@ -35,6 +35,14 @@ export interface SavedPermission {
   alternativeSpelling: boolean
 }
 
+/** Live differential update download progress. */
+export interface DownloadProgress {
+  percent: number
+  transferred: number
+  total: number
+  bytesPerSecond: number
+}
+
 /** One download, as the list draws it (Recall.swift, Loot.swift). */
 export interface DownloadEntry {
   id: ID
@@ -62,6 +70,8 @@ export interface DownloadEntry {
   left?: number
   /** Completed: the file's size in bytes, when known. */
   size?: number
+  /** Synthetic browser-level entry (e.g. differential update): no file on disk or URL actions. */
+  synthetic?: boolean
 }
 
 /** A key as the page read it (KeyboardEvent). */
@@ -106,7 +116,12 @@ export interface SettingsState {
   /** What is coming in, summed: how many, bytes a second, seconds left (null when unknown). */
   downloadsNow?: { active: number; speed: number; left: number | null }
   /** The update popup in this window, at launch (updates.dismissed puts it away). */
-  update?: { version: string; notes?: string; ready: boolean; fetching: boolean } | null
+  update?: ({
+    version: string
+    notes?: string
+    ready: boolean
+    fetching: boolean
+  } & Partial<DownloadProgress>) | null
   /** The first launch's offer to be the default browser in this window
    * (settings/browser.ts): whether Windows has it now, and whether Make
    * Oriel the default was pressed. */

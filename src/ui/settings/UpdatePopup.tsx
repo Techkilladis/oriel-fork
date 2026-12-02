@@ -6,6 +6,7 @@
 
 import { onCleanup, onMount, Show } from 'solid-js'
 import { state, cmd } from '../lib/store'
+import { bytes, rate } from './Downloads'
 import { Symbol } from './symbols'
 
 export function UpdatePopup() {
@@ -14,6 +15,26 @@ export function UpdatePopup() {
     const v = u()
     if (!v) return ''
     return v.fetching ? `Oriel ${v.version} is downloading…` : v.ready ? `Oriel ${v.version} is ready` : `Oriel ${v.version} is out`
+  }
+  const percent = () => {
+    const p = u()?.percent
+    return typeof p === 'number' && Number.isFinite(p) ? Math.max(0, Math.min(100, p)) : null
+  }
+  const progressDetail = () => {
+    const v = u()
+    if (!v || !v.fetching) return ''
+    const parts: string[] = []
+    if (typeof v.transferred === 'number' && typeof v.total === 'number' && v.total > 0) {
+      parts.push(`${bytes(v.transferred)} of ${bytes(v.total)}`)
+    } else if (typeof v.transferred === 'number' && v.transferred > 0) {
+      parts.push(`${bytes(v.transferred)} downloaded`)
+    } else {
+      parts.push('Downloading differential update…')
+    }
+    if (typeof v.bytesPerSecond === 'number' && v.bytesPerSecond > 0) {
+      parts.push(rate(v.bytesPerSecond))
+    }
+    return parts.join(' · ')
   }
   const dismiss = () => void cmd({ do: 'update.dismiss' })
   onMount(() => {
@@ -30,9 +51,29 @@ export function UpdatePopup() {
             <button class="up-x" title="Not now   esc" aria-label="Close" onClick={dismiss}><Symbol name="xmark" size={11} weight="medium" /></button>
           </div>
           <p class="up-notes">{v().notes ?? 'A newer Oriel, with what has changed since yours.'}</p>
+          <Show when={v().fetching}>
+            <div class="up-progress">
+              <div
+                class="dl-track"
+                classList={{ unknown: percent() === null }}
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent() === null ? undefined : Math.round(percent()!)}
+              >
+                <i style={{ width: percent() === null ? undefined : `${percent()!}%` }} />
+              </div>
+              <div class="up-progress-meta">
+                <span>{progressDetail()}</span>
+                <Show when={percent() !== null}>
+                  <span>{`${Math.round(percent()!)}%`}</span>
+                </Show>
+              </div>
+            </div>
+          </Show>
           <div class="up-foot">
             <button class="pill-st filled up-go" disabled={v().fetching} onClick={() => void cmd({ do: 'update.now' })}>
-              {v().fetching ? 'Downloading…' : 'Update and Restart'}
+              {v().fetching ? (percent() !== null ? `Downloading ${Math.round(percent()!)}%` : 'Downloading…') : 'Update and Restart'}
             </button>
           </div>
         </div>

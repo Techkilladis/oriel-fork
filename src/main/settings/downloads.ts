@@ -13,7 +13,7 @@ import { app, clipboard, dialog, nativeImage, shell, type DownloadItem, type Ses
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, promises as fsp, unlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import type { DownloadEntry } from '../../shared/modules/settings'
+import type { DownloadEntry, DownloadProgress } from '../../shared/modules/settings'
 import type { DownloadView, ID } from '../../shared/state'
 import { model, textScale } from '../model/model'
 import { readJSON, writeJSON, toAppleDate, fromAppleDate } from '../model/persist'
@@ -26,6 +26,16 @@ import { allControllers, registerSlice, type WindowController } from '../views/w
 import { openInternal, scheme, tellPages } from './internal'
 import { downloadsFolder, probeAnswers, said } from './prefs'
 import { markAllSettings, settingsPart, showPanel, hidePanel, markSettings } from './slice'
+import {
+  UPDATE_DOWNLOAD_ID,
+  applySyntheticUpdateProgress,
+  completeSyntheticUpdateEntry,
+  computeProgress,
+  computeSummary,
+  computeTaskbar,
+  createSyntheticUpdateEntry,
+  failSyntheticUpdateEntry,
+} from './downloadsCore'
 
 /** downloads.json, as Loot.swift writes it: date in seconds since 2001;
  * `size` (bytes) is Oriel's, for the list. */
@@ -34,9 +44,11 @@ interface Keep { name: string; from: string; path: string; date: number; address
 interface Live {
   entry: DownloadEntry
   item: DownloadItem | null
-  session: Session
+  session: Session | null
   /** A private tab's: never listed, never kept. */
   shy: boolean
+  /** Synthetic browser-level entry (e.g. differential update): never persisted or opened on disk. */
+  synthetic?: boolean
   /** The name a retry is numbered afresh from. */
   retryName: string
   /** When bytes last came in, for Stalled. */
@@ -47,6 +59,8 @@ interface Live {
 }
 
 const live = new Map<ID, Live>()
+const syntheticCompleted: DownloadEntry[] = []
+let updateCancelHandler: (() => void) | null = null
 /** The last one in: the button says so (arrow.down) until then, and goes
  * if nothing else keeps it (Fetches.settle, linger 5 s). */
 let doneUntil = 0
@@ -135,6 +149,15 @@ function windowFor(tab: ID | null): WindowController | null {
   return (win && allControllers().find(c => c.record.id === win.id)) || allControllers().find(c => c.base.isFocused()) || allControllers()[0] || null
 }
 
+function triggerPeek(tab: ID | null): void {
+  if (model.pref<boolean>('downloads.peek') === false) return
+  const c = windowFor(tab)
+  if (c) peeks.set(c.record.id, (peeks.get(c.record.id) ?? 0) + 1)
+  // Windows closed since: their counts go.
+  const ids = new Set(allControllers().map(w => w.record.id))
+  for (const k of peeks.keys()) if (!ids.has(k)) { peeks.delete(k); cards.delete(k) }
+}
+
 // arriving
 
 /** A file already chosen for an address about to arrive: the page menu's
@@ -175,13 +198,7 @@ async function arrive(s: Session, item: DownloadItem, wc: WebContents | null): P
   doneUntil = 0
   // The card shows by the button in the window it came from, for a few
   // seconds (Settings › Downloads › Show downloads as they start).
-  if (model.pref<boolean>('downloads.peek') !== false) {
-    const c = windowFor(tab)
-    if (c) peeks.set(c.record.id, (peeks.get(c.record.id) ?? 0) + 1)
-    // Windows closed since: their counts go.
-    const ids = new Set(allControllers().map(w => w.record.id))
-    for (const k of peeks.keys()) if (!ids.has(k)) { peeks.delete(k); cards.delete(k) }
-  }
+  triggerPeek(tab)
   say(`Downloading ${entry.name}`)
   item.on('updated', (_e, state) => {
     const before = entry.received
@@ -282,7 +299,7 @@ function changed(): void {
 
 /** A download coming in: stopped and failed ones are no activity (Fetches.running). */
 function running(): boolean {
-  return [...live.values()].some(l => l.item && ['downloading', 'resuming', 'pausing'].includes(l.entry.state))
+  return [...live.values()].some(l => (l.item || l.synthetic) && ['downloading', 'resuming', 'pausing'].includes(l.entry.state))
 }
 
 /** The last one in, the circle says so for 5 s, then goes; one that failed
@@ -298,19 +315,12 @@ function settle(succeeded: boolean): void {
 const done = () => !running() && Date.now() < doneUntil
 
 function progress(): number | null {
-  const going = [...live.values()].filter(l => l.item && !['failed', 'completed'].includes(l.entry.state))
-  if (!going.length) return -1
-  if (going.some(l => !l.entry.total)) return null
-  const total = going.reduce((n, l) => n + l.entry.total, 0)
-  return total ? going.reduce((n, l) => n + l.entry.received, 0) / total : null
+  return computeProgress([...live.values()].filter(l => l.item || l.synthetic).map(l => l.entry))
 }
 
 /** Everything coming in, summed on the taskbar button (studio/06 §3.2). */
 function taskbar(): void {
-  const going = [...live.values()].filter(l => l.item && !['failed', 'completed'].includes(l.entry.state))
-  const p = progress()
-  const mode = !going.length ? 'none' : p === null ? 'indeterminate' : going.every(l => l.entry.state === 'paused') ? 'paused' : 'normal'
-  const value = !going.length ? -1 : p === null ? 2 : p
+  const { value, mode } = computeTaskbar([...live.values()].filter(l => l.item || l.synthetic).map(l => l.entry))
   const last = progressSaid[progressSaid.length - 1]
   if (last && last.value === value && last.mode === mode) return
   progressSaid.splice(0, progressSaid.length, { value, mode })
@@ -374,23 +384,22 @@ function lookAt(file: string): { there: boolean; size?: number } {
 
 function listed(): { current: DownloadEntry[]; completed: DownloadEntry[]; folder: string; folderName: string } {
   const current = [...live.values()].filter(l => !l.shy).map(l => ({ ...l.entry }))
-  const completed = keptList().map((k): DownloadEntry => {
-    const seen = k.path ? lookAt(k.path) : { there: false }
-    return {
-      id: `kept:${k.path}`, name: k.name, from: k.from, path: k.path, url: k.address, received: 0, total: 0, state: 'completed',
-      canResume: false, canRetry: false, date: fromAppleDate(k.date), there: seen.there, size: seen.there ? seen.size : k.size,
-    }
-  })
+  const completed = [
+    ...syntheticCompleted.map(e => ({ ...e })),
+    ...keptList().map((k): DownloadEntry => {
+      const seen = k.path ? lookAt(k.path) : { there: false }
+      return {
+        id: `kept:${k.path}`, name: k.name, from: k.from, path: k.path, url: k.address, received: 0, total: 0, state: 'completed',
+        canResume: false, canRetry: false, date: fromAppleDate(k.date), there: seen.there, size: seen.there ? seen.size : k.size,
+      }
+    }),
+  ]
   return { current, completed, folder: downloadsFolder(), folderName: path.basename(downloadsFolder()) }
 }
 
 /** What is coming in, summed: for the button's tooltip and the card's head. */
 function summary(): { active: number; speed: number; left: number | null } {
-  const going = [...live.values()].filter(l => l.item && !l.shy && ['downloading', 'resuming', 'pausing'].includes(l.entry.state))
-  const speed = going.reduce((n, l) => n + (l.entry.speed ?? 0), 0)
-  const known = going.length > 0 && going.every(l => l.entry.total > 0)
-  const rest = going.reduce((n, l) => n + Math.max(0, l.entry.total - l.entry.received), 0)
-  return { active: going.length, speed, left: known && speed > 0 ? Math.round(rest / speed) : null }
+  return computeSummary([...live.values()].filter(l => (l.item || l.synthetic) && !l.shy).map(l => l.entry))
 }
 
 /** The skeleton's DownloadView, for any module drawing a list of its own. */
@@ -398,6 +407,7 @@ function summary(): { active: number; speed: number; left: number | null } {
 // there (the view has no place for it): it is made on every change.
 registerSlice('downloads', (): DownloadView[] => [
   ...[...live.values()].filter(l => !l.shy).map(({ entry: e }): DownloadView => ({ id: e.id, name: e.name, url: e.url ?? '', received: e.received, total: e.total, state: e.state === 'failed' ? 'interrupted' : 'progressing', path: e.path })),
+  ...syntheticCompleted.map((e): DownloadView => ({ id: e.id, name: e.name, url: '', received: e.received, total: e.total, state: 'completed' })),
   ...keptList().map((k): DownloadView => ({ id: `kept:${k.path}`, name: k.name, url: k.address ?? '', received: 0, total: 0, state: 'completed', path: k.path })),
 ])
 
@@ -451,7 +461,7 @@ handle('download.resume', ({ id }) => {
 handle('download.retry', ({ id }) => {
   // From the beginning, numbered afresh from the name asked for (Browser.swift:9838).
   const l = live.get(id)
-  if (!l?.entry.url && !l?.item) return
+  if (!l || l.synthetic || (!l.entry.url && !l.item)) return
   // From the address the download started at: the last one of a redirect is often
   // a link that only lasts a while (a store's, a cloud drive's).
   const url = l.item?.getURLChain()[0] ?? l.item?.getURL() ?? l.entry.url!
@@ -460,7 +470,7 @@ handle('download.retry', ({ id }) => {
   if (unfinished(l.item)) l.item!.cancel()
   if (l.entry.path) { taken.delete(l.entry.path); try { if (l.entry.state !== 'completed') unlinkSync(l.entry.path) } catch {} }
   retrying.set(url, l.retryName)
-  l.session.downloadURL(url)
+  l.session?.downloadURL(url)
   changed()
 })
 handle('download.cancel', ({ id }) => {
@@ -468,19 +478,43 @@ handle('download.cancel', ({ id }) => {
   if (!l) return
   if (unfinished(l.item)) l.item!.cancel()
   live.delete(id)
+  settle(false)
+  if (l.synthetic) updateCancelHandler?.()
   changed()
 })
 handle('download.remove', ({ id }) => {
   const { live: l, keep } = find(id)
-  if (l) { if (unfinished(l.item)) l.item!.cancel(); live.delete(id) }
+  if (l) {
+    if (unfinished(l.item)) l.item!.cancel()
+    live.delete(id)
+    settle(false)
+    if (l.synthetic && ['downloading', 'resuming', 'pausing'].includes(l.entry.state)) updateCancelHandler?.()
+  }
+  const synIdx = syntheticCompleted.findIndex(e => e.id === id)
+  if (synIdx >= 0) syntheticCompleted.splice(synIdx, 1)
   if (keep) { kept = keptList().filter(k => k !== keep); saveKept() }
   changed()
 })
-handle('download.clear', () => { kept = []; saveKept(); changed() })
-handle('download.open', ({ id }) => { const { live: l, keep } = find(id); const p = keep?.path ?? (l?.entry.state === 'completed' ? l.entry.path : undefined); if (p && existsSync(p)) openPath(p, 'open') })
-handle('download.reveal', ({ id }) => { const { live: l, keep } = find(id); const p = keep?.path ?? l?.entry.path; if (p) openPath(p, 'reveal') })
+handle('download.clear', () => { kept = []; syntheticCompleted.length = 0; saveKept(); changed() })
+function isSynthetic(id: ID): boolean {
+  return id === UPDATE_DOWNLOAD_ID || !!live.get(id)?.synthetic || syntheticCompleted.some(e => e.id === id)
+}
+
+handle('download.open', ({ id }) => {
+  if (isSynthetic(id)) return
+  const { live: l, keep } = find(id)
+  const p = keep?.path ?? (l?.entry.state === 'completed' ? l.entry.path : undefined)
+  if (p && existsSync(p)) openPath(p, 'open')
+})
+handle('download.reveal', ({ id }) => {
+  if (isSynthetic(id)) return
+  const { live: l, keep } = find(id)
+  const p = keep?.path ?? l?.entry.path
+  if (p) openPath(p, 'reveal')
+})
 // Copy Address, from a row's button or its right-click, coming in or kept ("Address copied", Browser.swift:2728).
 handle('download.copy', ({ id }) => {
+  if (isSynthetic(id)) return { said: null }
   const { live: l, keep } = find(id)
   const a = keep?.address ?? l?.entry.url
   if (!a) return { said: null }
@@ -496,6 +530,7 @@ handle('download.folder', () => openPath(downloadsFolder(), 'open'))
  * still there; the drag starts from the page the row is in. */
 const dragged: string[] = []
 handle('download.drag', async ({ id, from }, ctx) => {
+  if (isSynthetic(id)) return { dragged: false }
   const { keep } = find(id)
   const file = keep?.path
   if (!file || !existsSync(file)) return { dragged: false }
@@ -543,9 +578,24 @@ handle('downloads.show', async ({ toggle, anchor, peek }, ctx) => {
     const b = c.base.getContentBounds()
     // Bigger with Oriel's text size (Settings › Appearance).
     const width = Math.round(372 * textScale()), height = Math.round(440 * textScale())
-    const x = Math.max(8, Math.min(b.width - width - 8, Math.round((anchor?.x ?? 120) - 26)))
-    const top = (anchor?.y ?? b.height) < b.height / 2
-    const y = top ? Math.round((anchor?.y ?? 0) + 26 + 6) : Math.max(8, Math.round((anchor?.y ?? b.height - 40) - height - 6))
+    let x: number, y: number, top: boolean
+    if (anchor) {
+      x = Math.max(8, Math.min(b.width - width - 8, Math.round(anchor.x - 26)))
+      top = anchor.y < b.height / 2
+      y = top ? Math.round(anchor.y + 26 + 6) : Math.max(8, Math.round(anchor.y - height - 6))
+    } else if (c.record.sidebar.layout === 'top') {
+      x = Math.max(8, b.width - width - 16)
+      top = true
+      y = 16
+    } else if (c.record.sidebar.side === 'right') {
+      x = Math.max(8, b.width - width - 16)
+      top = false
+      y = Math.max(8, b.height - height - 16)
+    } else {
+      x = 16
+      top = false
+      y = Math.max(8, b.height - height - 16)
+    }
     // Its edge by the button stays put as the card fits what it holds (downloads.fit).
     cards.set(c.record.id, { x, width, top, edge: top ? y : y + height, most: height })
     showPanel(c, 'settings.downloads', { x, y, width, height }, { peek: !!peek })
@@ -600,6 +650,53 @@ function watchCards(): void {
     if (!open.size && cardTimer) { clearInterval(cardTimer); cardTimer = null }
   }, 500)
   cardTimer.unref?.()
+}
+
+/** Coordination interface for the synthetic differential update download entry. */
+export function startUpdateDownload(version: string): ID {
+  const entry = createSyntheticUpdateEntry(version, Date.now())
+  live.set(UPDATE_DOWNLOAD_ID, { entry, item: null, session: null, shy: false, synthetic: true, retryName: entry.name })
+  started++
+  doneUntil = 0
+  if (doneTimer) { clearTimeout(doneTimer); doneTimer = null }
+  triggerPeek(null)
+  say('Downloading update')
+  changed()
+  return UPDATE_DOWNLOAD_ID
+}
+
+export function progressUpdateDownload(p: DownloadProgress): void {
+  const l = live.get(UPDATE_DOWNLOAD_ID)
+  if (!l || l.entry.state !== 'downloading') return
+  applySyntheticUpdateProgress(l.entry, p)
+  changed()
+}
+
+export function completeUpdateDownload(): void {
+  const l = live.get(UPDATE_DOWNLOAD_ID)
+  if (!l) return
+  live.delete(UPDATE_DOWNLOAD_ID)
+  settle(true)
+  const completedEntry = completeSyntheticUpdateEntry(l.entry, Date.now())
+  const existingIdx = syntheticCompleted.findIndex(e => e.id === UPDATE_DOWNLOAD_ID)
+  if (existingIdx >= 0) syntheticCompleted.splice(existingIdx, 1)
+  syntheticCompleted.unshift(completedEntry)
+  say('Update downloaded')
+  flash()
+  changed()
+}
+
+export function failUpdateDownload(error = 'The download failed.'): void {
+  const l = live.get(UPDATE_DOWNLOAD_ID)
+  if (!l) return
+  failSyntheticUpdateEntry(l.entry, error)
+  settle(false)
+  say('Update download failed')
+  changed()
+}
+
+export function onUpdateDownloadCancel(cb: (() => void) | null): void {
+  updateCancelHandler = cb
 }
 
 /** For the bench: the save dialog's answer in a test world. */
