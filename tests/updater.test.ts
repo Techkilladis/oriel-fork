@@ -1,0 +1,588 @@
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import { createDownloadsCore } from '../src/main/settings/downloadsCore.ts'
+import {
+  DEFAULT_RELEASE_NOTES_URL,
+  createUpdater,
+  isPortableBuild,
+  isStoreBuild,
+  selectUpdateSource,
+  type DownloadProgress,
+  type Found,
+  type Source,
+  type UpdateDownloadsCoordinator,
+  type UpdatePopup,
+} from '../src/main/settings/updaterCore.ts'
+
+function makeDeps(overrides: {
+  source?: Source | null
+  portable?: boolean
+  store?: boolean
+  prefs?: Record<string, unknown>
+  probe?: boolean
+  notesFeed?: string
+  fetchUrl?: (url: string, init?: RequestInit) => Promise<Response>
+  onShowPopup?: (popup: UpdatePopup) => void
+  onHidePopup?: () => void
+  downloads?: UpdateDownloadsCoordinator
+} = {}) {
+  const prefs: Record<string, unknown> = { ...overrides.prefs }
+  const pages: unknown[] = []
+  const said: string[] = []
+  const shownPopups: UpdatePopup[] = []
+  let markedSettings = 0
+
+  const updater = createUpdater({
+    source: overrides.source ?? null,
+    portable: overrides.portable ?? false,
+    store: overrides.store ?? false,
+    probe: overrides.probe ?? false,
+    notesFeed: overrides.notesFeed,
+    getPref: <T>(key: string) => prefs[key] as T | undefined,
+    setKey: (key: string, value: unknown) => { prefs[key] = value },
+    tellPages: (_ch, data) => { pages.push(data) },
+    markAllSettings: () => { markedSettings++ },
+    onShowPopup: (p) => {
+      shownPopups.push(p)
+      overrides.onShowPopup?.(p)
+    },
+    onHidePopup: () => { overrides.onHidePopup?.() },
+    said: (msg) => { said.push(msg) },
+    fetchUrl: overrides.fetchUrl ?? (async () => new Response('[]', { status: 200 })),
+    downloads: overrides.downloads,
+  })
+
+  return { updater, prefs, pages, said, shownPopups, getMarkedSettings: () => markedSettings }
+}
+
+describe('updater release notes endpoint', () => {
+  it('defaults GitHub Releases API URL to Techkilladis/oriel-fork', async () => {
+    assert.equal(
+      DEFAULT_RELEASE_NOTES_URL,
+      'https://api.github.com/repos/Techkilladis/oriel-fork/releases?per_page=30',
+    )
+
+    const requestedUrls: string[] = []
+    const { updater } = makeDeps({
+      fetchUrl: async (url) => {
+        requestedUrls.push(url)
+        return new Response(
+          JSON.stringify([
+            {
+              tag_name: 'v0.1.39',
+              name: 'Pane 0.1.39',
+              published_at: '2026-12-01T00:00:00Z',
+              body: 'Differential updates',
+              draft: false,
+              prerelease: false,
+            },
+          ]),
+          { status: 200 },
+        )
+      },
+    })
+
+    const res = await updater.fetchReleaseNotes()
+    assert.equal(res.error, null)
+    assert.equal(res.list.length, 1)
+    assert.equal(res.list[0].version, '0.1.39')
+    assert.deepEqual(requestedUrls, [
+      'https://api.github.com/repos/Techkilladis/oriel-fork/releases?per_page=30',
+    ])
+  })
+})
+
+describe('launch update check, immediate popup, and auto-download', () => {
+  it('transitions to fetching, shows popup immediately, and starts download regardless of prior silent-install deferral', async () => {
+    let resolveDownload!: () => void
+    const downloadPromise = new Promise<void>(resolve => {
+      resolveDownload = resolve
+    })
+    let downloadCalls = 0
+    let stageWhenPopupShown: string | undefined
+    let popupWhenShown: UpdatePopup | undefined
+
+    const source: Source = {
+      async check(): Promise<Found | null> {
+        return { version: '0.1.39', notes: 'Faster updates' }
+      },
+      async download(): Promise<void> {
+        downloadCalls++
+        return downloadPromise
+      },
+      install() {},
+    }
+
+    const { updater, shownPopups } = makeDeps({
+      source,
+      prefs: {
+        // Prior silent-install deferral: update.install is false
+        'update.install': false,
+      },
+      onShowPopup: (p) => {
+        stageWhenPopupShown = updater.update.stage.kind
+        popupWhenShown = p
+      },
+    })
+
+    // Start launch check (atLaunch = true)
+    const checkPromise = updater.check(false, true)
+
+    // Wait a microtask for source.check() to resolve and fetchIt + showPopup to run
+    await new Promise(r => setImmediate(r))
+
+    // Popup must already be shown while download is still in-flight
+    assert.equal(downloadCalls, 1)
+    assert.equal(updater.update.stage.kind, 'fetching')
+    assert.equal(shownPopups.length, 1)
+    assert.equal(stageWhenPopupShown, 'fetching')
+    assert.deepEqual(popupWhenShown, {
+      version: '0.1.39',
+      notes: 'Faster updates',
+      ready: false,
+      fetching: true,
+    })
+
+    // Finish the download
+    resolveDownload()
+    await checkPromise
+
+    assert.equal(updater.update.stage.kind, 'ready')
+    assert.equal(updater.getPopup()?.ready, true)
+    assert.equal(updater.getPopup()?.fetching, false)
+  })
+
+  it('propagates live download-progress updates to popup state while fetching and clears them on ready or waiting', async () => {
+    let emitProgress!: (p: { percent: number; transferred: number; total: number; bytesPerSecond: number }) => void
+    let resolveDownload!: () => void
+    let rejectDownload!: (err: Error) => void
+    let attempt = 0
+
+    const source: Source = {
+      async check(): Promise<Found | null> {
+        return { version: '0.1.40', notes: 'Live progress' }
+      },
+      async download(onProgress): Promise<void> {
+        attempt++
+        emitProgress = (p) => onProgress?.(p)
+        return new Promise<void>((resolve, reject) => {
+          resolveDownload = resolve
+          rejectDownload = reject
+        })
+      },
+      install() {},
+    }
+
+    const { updater, pages, getMarkedSettings } = makeDeps({ source })
+
+    const checkPromise = updater.check(false, true)
+    await new Promise(r => setImmediate(r))
+
+    const marksBefore = getMarkedSettings()
+    const pagesBefore = pages.length
+
+    emitProgress({
+      percent: 42.5,
+      transferred: 4_250_000,
+      total: 10_000_000,
+      bytesPerSecond: 1_250_000,
+    })
+
+    assert.equal(getMarkedSettings() > marksBefore, true)
+    assert.equal(pages.length > pagesBefore, true)
+    assert.deepEqual(updater.getPopupView(), {
+      version: '0.1.40',
+      notes: 'Live progress',
+      ready: false,
+      fetching: true,
+      percent: 42.5,
+      transferred: 4_250_000,
+      total: 10_000_000,
+      bytesPerSecond: 1_250_000,
+    })
+    assert.deepEqual(updater.getPopup(), {
+      version: '0.1.40',
+      notes: 'Live progress',
+      ready: false,
+      fetching: true,
+      percent: 42.5,
+      transferred: 4_250_000,
+      total: 10_000_000,
+      bytesPerSecond: 1_250_000,
+    })
+
+    resolveDownload()
+    await checkPromise
+
+    assert.equal(attempt, 1)
+    assert.equal(updater.update.stage.kind, 'ready')
+    assert.deepEqual(updater.getPopupView(), {
+      version: '0.1.40',
+      notes: 'Live progress',
+      ready: true,
+      fetching: false,
+    })
+
+    // Also verify failure clears progress fields and transitions to waiting
+    const { updater: failingUpdater } = makeDeps({ source })
+    const failCheck = failingUpdater.check(false, true)
+    await new Promise(r => setImmediate(r))
+
+    emitProgress({
+      percent: 15,
+      transferred: 1_500_000,
+      total: 10_000_000,
+      bytesPerSecond: 500_000,
+    })
+    assert.equal(failingUpdater.getPopupView()?.percent, 15)
+
+    rejectDownload(new Error('network lost'))
+    await failCheck
+
+    assert.equal(failingUpdater.update.stage.kind, 'waiting')
+    assert.deepEqual(failingUpdater.getPopupView(), {
+      version: '0.1.40',
+      notes: 'Live progress',
+      ready: false,
+      fetching: false,
+    })
+  })
+})
+
+describe('portable and Microsoft Store exclusions', () => {
+  it('disables update source selection for portable and Store builds', () => {
+    const dummySource: Source = {
+      async check() { return { version: '9.9.9' } },
+      async download() {},
+      install() {},
+    }
+
+    assert.equal(isPortableBuild({ PORTABLE_EXECUTABLE_DIR: 'C:\\Pane' }), true)
+    assert.equal(isPortableBuild({ PORTABLE_EXECUTABLE_FILE: 'C:\\Pane\\Pane.exe' }), true)
+    assert.equal(isPortableBuild({}), false)
+
+    assert.equal(isStoreBuild(true, false, undefined), true)
+    assert.equal(isStoreBuild(false, true, '1'), true)
+    assert.equal(isStoreBuild(false, false, '1'), false)
+
+    assert.equal(
+      selectUpdateSource({
+        portable: true,
+        store: false,
+        probe: false,
+        isPackaged: true,
+        createElectronUpdater: () => dummySource,
+        fakeSource: dummySource,
+      }),
+      null,
+    )
+
+    assert.equal(
+      selectUpdateSource({
+        portable: false,
+        store: true,
+        probe: true,
+        isPackaged: true,
+        createElectronUpdater: () => dummySource,
+        fakeSource: dummySource,
+      }),
+      null,
+    )
+
+    assert.equal(
+      selectUpdateSource({
+        portable: false,
+        store: false,
+        probe: false,
+        isPackaged: true,
+        createElectronUpdater: () => dummySource,
+        fakeSource: dummySource,
+      }),
+      dummySource,
+    )
+  })
+
+  it('keeps launch check and download disabled when source is null (portable/Store)', async () => {
+    const { updater, shownPopups } = makeDeps({
+      source: null,
+      portable: true,
+      store: false,
+    })
+
+    const res = await updater.check(false, true)
+    assert.equal(res, null)
+    assert.equal(updater.updateFacts().active, false)
+    assert.equal(updater.updateFacts().portable, true)
+    assert.equal(updater.update.stage.kind, 'none')
+    assert.equal(shownPopups.length, 0)
+  })
+})
+
+describe('updater downloads coordination', () => {
+  it('drives downloads start, progress, complete, and fail, and skips on portable/Store builds', async () => {
+    const events: (
+      | { kind: 'start'; version: string }
+      | { kind: 'progress'; p: DownloadProgress }
+      | { kind: 'complete' }
+      | { kind: 'fail' }
+    )[] = []
+    const coordinator: UpdateDownloadsCoordinator = {
+      start: (version) => events.push({ kind: 'start', version }),
+      progress: (p) => events.push({ kind: 'progress', p }),
+      complete: () => events.push({ kind: 'complete' }),
+      fail: () => events.push({ kind: 'fail' }),
+    }
+
+    // Portable/Store (source: null) never starts an update download entry
+    const portable = makeDeps({ source: null, portable: true, store: false, downloads: coordinator })
+    await portable.updater.check(false, true)
+    assert.deepEqual(events, [])
+
+    // Successful download forwards start -> progress -> complete
+    let emit!: (p: DownloadProgress) => void
+    let resolveDl!: () => void
+    const source: Source = {
+      async check() { return { version: '0.1.39' } },
+      async download(onProgress) {
+        emit = onProgress!
+        return new Promise<void>(r => { resolveDl = r })
+      },
+      install() {},
+    }
+    const { updater } = makeDeps({ source, downloads: coordinator })
+    const p = updater.check(false, true)
+    await new Promise(r => setImmediate(r))
+    emit({ percent: 50, transferred: 500, total: 1000, bytesPerSecond: 250 })
+    resolveDl()
+    await p
+
+    assert.deepEqual(events, [
+      { kind: 'start', version: '0.1.39' },
+      { kind: 'progress', p: { percent: 50, transferred: 500, total: 1000, bytesPerSecond: 250 } },
+      { kind: 'complete' },
+    ])
+
+    // Failed download forwards start -> fail
+    events.length = 0
+    const failSource: Source = {
+      async check() { return { version: '0.1.40' } },
+      async download() { throw new Error('network lost') },
+      install() {},
+    }
+    const failing = makeDeps({ source: failSource, downloads: coordinator })
+    await failing.updater.check(false, true)
+    assert.deepEqual(events, [
+      { kind: 'start', version: '0.1.40' },
+      { kind: 'fail' },
+    ])
+  })
+})
+
+function makeIntegratedUpdater(source: Source, initialPrefs: Record<string, unknown> = {}) {
+  let onCancelled: (() => void) | null = null
+  const downloads = createDownloadsCore({
+    getPref: <T>(key: string) => (key === 'downloads.peek' ? true : initialPrefs[key]) as T | undefined,
+    getDownloadsFolder: () => 'C:\\Users\\test\\Downloads',
+    readKept: () => [],
+    writeKept: () => {},
+    fileExists: () => false,
+    statFile: async () => ({ there: false }),
+    openPath: () => {},
+    copyText: () => {},
+    startDrag: async () => false,
+    getWindowIds: () => ['win-1'],
+    getActiveWindowId: () => 'win-1',
+    markAllSettings: () => {},
+    markDownloadsSlice: () => {},
+    tellDownloadsPages: () => {},
+    setTaskbarProgress: () => {},
+    said: () => {},
+    onUpdateDownloadCancelled: () => { onCancelled?.() },
+  })
+
+  const { updater, prefs, shownPopups } = makeDeps({
+    source,
+    prefs: initialPrefs,
+    downloads: {
+      start: (version) => { downloads.startUpdateDownload(version) },
+      progress: (progress) => { downloads.progressUpdateDownload(progress) },
+      complete: () => { downloads.completeUpdateDownload() },
+      fail: (error) => { downloads.failUpdateDownload(error) },
+    },
+  })
+  onCancelled = () => updater.cancelDownload()
+
+  return { updater, downloads, prefs, shownPopups }
+}
+
+describe('auto-restart on completion and dismissal/cancel/failure guards', () => {
+  it('auto-installs on completion when not dismissed or canceled and marks Update Download Entry completed', async () => {
+    let installCalls = 0
+    let resolveDownload!: () => void
+    const source: Source = {
+      async check() { return { version: '0.1.41', notes: 'Auto-restart' } },
+      async download(onProgress) {
+        onProgress?.({ percent: 100, transferred: 2048, total: 2048, bytesPerSecond: 1024 })
+        return new Promise<void>(r => { resolveDownload = r })
+      },
+      install() { installCalls++ },
+    }
+
+    const { updater, downloads } = makeIntegratedUpdater(source)
+    const checkPromise = updater.check(false, true)
+    await new Promise(r => setImmediate(r))
+
+    assert.equal(downloads.listed().current.length, 1)
+    assert.equal(downloads.listed().current[0].state, 'downloading')
+    assert.equal(installCalls, 0)
+
+    resolveDownload()
+    await checkPromise
+
+    assert.equal(updater.update.stage.kind, 'ready')
+    assert.equal(installCalls, 1)
+    assert.equal(downloads.listed().current.length, 0)
+    assert.equal(downloads.listed().completed.length, 1)
+    assert.equal(downloads.listed().completed[0].id, 'update-download')
+    assert.equal(downloads.listed().completed[0].state, 'completed')
+  })
+
+  it('records updates.dismissed on dismissPopup(), suppresses auto-install on completion, and still allows manual updateNow()', async () => {
+    let installCalls = 0
+    let resolveDownload!: () => void
+    const source: Source = {
+      async check() { return { version: '0.1.42', notes: 'Dismissable' } },
+      async download() {
+        return new Promise<void>(r => { resolveDownload = r })
+      },
+      install() { installCalls++ },
+    }
+
+    const { updater, downloads, prefs } = makeIntegratedUpdater(source)
+    const checkPromise = updater.check(false, true)
+    await new Promise(r => setImmediate(r))
+
+    assert.ok(updater.getPopup())
+    updater.dismissPopup()
+
+    assert.equal(prefs['updates.dismissed'], '0.1.42')
+    assert.equal(updater.getPopup(), null)
+    assert.equal(updater.updateFacts().pending?.version, '0.1.42')
+
+    resolveDownload()
+    await checkPromise
+
+    assert.equal(updater.update.stage.kind, 'ready')
+    assert.equal(installCalls, 0)
+    assert.equal(downloads.listed().completed[0]?.state, 'completed')
+
+    // Manual Update and Restart from Settings still works after dismissal
+    await updater.updateNow()
+    assert.equal(installCalls, 1)
+  })
+
+  it('suppresses auto-install cleanly when Update Download Entry is canceled or removed from downloads UI, and allows manual updateNow()', async () => {
+    let installCalls = 0
+    let attempt = 0
+    let resolveFirst!: () => void
+    let resolveSecond!: () => void
+    const source: Source = {
+      async check() { return { version: '0.1.43', notes: 'Cancelable' } },
+      async download() {
+        attempt++
+        if (attempt === 1) return new Promise<void>(r => { resolveFirst = r })
+        return new Promise<void>(r => { resolveSecond = r })
+      },
+      install() { installCalls++ },
+    }
+
+    // Cancel via cancelDownload('update-download')
+    let aborted = false
+    let resolveAbortable!: () => void
+    const abortableSource: Source = {
+      async check() { return { version: '0.1.43', notes: 'Cancelable' } },
+      async download(_onProgress, signal) {
+        signal?.addEventListener('abort', () => { aborted = true }, { once: true })
+        return new Promise<void>(r => { resolveAbortable = r })
+      },
+      install() { installCalls++ },
+    }
+    const abortCheck = makeIntegratedUpdater(abortableSource)
+    const abortPromise = abortCheck.updater.check(false, true)
+    await new Promise(r => setImmediate(r))
+    abortCheck.downloads.cancelDownload('update-download')
+    assert.equal(aborted, true)
+    resolveAbortable()
+    await abortPromise
+
+    const { updater, downloads } = makeIntegratedUpdater(source)
+    const checkPromise = updater.check(false, true)
+    await new Promise(r => setImmediate(r))
+
+    downloads.cancelDownload('update-download')
+    assert.equal(updater.update.stage.kind, 'waiting')
+    assert.equal(downloads.listed().current.length, 0)
+
+    resolveFirst()
+    await checkPromise
+    assert.equal(updater.update.stage.kind, 'waiting')
+    assert.equal(installCalls, 0)
+    assert.equal(downloads.listed().completed.length, 0)
+
+    // Manual updateNow() after cancel downloads and installs exactly once
+    const manualPromise = updater.updateNow()
+    await new Promise(r => setImmediate(r))
+    assert.equal(updater.update.stage.kind, 'fetching')
+    resolveSecond()
+    await manualPromise
+    assert.equal(updater.update.stage.kind, 'ready')
+    assert.equal(installCalls, 1)
+
+    // Also verify removeDownload('update-download') while downloading suppresses auto-install
+    let installCalls2 = 0
+    let resolveRemove!: () => void
+    const source2: Source = {
+      async check() { return { version: '0.1.44' } },
+      async download() { return new Promise<void>(r => { resolveRemove = r }) },
+      install() { installCalls2++ },
+    }
+    const second = makeIntegratedUpdater(source2)
+    const p2 = second.updater.check(false, true)
+    await new Promise(r => setImmediate(r))
+
+    second.downloads.removeDownload('update-download')
+    assert.equal(second.updater.update.stage.kind, 'waiting')
+    resolveRemove()
+    await p2
+    assert.equal(installCalls2, 0)
+  })
+
+  it('transitions Update Download Entry to failed and updater to waiting on download failure without auto-restarting', async () => {
+    let installCalls = 0
+    let fail = true
+    const source: Source = {
+      async check() { return { version: '0.1.45', notes: 'Failure test' } },
+      async download() {
+        if (fail) throw new Error('network lost')
+      },
+      install() { installCalls++ },
+    }
+
+    const { updater, downloads } = makeIntegratedUpdater(source)
+    await updater.check(false, true)
+
+    assert.equal(updater.update.stage.kind, 'waiting')
+    assert.equal(installCalls, 0)
+    assert.equal(downloads.listed().current.length, 1)
+    assert.equal(downloads.listed().current[0].id, 'update-download')
+    assert.equal(downloads.listed().current[0].state, 'failed')
+    assert.equal(downloads.listed().completed.length, 0)
+
+    // Manual retry via updateNow() succeeds and installs once
+    fail = false
+    await updater.updateNow()
+    assert.equal(updater.update.stage.kind, 'ready')
+    assert.equal(installCalls, 1)
+    assert.equal(downloads.listed().completed[0]?.state, 'completed')
+  })
+})
