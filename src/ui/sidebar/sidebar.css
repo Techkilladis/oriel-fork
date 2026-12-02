@@ -352,6 +352,12 @@
 .foot > .bookmark-door { order: 3; }
 .foot > .space-buttons { order: 4; }
 .foot > .fetch-door { order: 5; }
+.foot > .fullscreen-clock {
+  order: 6; margin-left: auto;
+  font-size: var(--fs-detail); font-variant-numeric: tabular-nums; font-weight: 500;
+  color: var(--ink); opacity: .62; padding: 0 4px; line-height: 26px;
+  user-select: none; pointer-events: none; white-space: nowrap;
+}
 .foot.up > .fetch-door { order: 2; }
 .foot.up > .ext-slot { order: 5; }
 .foot.vertical > .fetch-door { order: 0; }

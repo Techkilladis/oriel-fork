@@ -126,6 +126,8 @@ export interface SettingsState {
    * (settings/browser.ts): whether Windows has it now, and whether Make
    * Oriel the default was pressed. */
   defaultOffer?: { isDefault: boolean; asked: boolean } | null
+  /** First-run custom setup overlay in this window (settings/browser.ts). */
+  firstRunSetup?: { isDefault: boolean; asked: boolean; canDefault: boolean } | null
 }
 
 declare module '../commands' {

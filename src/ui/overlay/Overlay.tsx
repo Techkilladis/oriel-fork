@@ -7,6 +7,8 @@ import { createSignal, onMount, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import type { OverlayLayer } from '../../shared/state'
 import { layerFor, panelFor } from '../lib/registry'
+import { cmd } from '../lib/store'
+import { TopLoadingBar } from '../chrome/LoadingBar'
 
 export function OverlayRoot() {
   const [layer, setLayer] = createSignal<OverlayLayer>({ kind: 'none' })
@@ -21,9 +23,16 @@ export function OverlayRoot() {
     if (l.kind === 'panel') return panelFor(l.name) ?? layerFor('panel')
     return layerFor(l.kind)
   }
+  const syncLoadingRegion = (visible: boolean) => {
+    if (layer().kind !== 'none') return
+    void cmd({ do: 'overlay.region', rect: visible ? { x: 0, y: 0, width: -1, height: 4 } : null, focus: false })
+  }
   return (
-    <Show when={component()}>
-      {c => <Dynamic component={c()} layer={layer()} />}
-    </Show>
+    <>
+      <Show when={layer().kind === 'none'}><TopLoadingBar onVisible={syncLoadingRegion} /></Show>
+      <Show when={component()}>
+        {c => <Dynamic component={c()} layer={layer()} />}
+      </Show>
+    </>
   )
 }

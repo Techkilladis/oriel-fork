@@ -15,6 +15,7 @@ import { handOn } from './blank'
 import { hideShorts, setCopyFree } from './sites'
 import { scrollbarCSS } from './scrollbar'
 import { setupStealth } from './stealth'
+import { setupFullscreenAnimation } from './fullscreen'
 
 interface PagePrefs {
   /** Shield's hiding rules for this site, or nothing while it is off or paused. */
@@ -43,6 +44,7 @@ interface PagePrefs {
   copyFree: boolean
   bars?: boolean
   backspace?: boolean
+  instant?: boolean
   /** Hide the blocker from sites (stealth.ts). */
   stealth?: boolean
 }
@@ -246,10 +248,25 @@ function start(first: PagePrefs): void {
   // The window follows the page's full screen (window/pagefull.ts): told by
   // the page itself, since Electron stops saying so after a first time.
   document.addEventListener('fullscreenchange', () => { try { ipcRenderer.send('pages:fullscreen', !!document.fullscreenElement) } catch {} }, true)
+  // Re-hit-test hover state under the cursor when the page scrolls without mouse movement.
+  let scrollTimer: ReturnType<typeof setTimeout> | null = null
+  let lastHoverPing = 0
+  const pingScrollHover = () => {
+    lastHoverPing = Date.now()
+    try { ipcRenderer.send('pages:scroll-hover') } catch {}
+  }
+  addEventListener('scroll', () => {
+    if (window !== window.top || document.fullscreenElement) return
+    if (Date.now() - lastHoverPing >= 80) pingScrollHover()
+    if (scrollTimer) clearTimeout(scrollTimer)
+    scrollTimer = setTimeout(() => { scrollTimer = null; pingScrollHover() }, 60)
+  }, { passive: true, capture: true })
+  const fsAnim = setupFullscreenAnimation(() => !!now.instant)
   document.addEventListener('__oriel_fs_own', () => { if (now.escapeTwice) { try { ipcRenderer.sendSync('pages:fs-own') } catch {} } }, true)
   ;(globalThis as unknown as { __orielFullAgain: () => Promise<boolean> | boolean }).__orielFullAgain = () => {
     const el = full?.deref()
     if (!el || !el.isConnected) return false
+    fsAnim.prepareFullAgain()
     return el.requestFullscreen().then(() => true, () => false)
   }
 

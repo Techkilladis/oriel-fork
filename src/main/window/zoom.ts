@@ -68,6 +68,8 @@ export function zoomFor(url: string): number {
 function apply(wc: WebContents): void {
   if (wc.isDestroyed()) return
   stopGlide(wc)
+  // Electron disables visual-viewport pinch-to-zoom (1, 1) by default; allow 1x–5x like Chrome.
+  void wc.setVisualZoomLevelLimits(1, 5).catch(() => {})
   const z = zoomFor(wc.getURL())
   if (Math.abs(wc.getZoomFactor() - z) >= NOTHING) wc.setZoomFactor(z)
 }
@@ -164,6 +166,7 @@ const runs = new WeakMap<WebContents, { at: number; up: boolean }>()
 export function watchZoom(id: string, wc: WebContents): void {
   apply(wc)
   wc.on('did-navigate', () => apply(wc))
+  wc.on('did-finish-load', () => { if (!wc.isDestroyed()) void wc.setVisualZoomLevelLimits(1, 5).catch(() => {}) })
   wc.on('zoom-changed', (_e, direction) => {
     const up = direction === 'in', now = Date.now()
     const last = runs.get(wc)

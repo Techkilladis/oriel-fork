@@ -4,7 +4,7 @@
 // Owned by the orchestrator.
 
 export const brand = {
-  name: 'Oriel',
+  name: 'Pane',
   /** Internal pages: oriel://settings, oriel://history... (search:// on the Mac). */
   scheme: 'oriel',
   /** Who made the original. */

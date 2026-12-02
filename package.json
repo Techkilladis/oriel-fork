@@ -1,8 +1,8 @@
 {
-  "name": "oriel",
-  "productName": "Oriel",
+  "name": "pane",
+  "productName": "Pane",
   "version": "0.1.40",
-  "description": "Oriel: an unofficial Windows port of Search, the small fast browser for the Mac by Office Commun.",
+  "description": "Pane: a small, fast browser for Windows.",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -44,8 +44,8 @@
     "vite-plugin-solid": "2.11.17"
   },
   "build": {
-    "appId": "app.oriel.browser",
-    "productName": "Oriel",
+    "appId": "app.pane.browser",
+    "productName": "Pane",
     "copyright": "Oriel contributors. Based on Search by Office Commun (MIT).",
     "directories": {
       "output": "dist",

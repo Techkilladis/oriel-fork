@@ -80,7 +80,7 @@ function restore(c: WindowController): void {
   const apply = () => {
     settling.delete(c)
     if (c.base.isDestroyed()) return
-    if (p.maximized) c.frame.maximize()
+    if (p.maximized && !p.fullScreen && !c.frame.isFullScreen()) c.frame.maximize()
     // A test world on a Mac stays out of sight: full screen would take a Space.
     if (p.fullScreen && !quietTests) c.frame.setFullScreen(true)
   }

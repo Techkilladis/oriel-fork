@@ -56,12 +56,35 @@ export function upRoom(): number {
 }
 
 export function Foot(p: { vertical?: boolean; up?: boolean }) {
+  const isFullScreen = () => state.frame?.state === 'fullScreen' || !!state.fullScreen
   return (
     <div class="foot" classList={{ vertical: !!p.vertical, centred: P.spaceButtons() && !p.up, up: !!p.up }}>
       <Show when={P.spaces() && !P.spaceButtons()}><SpaceDot /></Show>
       <For each={outlet('sidebar.foot')}>{c => <Dynamic component={c} />}</For>
       <Show when={P.spaceButtons()}><SpaceButtons vertical={p.vertical} /></Show>
+      <Show when={!p.vertical && !p.up && isFullScreen()}><FullscreenClock /></Show>
     </div>
+  )
+}
+
+function FullscreenClock() {
+  const format = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const [time, setTime] = createSignal(format())
+  const update = () => setTime(format())
+
+  const interval = setInterval(() => {
+    if (!document.hidden) update()
+  }, 10_000)
+  document.addEventListener('visibilitychange', update)
+  onCleanup(() => {
+    clearInterval(interval)
+    document.removeEventListener('visibilitychange', update)
+  })
+
+  return (
+    <span class="fullscreen-clock" aria-label={`Current time ${time()}`}>
+      {time()}
+    </span>
   )
 }
 

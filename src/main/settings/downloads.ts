@@ -559,16 +559,16 @@ export function forgetDownloadAddresses(): void {
 
 /** Downloads, wherever Settings › Downloads › Open Downloads says; the
  * button toggles what it opened, Ctrl+J only ever shows (Browser.showDownloads). */
-handle('downloads.show', async ({ toggle, anchor, peek }, ctx) => {
+handle('downloads.show', async ({ toggle, peek }, ctx) => {
   const c = need(ctx)
   const where = model.pref<string>('downloads.open')
-  // A download starting (peek) floats the card by the button whichever way
+  // A download starting (peek) floats the card whichever way
   // Downloads opens, and never over anything else floating there.
   if (peek) {
     if (open.has(c.record.id)) return { open: true }
     if (c.overlayLayer.kind !== 'none') return { open: false }
   } else if (where !== 'popover' && where !== 'panel') {
-    // The side panel isn't there yet: "In the side panel" floats by the button.
+    // The side panel isn't there yet: "In the side panel" floats the card.
     return { tab: await openInternal(c, `${scheme}://downloads`) }
   }
   const on = peek ? true : toggle ? !open.has(c.record.id) : true
@@ -578,26 +578,11 @@ handle('downloads.show', async ({ toggle, anchor, peek }, ctx) => {
     const b = c.base.getContentBounds()
     // Bigger with Oriel's text size (Settings › Appearance).
     const width = Math.round(372 * textScale()), height = Math.round(440 * textScale())
-    let x: number, y: number, top: boolean
-    if (anchor) {
-      x = Math.max(8, Math.min(b.width - width - 8, Math.round(anchor.x - 26)))
-      top = anchor.y < b.height / 2
-      y = top ? Math.round(anchor.y + 26 + 6) : Math.max(8, Math.round(anchor.y - height - 6))
-    } else if (c.record.sidebar.layout === 'top') {
-      x = Math.max(8, b.width - width - 16)
-      top = true
-      y = 16
-    } else if (c.record.sidebar.side === 'right') {
-      x = Math.max(8, b.width - width - 16)
-      top = false
-      y = Math.max(8, b.height - height - 16)
-    } else {
-      x = 16
-      top = false
-      y = Math.max(8, b.height - height - 16)
-    }
-    // Its edge by the button stays put as the card fits what it holds (downloads.fit).
-    cards.set(c.record.id, { x, width, top, edge: top ? y : y + height, most: height })
+    const x = Math.max(8, b.width - width - 16)
+    const top = false
+    const y = Math.max(8, b.height - height - 16)
+    // Its bottom edge stays put as the card fits what it holds (downloads.fit).
+    cards.set(c.record.id, { x, width, top, edge: y + height, most: height })
     showPanel(c, 'settings.downloads', { x, y, width, height }, { peek: !!peek })
   } else {
     open.delete(c.record.id)

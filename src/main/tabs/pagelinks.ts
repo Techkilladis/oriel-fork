@@ -126,6 +126,16 @@ model.on('tab-changed', (t: TabRecord, patch: Partial<TabRecord>) => {
 
 // A swipe on the page (§7.36), closing a link's tab (§3.15)
 
+ipcMain.handle('search:tab-swipe-can', e => {
+  const t = tabOf(e.sender)
+  const wc = t && runtimes.get(t.id)?.contents
+  if (!t || !wc) return { back: false, close: false, forward: false }
+  const nav = wc.navigationHistory
+  const back = nav.canGoBack()
+  const close = !back && !!model.pref<boolean>('tabs.swipeBackCloses') && !!t.opener && !t.pinID && !t.popup && !t.bench
+  return { back, close, forward: nav.canGoForward() }
+})
+
 ipcMain.on('search:tab-swipe', (e, direction: 'back' | 'forward') => {
   const t = tabOf(e.sender)
   const win = t && model.windows.get(t.win)
