@@ -233,7 +233,6 @@
    bookmarks out of reach (Search 1.0.22, #1625). */
 .window.fill.bm .bookmarks-bar { top: 0; left: 0; right: 0; }
 .window.fill.bm .card, .window.fill.bm:not(:has(.sidebar)) .card { top: var(--bookmarks-bar); }
-.window.fill.bm .loading-line { top: calc(var(--bookmarks-bar) - 2px); }
 /* The column folded away down a side: the bar keeps clear of the edge that
    brings it out (main/window/edges.ts HIDDEN_EDGE; Search 1.0.22). */
 .bookmarks-bar.edge-left { padding-left: 10px; }

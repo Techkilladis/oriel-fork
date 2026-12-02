@@ -84,15 +84,18 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 .window.col-right.room-left .side-room { left: var(--card-gap); }
 .window.col-right.room-right .card { right: calc(var(--side) + var(--room-w) + var(--card-gap)); }
 .window.col-right.room-right .side-room { right: var(--side); }
-/* The loading line: 2 along the page's top, in the gap just over the card,
-   clear of its corners, wherever the card is (the tabs in sight or not, Search
-   1.0.22); in the text's colour (the user's wish, 24 Nov 2026: dark on light,
-   white on dark, never the accent's blue) */
-.loading-line { position: absolute; left: var(--card-radius); right: var(--card-radius); top: -2px; height: 2px; pointer-events: none; z-index: 5; }
-/* Across the top the page goes edge to edge under the strip: so does the line. */
-.window.top .loading-line { left: 0; right: 0; }
-.loading-line span { display: block; height: 100%; width: 8%; background: var(--ink); opacity: .9; animation: loading-line 3s cubic-bezier(0, 0, .2, 1) forwards; }
-@keyframes loading-line { to { width: 90%; } }
+/* Top-Border Loading Bar: 4px progressive indicator spanning the topmost edge
+   of the entire window in the text's colour (dark on light, white on dark). */
+.top-loading-bar {
+  position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  pointer-events: none; z-index: 30; opacity: 1;
+  transition: opacity 220ms ease;
+}
+.top-loading-bar.fading { opacity: 0; }
+.top-loading-bar span {
+  display: block; height: 100%; width: 0%;
+  background: var(--ink); opacity: .92; border-radius: 0 2px 2px 0;
+}
 .window.top .top-strip { display: none; }
 .window.top .card { left: 0; right: 0; bottom: 0; border-radius: 0; box-shadow: 0 -1px 0 var(--hairline); }
 :root[data-state="fullScreen"] .window.top :is(.card, .side-room) { top: var(--top); }
@@ -164,7 +167,7 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 .zoom-pill { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); padding: 9px 15px; border-radius: 999px;
   background: var(--ground); color: var(--ink); font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums; white-space: nowrap;
   box-shadow: inset 0 0 0 1px var(--hairline), 0 6px 36px rgba(0, 0, 0, .10); }
-.reveal-strip.inline { height: var(--strip); }
+.reveal-strip.inline { height: var(--strip); --top: var(--strip); }
 
 /* Grips: resizing starts just outside and just inside the visible edge. */
 .grips { position: absolute; inset: var(--m-top) var(--m-right) var(--m-bottom) var(--m-left); pointer-events: none; z-index: 30; }

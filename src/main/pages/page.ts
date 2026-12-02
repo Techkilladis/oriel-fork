@@ -4,9 +4,11 @@
 // Shield's page script for YouTube waits for the page's next load, as on
 // the Mac (it goes in before the page's own scripts).
 
-import { ipcMain, type WebContents } from 'electron'
+import { ipcMain, screen, type WebContents, type WebContentsView } from 'electron'
 import { handle } from '../router'
 import { runtimes } from '../views/tabs'
+import { allControllers } from '../views/window'
+import { win32 } from '../win/user32'
 import { model } from '../model/model'
 import { gpcFor, protects } from './privacy'
 import { hostOf, pref, shieldOn, testHosts } from './facts'
@@ -41,6 +43,8 @@ export interface PagePrefs {
   bars: boolean
   /** Settings › Keyboard & Mouse › Backspace goes back. */
   backspace: boolean
+  /** Settings › General › Reduce animations. */
+  instant: boolean
   /** Hide the blocker from sites: the page's loads Shield refuses look loaded (stealth.ts). */
   stealth: boolean
 }
@@ -81,6 +85,7 @@ export function pagePrefs(wc: WebContents, address: string): PagePrefs | null {
     copyFree: copyFreeOn(host),
     bars: pref<string>('pages.scrollbars') !== 'windows',
     backspace: pref<boolean>('keys.backspaceBack') === true,
+    instant: !!pref<boolean>('motion.instant'),
     stealth: !!(shield && host && !allowed && /^https?:/i.test(address) && stealthOn(host)),
   }
 }
@@ -156,6 +161,25 @@ ipcMain.on('pages:history', (event, direction: string) => {
   if (direction === 'forward') { if (h.canGoForward()) h.goForward() } else if (h.canGoBack()) h.goBack()
 })
 
+ipcMain.on('pages:scroll-hover', event => {
+  const wc = event.sender
+  if (wc.isDestroyed() || win32()?.primaryDown()) return
+  for (const c of allControllers()) {
+    if (c.base.isDestroyed() || !c.base.isFocused() || c.isFilling() || c.overlayLayer.kind !== 'none') continue
+    const view = c.base.contentView.children.find(v => (v as WebContentsView).webContents === wc) as WebContentsView | undefined
+    if (!view) continue
+    const p = screen.getCursorScreenPoint()
+    const cb = c.base.getContentBounds()
+    const vb = view.getBounds()
+    const x = Math.round(p.x - (cb.x + vb.x))
+    const y = Math.round(p.y - (cb.y + vb.y))
+    if (x >= 0 && y >= 0 && x < vb.width && y < vb.height) {
+      wc.sendInputEvent({ type: 'mouseMove', x, y })
+    }
+    return
+  }
+})
+
 /** Pages whose preload asked, with the address it asked for. */
 const pages = new Map<WebContents, string>()
 
@@ -181,7 +205,7 @@ export function retell(): void {
   }
 }
 
-const watched = ['youtube.hideShorts', 'shield', 'shield.stealth', 'shield.paused', 'media.click', 'fullscreen.escapeTwice', 'autoscroll', 'links.optionSplit', 'links.peek', 'links.peekClick', 'sites.styles', 'privacy.gpc', 'pages.scrollbars', 'keys.backspaceBack']
+const watched = ['youtube.hideShorts', 'shield', 'shield.stealth', 'shield.paused', 'media.click', 'fullscreen.escapeTwice', 'autoscroll', 'links.optionSplit', 'links.peek', 'links.peekClick', 'sites.styles', 'privacy.gpc', 'pages.scrollbars', 'keys.backspaceBack', 'motion.instant']
 let last = ''
 let timer: NodeJS.Timeout | null = null
 model.on('window-changed', (_id: string, slices: string[]) => {

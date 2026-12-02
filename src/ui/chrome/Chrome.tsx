@@ -7,6 +7,7 @@ import { createEffect, createSignal, For, onCleanup, onMount, Show } from 'solid
 import { state, cmd, activeTab } from '../lib/store'
 import { Sidebar } from '../sidebar/Sidebar'
 import { Field } from '../field/Field'
+import { HarborHome } from '../themes/HarborHome'
 import { outlet } from '../lib/registry'
 import { CaptionButtons, buttonStyle } from './Buttons'
 import { EDGES, gripDown, wireFrame } from './frame'
@@ -14,6 +15,8 @@ import { Panes } from './Split'
 import { foldSlide } from './slide'
 import { capBand, cornerRight } from '../data/where'
 import { BookmarksBar, barShown } from '../data/BookmarksBar'
+import { TopLoadingBar } from './LoadingBar'
+import { DownloadsPeek } from '../settings/Downloads'
 
 export function ChromeRoot() {
   let slot!: HTMLDivElement
@@ -99,12 +102,6 @@ export function ChromeRoot() {
   // window's right, the page's card on its left (studio/01 §5.1).
   const onRight = () => state.sidebar.layout === 'side' && state.sidebar.side === 'right' && (!state.sidebar.folded || slide.out() !== null)
   const pref = (k: string) => !!state.prefs?.[k]
-  // The loading line (App.swift TabLoadingLine, Fold.swift LoadingLine): 2
-  // points along the page's top while it loads, clear of the card's round
-  // corners; with the tabs in sight too, down the side or across the top, for
-  // everyone, no switch (Search 1.0.22): it is in the line of sight, where the
-  // tab's ring is small and off to the side.
-  const loadingLine = () => !!activeTab()?.loading && !activeTab()?.empty
   // The tabs folded with Ctrl+S: the page fills the whole window, up to its edges, in a window as in
   // full screen (the band for the window's buttons goes; they come down at the top, main/window/edges.ts).
   const fills = () => state.sidebar.folded && slide.out() === null && capBand()
@@ -126,8 +123,9 @@ export function ChromeRoot() {
       {/* The window's own buttons don't keep the keys after a click, as
           the Mac's don't: the + kept them, and the next key (Escape, Tab)
           drew a focus ring around it beside the tab. */}
-      <div class="window on-frame" onMouseDown={e => { const btn = (e.target as HTMLElement).closest('button'); if (btn && btn.closest('.tabbar, .sidebar, .caption-buttons')) e.preventDefault() }} classList={{ curtained: !!state.curtain && state.curtain !== 'off', windows: state.chrome === 'windows', blurred: !state.focused, fill: fills(), line: loadingLine(), top: strip(), 'col-right': onRight(), compact: pref('tabs.compact'), 'btn-inline': ownButtons() && buttonStyle() === 'inline', [`room-${state.room?.side}`]: !!state.room, bm: barShown() }}
+      <div class="window on-frame" onMouseDown={e => { const btn = (e.target as HTMLElement).closest('button'); if (btn && btn.closest('.tabbar, .sidebar, .caption-buttons')) e.preventDefault() }} classList={{ curtained: !!state.curtain && state.curtain !== 'off', windows: state.chrome === 'windows', blurred: !state.focused, fill: fills(), top: strip(), 'col-right': onRight(), compact: pref('tabs.compact'), 'btn-inline': ownButtons() && buttonStyle() === 'inline', [`room-${state.room?.side}`]: !!state.room, bm: barShown() }}
         style={{ '--side': `${side()}px`, '--fold-shift': columnShift(), '--top': strip() ? (pref('tabs.compact') ? 'var(--strip-compact)' : 'var(--strip)') : undefined, '--room': `${state.room?.width ?? 0}px` }}>
+        <TopLoadingBar />
         <Show when={!state.sidebar.folded || slide.out() !== null}>
           <Sidebar />
         </Show>
@@ -135,15 +133,13 @@ export function ChromeRoot() {
         {/* Settings › Appearance › Show the bookmarks bar: right above the page (data/BookmarksBar.tsx). */}
         <Show when={barShown()}><BookmarksBar /></Show>
         <div class="card" ref={slot} classList={{ stage: !!split() }}>
-          {/* Along the card's top, in the gap above it: the page's view covers the card itself. */}
-          <Show when={loadingLine()}>
-            <div class="loading-line" data-window-ui="loading-line"><span /></div>
-          </Show>
           <Show when={split()} fallback={<>
             <Show when={activeTab()?.empty}>
-              <div class="empty-page">
+              <div class="empty-page" classList={{ "harbor-home": !activeTab()?.shy }}>
                 <For each={outlet('blank.under')}>{C => <C />}</For>
-                <Field place="page" />
+                <Show when={!activeTab()?.shy} fallback={<Field place="page" />}>
+                  <HarborHome />
+                </Show>
                 <For each={outlet('blank.over')}>{C => <C />}</For>
               </div>
             </Show>
@@ -175,6 +171,7 @@ export function ChromeRoot() {
       </Show>
       {/* Behind a page going into its own full screen: black comes up as it grows, goes as it comes back. */}
       <div class="curtain" classList={{ up: state.curtain === 'on' }} />
+      <DownloadsPeek />
     </div>
   )
 }

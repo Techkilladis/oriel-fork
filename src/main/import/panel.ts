@@ -77,7 +77,8 @@ function count(c: WindowController, source: string): void {
   })
 }
 
-export function openPanel(c: WindowController, options: { source?: string; extensions?: boolean } = {}): void {
+/** Populate import state and scan installed browsers without opening the standalone panel. */
+export function prepareImport(c: WindowController, options: { source?: string; extensions?: boolean } = {}): void {
   const d = windowData(c)
   d.import = {
     looking: true, sources: [], pick: null, chosen: {}, previews: {},
@@ -87,9 +88,6 @@ export function openPanel(c: WindowController, options: { source?: string; exten
     consent: {}, bringing: false, brought: null, how: null, clearFile: null, waiting: null,
   }
   mark(c)
-  showPanel(c, 'data.import')
-  const { width, height } = c.base.getContentBounds()
-  c.setOverlayRegion({ x: 0, y: 0, width, height }, true)
   setTimeout(() => {
     const s = panel(c)
     if (!s) return
@@ -101,10 +99,21 @@ export function openPanel(c: WindowController, options: { source?: string; exten
   }, 0)
 }
 
-function closePanel(c: WindowController): void {
+export function clearImport(c: WindowController): void {
   stopExport(c)
   windowData(c).import = null
   mark(c)
+}
+
+export function openPanel(c: WindowController, options: { source?: string; extensions?: boolean } = {}): void {
+  prepareImport(c, options)
+  showPanel(c, 'data.import')
+  const { width, height } = c.base.getContentBounds()
+  c.setOverlayRegion({ x: 0, y: 0, width, height }, true)
+}
+
+function closePanel(c: WindowController): void {
+  clearImport(c)
   if (c.overlayLayer.kind === 'panel' && c.overlayLayer.name === 'data.import') c.sendOverlay({ kind: 'none' })
   c.focusPage()
 }

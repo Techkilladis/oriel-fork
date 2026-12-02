@@ -6,7 +6,7 @@
 // The model is the truth; this sends the window's slice to both interface
 // roots as patches.
 
-import { BaseWindow, WebContentsView, nativeTheme, screen, session as electronSession, type Session } from 'electron'
+import { BaseWindow, WebContentsView, nativeTheme, screen, session as electronSession, type Session, type WebContents } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ID, OverlayLayer, Rect, WindowState } from '../../shared/state'
@@ -15,9 +15,11 @@ import { model, type Slice, type WindowRecord } from '../model/model'
 import { chromeKind } from '../paths'
 import { runtimeFor, runtimes, type TabRuntime } from './tabs'
 import { Frame, cascadeFrom, frameColour, frameKind, overlayColours, windowOptions } from '../window/frame'
+import { attachPrecisionTouchpad } from '../win/touchpad'
 import type { Insets } from '../../shared/modules/window'
 import { run } from '../router'
 import { keepOnPage } from './guard'
+import { testEnv } from '../testhooks'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 export const uiPreload = path.join(here, '../preload/ui.cjs')
@@ -141,7 +143,24 @@ export class WindowController {
     this.ui.webContents.loadFile(uiPage, { query: { root: 'chrome' } })
     this.overlay.webContents.loadFile(uiPage, { query: { root: 'overlay' } })
     // A window closed before its interface had loaded: nothing to show.
-    this.ui.webContents.once('did-finish-load', () => { if (!this.base.isDestroyed() && !this.base.isVisible()) this.base.show() })
+    this.ui.webContents.once('did-finish-load', () => {
+      if (this.base.isDestroyed() || this.base.isVisible()) return
+      // Open browser windows in borderless full screen from the start.
+      if (!this.record.shy && !(process.platform === 'darwin' && !!testEnv('SEARCH_PROBE') && testEnv('SEARCH_SHOW') !== '1')) {
+        this.frame.setFullScreen(true)
+      }
+      this.base.show()
+      const focusBlankField = () => {
+        if (this.base.isDestroyed()) return
+        const active = model.activeTab(this.record)
+        if (active && !active.empty) return
+        if (!this.ui.webContents.isDestroyed()) this.ui.webContents.focus()
+        this.record.field.focus = (this.record.field.focus ?? 0) + 1
+        this.mark('field')
+      }
+      focusBlankField()
+      this.base.once('focus', focusBlankField)
+    })
     // Minimized or hidden, the interface lets its timers and frames rest:
     // one view of a window that refuses throttling keeps the whole window,
     // pages too, drawing frames nobody sees.
@@ -169,7 +188,25 @@ export class WindowController {
       model.removeWindow(record.id)
     })
     nativeTheme.on('updated', this.onTheme)
-    this.base.on('closed', () => nativeTheme.off('updated', this.onTheme))
+    let lastTouchpadWc: WebContents | null = null
+    const stopTouchpad = attachPrecisionTouchpad(this.base, down => {
+      const id = record.active[record.space]
+      const wc = id ? runtimes.get(id)?.contents : undefined
+      if (down) {
+        if (wc && !wc.isDestroyed()) {
+          lastTouchpadWc = wc
+          wc.send('search:touchpad-fingers', true)
+        }
+      } else {
+        if (lastTouchpadWc && !lastTouchpadWc.isDestroyed()) lastTouchpadWc.send('search:touchpad-fingers', false)
+        if (wc && wc !== lastTouchpadWc && !wc.isDestroyed()) wc.send('search:touchpad-fingers', false)
+        lastTouchpadWc = null
+      }
+    })
+    this.base.on('closed', () => {
+      stopTouchpad()
+      nativeTheme.off('updated', this.onTheme)
+    })
     controllers.set(record.id, this)
   }
 
@@ -388,7 +425,8 @@ export class WindowController {
       this.filling = id
       // Over a split's other page, under the overlay; nothing floating left over the video.
       const view = runtimes.get(id)!.view!
-      this.base.contentView.addChildView(view, this.base.contentView.children.indexOf(this.overlay))
+      this.base.contentView.addChildView(view)
+      this.base.contentView.addChildView(this.overlay)
       if (this.overlayLayer.kind !== 'none') this.sendOverlay({ kind: 'none' })
       this.fillFrom = from ? this.screenRect(from) : null
       this.fullBefore = this.frame.isFullScreen()
@@ -564,7 +602,8 @@ export class WindowController {
   }
 
   setOverlayRegion(rect: Rect | null, focus = false): void {
-    this.overlayRect = rect && rect.width > 0 && rect.height > 0 ? rect : null
+    const resolved = rect && rect.width === -1 ? { ...rect, width: this.base.getContentBounds().width } : rect
+    this.overlayRect = resolved && resolved.width > 0 && resolved.height > 0 ? resolved : null
     // Placed for the window as it is now.
     this.laid = this.laidNow()
     this.overlay.setBounds(this.overlayRect ?? { x: 0, y: 0, width: 0, height: 0 })

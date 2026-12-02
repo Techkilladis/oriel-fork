@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Windows squircle plate (matches build/icon/icon.svg sizing for taskbar presence) -->
+  <rect x="4" y="4" width="1016" height="1016" rx="227.28" fill="#F7F6F2" />
+  <rect x="5" y="5" width="1014" height="1014" rx="226.28" fill="none" stroke="#18181B" stroke-opacity="0.12" stroke-width="2" />
+
+  <!-- Asymmetric two-shape mark: slim Cobalt vertical rail + larger Graphite page card -->
+  <!-- Left vertical tab rail -->
+  <rect x="176" y="192" width="156" height="640" rx="52" fill="#2563EB" />
+
+  <!-- Right page card (with clean inner window cutout) -->
+  <rect x="380" y="192" width="468" height="640" rx="68" fill="#18181B" />
+  <rect x="436" y="248" width="356" height="528" rx="36" fill="#F7F6F2" />
+</svg>

@@ -24,6 +24,7 @@ import { allControllers, controllerFor, overlayFree } from '../views/window'
 import { tellPages } from './internal'
 import { openSystem, said, setKey } from './prefs'
 import { hidePanel, markAllSettings, settingsPart, showPanel } from './slice'
+import { clearImport, prepareImport } from '../import/panel'
 import { portable, store } from './updater'
 
 /** What the installer writes (build/installer.nsh). The deep link names the
@@ -34,7 +35,7 @@ export const PROGID_HTML = 'OrielHTML'
 /** Files Windows hands over: Chrome's list, without .pdf until Oriel shows PDFs. */
 export const FILE_TYPES = ['.htm', '.html', '.shtml', '.xht', '.xhtml', '.svg', '.webp']
 
-addDefaults({ 'browser.offered': false })
+addDefaults({ 'browser.offered': false, 'setup.done': false })
 
 /** How Oriel can become the default here: through Settings, not at all as
  * the portable copy, or not until the installer has listed it. */
@@ -210,9 +211,14 @@ export function linkArgs(argv: string[]): string[] {
 // A plate over the first window; its X, Escape or Done put it away.
 
 const OFFER = 'settings.default'
+const SETUP = 'settings.setup'
 let offer: { window: string } | null = null
+let setup: { window: string; onResize: () => void } | null = null
 
-settingsPart(c => ({ defaultOffer: offer && offer.window === c.record.id ? { isDefault: answer.browser, asked: asked.browser } : null }))
+settingsPart(c => ({
+  defaultOffer: offer && offer.window === c.record.id ? { isDefault: answer.browser, asked: asked.browser } : null,
+  firstRunSetup: setup && setup.window === c.record.id ? { isDefault: answer.browser, asked: asked.browser, canDefault: how() === 'settings' } : null,
+}))
 
 function placeOffer(tries = 0): void {
   const c = allControllers()[0]
@@ -238,10 +244,53 @@ export function dismissOffer(): void {
   markAllSettings()
 }
 
-function offerDue(fresh: boolean): boolean {
+function placeSetup(tries = 0): void {
+  const c = allControllers()[0]
+  if (!c) { if (tries < 40) setTimeout(() => placeSetup(tries + 1), 500); return }
+  const layer = c.overlayLayer
+  if (!overlayFree(layer) && !(layer.kind === 'panel' && layer.name === SETUP)) {
+    if (tries < 150) setTimeout(() => placeSetup(tries + 1), 400)
+    return
+  }
+  const onResize = () => {
+    if (!setup || setup.window !== c.record.id || c.base.isDestroyed()) return
+    const b = c.base.getContentBounds()
+    c.setOverlayRegion({ x: 0, y: 0, width: b.width, height: b.height }, true)
+  }
+  setup = { window: c.record.id, onResize }
+  c.base.on('resize', onResize)
+  setKey('setup.done', true)
+  setKey('browser.offered', true)
+  prepareImport(c)
+  const b = c.base.getContentBounds()
+  showPanel(c, SETUP, { x: 0, y: 0, width: b.width, height: b.height })
+  c.setOverlayRegion({ x: 0, y: 0, width: b.width, height: b.height }, true)
+  markAllSettings()
+}
+
+export function dismissSetup(): void {
+  if (!setup) return
+  const { window: winId, onResize } = setup
+  const c = controllerFor(winId)
+  setup = null
+  if (c) {
+    if (!c.base.isDestroyed()) c.base.off('resize', onResize)
+    clearImport(c)
+    hidePanel(c, SETUP)
+    c.focusPage()
+  }
+  markAllSettings()
+}
+
+function offerDue(): boolean {
   if (model.pref<boolean>('browser.offered')) return false
-  if (probe) return testEnv('ORIEL_DEFAULT_OFFER') === '1'
-  return process.platform === 'win32' && fresh
+  return !!probe && testEnv('ORIEL_DEFAULT_OFFER') === '1'
+}
+
+function setupDue(fresh: boolean): boolean {
+  if (model.pref<boolean>('setup.done')) return false
+  if (probe) return testEnv('ORIEL_SETUP') === '1'
+  return fresh
 }
 
 app.whenReady().then(() => setImmediate(() => {
@@ -250,10 +299,15 @@ app.whenReady().then(() => setImmediate(() => {
   const fresh = !model.pref<string>('whatsnew.seen')
   void recheck()
   setTimeout(async () => {
-    if (!offerDue(fresh)) return
+    if (setupDue(fresh)) {
+      await recheck()
+      placeSetup()
+      return
+    }
+    if (!offerDue()) return
     await recheck()
     if (!answer.browser && how() === 'settings') placeOffer()
-  }, probe ? 600 : 1500)
+  }, probe ? 600 : 1200)
 }))
 
 /** What Windows would answer, and Oriel coming to the front (`front`), for a

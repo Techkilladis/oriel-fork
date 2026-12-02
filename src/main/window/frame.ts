@@ -493,7 +493,23 @@ export class Frame {
     // A page's full screen: it comes back where it was.
     if (!this.beforeFull) this.beforeFull = this.comeBackTo()
     this.leaveMaximized()
+    this.setEdgeResizable(false)
     setImmediate(() => this.cover())
+  }
+
+  /** Full screen has no resize borders at the screen's edges (Windows'
+   * WS_THICKFRAME would otherwise let the user drag an edge only for cover()
+   * to snap it back, and eat clicks at the top reveal strip). */
+  private setEdgeResizable(on: boolean): void {
+    if (this.kind !== 'drawn' || this.c.base.isDestroyed()) return
+    const w = win32()
+    if (on) {
+      this.c.base.setResizable(true)
+      if (w && this.hwnd && variant.style !== 'plain') w.setStyle(this.hwnd, w.style(this.hwnd) | WS.THICKFRAME)
+    } else {
+      this.c.base.setResizable(false)
+      if (w && this.hwnd && variant.style !== 'plain') w.setStyle(this.hwnd, w.style(this.hwnd) & ~WS.THICKFRAME)
+    }
   }
 
   /** The bounds full screen comes back to: a free window's own; a snapped
@@ -515,6 +531,7 @@ export class Frame {
     const max = this.fromMax, before = this.beforeFull
     this.fromMax = null
     this.beforeFull = null
+    this.setEdgeResizable(true)
     setImmediate(() => {
       const b = this.c.base
       this.note(`left: max ${!!max}, before ${JSON.stringify(before)}`)

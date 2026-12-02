@@ -23,7 +23,7 @@ function keyOf(s: Suggestion): string {
 
 /** `line`: the address line's own, in its row (studio/03 §1.6); its places
  * hang under the row in the overlay (LineOffers), not under the field. */
-export function Field(p: { place: 'page' | 'overlay' | 'line' }) {
+export function Field(p: { place: 'page' | 'overlay' | 'line'; home?: boolean }) {
   let input!: HTMLInputElement
   let box!: HTMLDivElement
   const f = () => state.field
@@ -133,6 +133,7 @@ export function Field(p: { place: 'page' | 'overlay' | 'line' }) {
       e.preventDefault()
       void cmd({ do: 'field.submit', text: input.value, newTab: e.altKey, front: e.altKey && e.shiftKey })
     } else if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      if (p.home && !listShown()) return
       e.preventDefault()
       void cmd({ do: 'field.tab', back: e.shiftKey })
     } else if (e.key === 'Backspace' && !input.value && f().chip) {
@@ -156,6 +157,7 @@ export function Field(p: { place: 'page' | 'overlay' | 'line' }) {
     <div class="field-wrap" classList={{ [`field-on-${p.place}`]: true }}>
       <div class="field" ref={box}>
         <div class="field-breath" />
+        <Show when={p.home && !f().chip}><span class="harbor-field-icon"><Lens size={18} /></span></Show>
         <Show when={f().chip}>{chip => (
           <span class="field-chip" role="group" aria-label={`Searching ${chip().name}`}>
             <span class="field-chip-icon">
@@ -171,7 +173,7 @@ export function Field(p: { place: 'page' | 'overlay' | 'line' }) {
             <span class="field-chip-name">{chip().name}</span>
           </span>
         )}</Show>
-        <input ref={input} spellcheck={false} autocomplete="off" placeholder={f().placeholder ?? 'Enter a web address'}
+        <input ref={input} spellcheck={false} autocomplete="off" placeholder={p.home ? 'Search or enter a URL' : f().placeholder ?? 'Enter a web address'}
           aria-label={f().label ?? 'Address'}
           onBeforeInput={e => { deleting = e.inputType.startsWith('delete') }}
           onInput={() => { if (!composing) void send() }}
@@ -179,6 +181,12 @@ export function Field(p: { place: 'page' | 'overlay' | 'line' }) {
           onCompositionEnd={() => { composing = false; void send() }}
           onKeyDown={key}
           onContextMenu={e => void contextMenu(e)} />
+        <Show when={p.home}>
+          <button class="harbor-icon harbor-submit" type="button" aria-label="Open address or search"
+            onClick={() => { if (input.value.trim()) void cmd({ do: 'field.submit', text: input.value, newTab: false, front: false }); else input.focus() }}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+          </button>
+        </Show>
       </div>
       <Show when={p.place !== 'line' && listShown()}><FieldList /></Show>
       <Show when={menu()}>{m => (

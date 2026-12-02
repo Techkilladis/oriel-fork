@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pane — A quiet, fast browser for Windows</title>
+  <link rel="icon" type="image/svg+xml" href="./pane-icon.svg" />
+  <style>
+    :root {
+      --bg: #F7F6F2;
+      --surface: #FFFFFF;
+      --surface-rail: #EFECE4;
+      --surface-muted: #E9E7DF;
+      --ink: #18181B;
+      --ink-secondary: #4B4B53;
+      --ink-tertiary: #57564F;
+      --hairline: #DFDDD4;
+      --hairline-strong: #C9C6BA;
+      --cobalt: #2563EB;
+      --cobalt-hover: #1D4ED8;
+      --cobalt-tint: rgba(37, 99, 235, 0.08);
+      --cobalt-ink: #FFFFFF;
+      --shadow-card: 0 1px 2px rgba(24, 24, 27, 0.05), 0 12px 32px -8px rgba(24, 24, 27, 0.07);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #18181B;
+      --surface: #202024;
+      --surface-rail: #141417;
+      --surface-muted: #27272C;
+      --ink: #F7F6F2;
+      --ink-secondary: #A1A1AA;
+      --ink-tertiary: #71717A;
+      --hairline: #2E2E34;
+      --hairline-strong: #3F3F46;
+      --cobalt: #3B82F6;
+      --cobalt-hover: #2563EB;
+      --cobalt-tint: rgba(59, 130, 246, 0.14);
+      --cobalt-ink: #FFFFFF;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 16px 36px -8px rgba(0, 0, 0, 0.42);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    ::selection {
+      background: var(--cobalt);
+      color: var(--cobalt-ink);
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scrollbar-color: var(--hairline-strong) var(--bg);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out);
+    }
+
+    a {
+      color: inherit;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cobalt);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: min(1180px, calc(100% - 48px));
+      margin-inline: auto;
+    }
+
+    /* Top Navigation */
+    .topbar {
+      border-bottom: 1px solid var(--hairline);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 26px;
+      height: 26px;
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      transition: color 150ms var(--ease-out);
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--hairline-strong);
+      background: var(--surface);
+      color: var(--ink);
+      text-decoration: none;
+      transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+    }
+
+    .btn:hover {
+      border-color: var(--ink-tertiary);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: var(--cobalt-ink);
+    }
+
+    .btn-primary:hover {
+      background: var(--cobalt-hover);
+      border-color: var(--cobalt-hover);
+    }
+
+    .btn-lg {
+      height: 44px;
+      padding: 0 20px;
+      font-size: 14.5px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 56px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: 48px;
+      align-items: center;
+    }
+
+    .hero-copy h1 {
+      margin: 0 0 18px;
+      font-size: clamp(2.35rem, 4.2vw, 3.6rem);
+      line-height: 1.04;
+      letter-spacing: -0.035em;
+      font-weight: 700;
+      text-wrap: balance;
+    }
+
+    .hero-copy p {
+      margin: 0 0 28px;
+      font-size: 17px;
+      color: var(--ink-secondary);
+      max-width: 44ch;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .hero-meta {
+      font-size: 13px;
+      color: var(--ink-tertiary);
+    }
+
+    /* Interactive Browser Window Prototype */
+    .browser-frame {
+      background: var(--surface-rail);
+      border: 1px solid var(--hairline-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 204px minmax(0, 1fr);
+      gap: 10px;
+      min-height: 420px;
+    }
+
+    .rail {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 4px 2px;
+    }
+
+    .rail-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 6px;
+    }
+
+    .rail-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .rail-brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--cobalt);
+    }
+
+    .rail-pins {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .pin-btn {
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+
+    .pin-btn:hover,
+    .pin-btn[aria-pressed="true"] {
+      border-color: var(--cobalt);
+      color: var(--ink);
+    }
+
+    .rail-tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .tab-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+
+    .tab-item:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+    }
+
+    .tab-item[aria-selected="true"] {
+      background: var(--surface);
+      border-color: var(--hairline);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .tab-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cobalt);
+      flex-shrink: 0;
+      opacity: 0;
+    }
+
+    .tab-item[aria-selected="true"] .tab-dot {
+      opacity: 1;
+    }
+
+    .rail-spaces {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding-top: 8px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .space-pill {
+      flex: 1;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-tertiary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .space-pill[aria-pressed="true"] {
+      background: var(--surface);
+      border-color: var(--hairline-strong);
+      color: var(--cobalt-hover);
+    }
+
+    .page-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .omnibar-wrap {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .omnibar-input {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      outline: none;
+    }
+
+    .omnibar-badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--cobalt);
+      background: var(--cobalt-tint);
+      padding: 2px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .page-canvas {
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 20px;
+    }
+
+    .page-canvas h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .page-canvas p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-secondary);
+      max-width: 48ch;
+    }
+
+    .canvas-specs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding-top: 16px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .spec-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .spec-label {
+      font-size: 11.5px;
+      color: var(--ink-tertiary);
+    }
+
+    .spec-value {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Icon & Brand Specimen Band */
+    .specimen-band {
+      padding: 40px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .specimen-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .specimen-copy h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .specimen-copy p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-secondary);
+      max-width: 58ch;
+    }
+
+    .icon-scale-strip {
+      display: flex;
+      align-items: flex-end;
+      gap: 18px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+    }
+
+    .icon-sample {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--ink-tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Architectural Feature Ledger */
+    .ledger {
+      padding: 64px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .ledger-header {
+      margin-bottom: 36px;
+      max-width: 56ch;
+    }
+
+    .ledger-header h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.6rem, 2.5vw, 2.1rem);
+      letter-spacing: -0.025em;
+    }
+
+    .ledger-header p {
+      margin: 0;
+      color: var(--ink-secondary);
+    }
+
+    .ledger-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .ledger-primary {
+      padding: 32px;
+      border-right: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .ledger-primary h3 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .ledger-primary p {
+      margin: 0;
+      color: var(--ink-secondary);
+      max-width: 46ch;
+    }
+
+    .swatch-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding-top: 20px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .swatch {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--hairline);
+      font-size: 12px;
+    }
+
+    .swatch-chip {
+      width: 100%;
+      height: 22px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      border: 1px solid var(--hairline);
+    }
+
+    .ledger-rows {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ledger-row {
+      padding: 22px 26px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .ledger-row:last-child {
+      border-bottom: 0;
+    }
+
+    .ledger-row h3 {
+      margin: 0 0 4px;
+      font-size: 15.5px;
+      letter-spacing: -0.01em;
+    }
+
+    .ledger-row p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    /* Install Strip */
+    .install-section {
+      padding: 56px 0 72px;
+    }
+
+    .install-box {
+      background: var(--surface);
+      border: 1px solid var(--hairline-strong);
+      border-radius: var(--radius-md);
+      padding: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .install-box h2 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      letter-spacing: -0.025em;
+    }
+
+    .install-box p {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-size: 14.5px;
+    }
+
+    .install-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cmd-pill {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      color: var(--ink);
+    }
+
+    footer {
+      border-top: 1px solid var(--hairline);
+      padding: 24px 0 40px;
+      font-size: 13px;
+      color: var(--ink-tertiary);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid,
+      .specimen-layout,
+      .ledger-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .ledger-primary {
+        border-right: 0;
+        border-bottom: 1px solid var(--hairline);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav-links {
+        display: none;
+      }
+
+      .browser-frame {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#">
+        <img src="./pane-icon.svg" alt="Pane icon" />
+        <span>Pane</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#architecture">Architecture</a>
+        <a href="#specimen">Icon &amp; Theme</a>
+        <a href="#install">Download</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn" id="theme-toggle" type="button" aria-label="Toggle color theme">
+          Dark theme
+        </button>
+        <a class="btn btn-primary" href="#install">Get Pane</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1>A quiet window onto the web.</h1>
+          <p>
+            Pane is a small, fast browser for Windows. A column of tabs down the left,
+            one field for addresses and searches, and the page as a card beside them.
+            No toolbar clutter, no account, no telemetry.
+          </p>
+          <div class="hero-cta-row">
+            <a class="btn btn-primary btn-lg" href="#install">Download for Windows</a>
+            <a class="btn btn-lg" href="#architecture">Inspect layout</a>
+          </div>
+          <div class="hero-meta">Windows 10 &amp; 11 · x64 and ARM64 · MIT License</div>
+        </div>
+
+        <div class="browser-frame" role="region" aria-label="Interactive Pane browser preview">
+          <aside class="rail">
+            <div class="rail-top">
+              <span class="rail-brand">
+                <span class="rail-brand-dot" aria-hidden="true"></span>
+                Pane
+              </span>
+              <span style="font-size: 11px; color: var(--ink-tertiary);">Ctrl+L</span>
+            </div>
+
+            <div class="rail-pins" aria-label="Pinned tabs">
+              <button class="pin-btn" type="button" aria-pressed="true" data-tab="mail">M</button>
+              <button class="pin-btn" type="button" aria-pressed="false" data-tab="docs">D</button>
+              <button class="pin-btn" type="button" aria-pressed="false" data-tab="git">G</button>
+            </div>
+
+            <div class="rail-tabs" role="tablist" aria-label="Open tabs">
+              <button class="tab-item" role="tab" aria-selected="true" data-tab="home">
+                <span>Pane Release Notes</span>
+                <span class="tab-dot" aria-hidden="true"></span>
+              </button>
+              <button class="tab-item" role="tab" aria-selected="false" data-tab="spec">
+                <span>Architecture Spec</span>
+                <span class="tab-dot" aria-hidden="true"></span>
+              </button>
+              <button class="tab-item" role="tab" aria-selected="false" data-tab="privacy">
+                <span>Local Translation</span>
+                <span class="tab-dot" aria-hidden="true"></span>
+              </button>
+              <button class="tab-item" role="tab" aria-selected="false" data-tab="sync">
+                <span>Folder Sync</span>
+                <span class="tab-dot" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <div class="rail-spaces" aria-label="Spaces">
+              <button class="space-pill" type="button" aria-pressed="true">Work</button>
+              <button class="space-pill" type="button" aria-pressed="false">Home</button>
+              <button class="space-pill" type="button" aria-pressed="false">Lab</button>
+            </div>
+          </aside>
+
+          <div class="page-card">
+            <div class="omnibar-wrap">
+              <input
+                class="omnibar-input"
+                id="omnibar"
+                type="text"
+                value="pane.local/release-notes"
+                aria-label="Address and search field"
+              />
+              <span class="omnibar-badge">Trackers blocked</span>
+            </div>
+            <div class="page-canvas" id="page-canvas">
+              <div>
+                <h2 id="preview-title">Pane Release Notes</h2>
+                <p id="preview-desc">
+                  Tabs stay in a calm vertical column on the left. Click any tab or Space
+                  in the rail to preview how Pane keeps your active page framed as a crisp card.
+                </p>
+              </div>
+              <div class="canvas-specs">
+                <div class="spec-row">
+                  <span class="spec-label">Passwords &amp; Passkeys</span>
+                  <span class="spec-value">Windows Hello sealed vault</span>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-label">Page Translation</span>
+                  <span class="spec-value">On-device Bergamot models</span>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-label">Extensions</span>
+                  <span class="spec-value">Chrome Web Store native</span>
+                </div>
+                <div class="spec-row">
+                  <span class="spec-label">Idle Tabs</span>
+                  <span class="spec-value">Automatic memory sleep</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="specimen-band" id="specimen">
+      <div class="container specimen-layout">
+        <div class="specimen-copy">
+          <h2>Built to read cleanly at 16px in the Windows taskbar.</h2>
+          <p>
+            The icon mirrors the browser itself: a slim architectural cobalt rail on the left
+            and a framed graphite page card on the right, seated on warm drafting paper.
+          </p>
+        </div>
+        <div class="icon-scale-strip" aria-label="Pane icon size specimens">
+          <div class="icon-sample">
+            <img src="./pane-icon.svg" width="16" height="16" alt="16px icon" />
+            <span>16px</span>
+          </div>
+          <div class="icon-sample">
+            <img src="./pane-icon.svg" width="24" height="24" alt="24px icon" />
+            <span>24px</span>
+          </div>
+          <div class="icon-sample">
+            <img src="./pane-icon.svg" width="32" height="32" alt="32px icon" />
+            <span>32px</span>
+          </div>
+          <div class="icon-sample">
+            <img src="./pane-icon.svg" width="48" height="48" alt="48px icon" />
+            <span>48px</span>
+          </div>
+          <div class="icon-sample">
+            <img src="./pane-icon.svg" width="72" height="72" alt="72px icon" />
+            <span>72px</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ledger" id="architecture">
+      <div class="container">
+        <div class="ledger-header">
+          <h2>Drafting Paper &amp; Cobalt</h2>
+          <p>
+            Flat geometry, 1px hairlines, and high-contrast surfaces that step back so the page you are reading stays in front.
+          </p>
+        </div>
+
+        <div class="ledger-grid">
+          <div class="ledger-primary">
+            <div>
+              <h3>One field, zero chrome bloat</h3>
+              <p>
+                Type an address to jump straight there, or type words to search. Suggestions from
+                search engines stay off until you turn them on, and every surface uses crisp 1px
+                borders with zero decorative gradients.
+              </p>
+            </div>
+            <div class="swatch-bar">
+              <div class="swatch">
+                <div class="swatch-chip" style="background: #F7F6F2;"></div>
+                <strong>Warm Paper</strong><br />
+                <span style="color: var(--ink-tertiary);">#F7F6F2</span>
+              </div>
+              <div class="swatch">
+                <div class="swatch-chip" style="background: #18181B;"></div>
+                <strong>Graphite</strong><br />
+                <span style="color: var(--ink-tertiary);">#18181B</span>
+              </div>
+              <div class="swatch">
+                <div class="swatch-chip" style="background: #2563EB;"></div>
+                <strong>Cobalt</strong><br />
+                <span style="color: var(--ink-tertiary);">#2563EB</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ledger-rows">
+            <div class="ledger-row">
+              <h3>Spaces &amp; Sleeping Pins</h3>
+              <p>Separate tab sets for work, home, or side projects with Alt+1–9 switching and automatic tab sleep.</p>
+            </div>
+            <div class="ledger-row">
+              <h3>Network-Layer Blocking</h3>
+              <p>Ads, click trackers, and unsafe upgrades are stopped before they load, with Global Privacy Control enabled.</p>
+            </div>
+            <div class="ledger-row">
+              <h3>Windows-Native Security</h3>
+              <p>Passwords and passkeys stay in a local vault sealed by DPAPI and unlocked with Windows Hello.</p>
+            </div>
+            <div class="ledger-row">
+              <h3>Folder-Based Sync</h3>
+              <p>Sync spaces, pins, and bookmarks through OneDrive, Dropbox, or any shared folder—no browser account required.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="install-section" id="install">
+      <div class="container">
+        <div class="install-box">
+          <div>
+            <h2>Install Pane on Windows</h2>
+            <p>Available as an x64 installer, ARM64 build, or self-contained portable archive.</p>
+          </div>
+          <div class="install-actions">
+            <a class="btn btn-primary btn-lg" href="#">Download Installer (x64)</a>
+            <code class="cmd-pill">winget install Pane.Browser</code>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>Pane Browser · MIT License</span>
+      <span>Prototype built for oriel-fork</span>
+    </div>
+  </footer>
+
+  <script>
+    const root = document.documentElement;
+    const themeToggle = document.getElementById("theme-toggle");
+
+    themeToggle.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      themeToggle.textContent = next === "dark" ? "Light theme" : "Dark theme";
+    });
+
+    const tabContent = {
+      home: {
+        url: "pane.local/release-notes",
+        title: "Pane Release Notes",
+        desc: "Tabs stay in a calm vertical column on the left. Click any tab or Space in the rail to preview how Pane keeps your active page framed as a crisp card."
+      },
+      spec: {
+        url: "pane.local/architecture",
+        title: "Architecture Spec",
+        desc: "Built on Chromium via Electron with a SolidJS interface, 1px structural hairlines, and zero background telemetry."
+      },
+      privacy: {
+        url: "pane.local/translation",
+        title: "Local Page Translation",
+        desc: "Download a language pair once and translate entire pages on your own machine using open Bergamot models."
+      },
+      sync: {
+        url: "pane.local/folder-sync",
+        title: "Folder Sync",
+        desc: "Point Pane at a folder in OneDrive, Dropbox, or iCloud for Windows to keep spaces, pins, and bookmarks in sync."
+      },
+      mail: {
+        url: "mail.internal/inbox",
+        title: "Pinned · Mail",
+        desc: "Pinned sites sit at the top of the rail. Pressing Ctrl+W puts a pin to sleep instead of closing it."
+      },
+      docs: {
+        url: "docs.pane.local/shortcuts",
+        title: "Pinned · Shortcuts",
+        desc: "Ctrl+Shift+R for Reading Mode, Ctrl+Shift+N for private tabs, and Shift-click to peek at any link."
+      },
+      git: {
+        url: "github.com/Techkilladis/oriel-fork",
+        title: "Pinned · Repository",
+        desc: "Full Chrome Web Store extension support with popups, side panels, and keyboard shortcuts."
+      }
+    };
+
+    const omnibar = document.getElementById("omnibar");
+    const previewTitle = document.getElementById("preview-title");
+    const previewDesc = document.getElementById("preview-desc");
+    const allTabs = document.querySelectorAll("[data-tab]");
+
+    allTabs.forEach((el) => {
+      el.addEventListener("click", () => {
+        const key = el.getAttribute("data-tab");
+        const data = tabContent[key];
+        if (!data) return;
+
+        document.querySelectorAll(".tab-item").forEach((t) => t.setAttribute("aria-selected", "false"));
+        document.querySelectorAll(".pin-btn").forEach((p) => p.setAttribute("aria-pressed", "false"));
+
+        if (el.classList.contains("tab-item")) {
+          el.setAttribute("aria-selected", "true");
+        } else {
+          el.setAttribute("aria-pressed", "true");
+        }
+
+        omnibar.value = data.url;
+        previewTitle.textContent = data.title;
+        previewDesc.textContent = data.desc;
+      });
+    });
+
+    document.querySelectorAll(".space-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll(".space-pill").forEach((p) => p.setAttribute("aria-pressed", "false"));
+        pill.setAttribute("aria-pressed", "true");
+      });
+    });
+  </script>
+</body>
+</html>

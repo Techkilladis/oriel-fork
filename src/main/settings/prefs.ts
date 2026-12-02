@@ -18,7 +18,7 @@ import { forgetPermissions } from './permissions'
 import { forgetDownloadAddresses } from './downloads'
 import { arm, confirmWipe, KEY as WIPE_KEY } from './wipe'
 import { check, install, relaunch, updateFacts, updateNow } from './updater'
-import { askDefault, defaultFacts, dismissOffer, recheck } from './browser'
+import { askDefault, defaultFacts, dismissOffer, dismissSetup, recheck } from './browser'
 import { testEnv } from '../testhooks'
 import { focusPageSoon } from '../tabs/focus'
 
@@ -248,6 +248,9 @@ handle('settings.do', async ({ id, arg }, ctx) => {
     case 'default.dismiss':
       // The first launch's offer put away (its X, Escape, Done).
       dismissOffer()
+      return settingsValues()
+    case 'setup.dismiss':
+      dismissSetup()
       return settingsValues()
     case 'general.import':
       return run({ do: 'import.open' } as never, { window: c })
