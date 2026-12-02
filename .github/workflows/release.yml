@@ -8,20 +8,24 @@ name: release
 # shows it), "Building…" otherwise.
 
 on:
-  push:
+  pull_request:
+    types: [closed]
     branches: ['main']
+  push:
     tags: ['v*']
   workflow_dispatch:
 
 jobs:
   test:
-    if: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' || !contains(github.event.head_commit.message, '[skip ci]') }}
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.merged == true }}
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && 'main' || '' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -58,20 +62,22 @@ jobs:
 
   publish:
     needs: test
-    if: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' || !contains(github.event.head_commit.message, '[skip ci]') }}
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.merged == true }}
     runs-on: windows-latest
     timeout-minutes: 45
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && 'main' || '' }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Bump patch version on main push
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Bump patch version on PR merge into main
+        if: ${{ github.event_name == 'pull_request' }}
         shell: bash
         run: |
           version="$(node scripts/release-helpers.mjs bump package.json)"
@@ -107,13 +113,13 @@ jobs:
           else
             gh release create "$tag" --title "Pane $version" --notes "Building…"
           fi
-      - name: Build and publish (Windows x64 NSIS on main push)
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Build and publish (Windows x64 NSIS on PR merge into main)
+        if: ${{ github.event_name == 'pull_request' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder --win nsis --x64 --publish always
       - name: Build and publish (full multi-arch on tag or manual dispatch)
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        if: ${{ github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder --win nsis portable --x64 --arm64 --publish always
