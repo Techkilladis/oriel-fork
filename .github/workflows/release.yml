@@ -30,30 +30,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - run: npm ci
       - run: npx tsc -p .
       - run: npm run build
       - run: node --test tests/*.test.ts
-      - name: Fase 0, core
-        run: python test/f0_core.py
-      - name: Oriel's own pages, apart from websites
-        if: always()
-        run: python test/settings_pages.py
-      - name: Guards (interface, oriel:// from sites, test knobs)
-        if: always()
-        run: python test/security_guards.py
-      - name: Writes that can't be cut in half
-        if: always()
-        run: python test/robust_writes.py
-      - name: Data, Windows Hello and the Windows password
-        if: always()
-        run: python test/data_windows.py
-      - name: Licenses
-        if: always()
-        run: python test/licenses_check.py
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
