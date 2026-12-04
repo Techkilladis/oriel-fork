@@ -111,12 +111,13 @@ describe('updater release notes endpoint', () => {
   })
 })
 
-describe('update check prompt (now vs later), progress, and auto-restart', () => {
-  it('shows popup in waiting state asking Download now or Later without downloading immediately', async () => {
+describe('background download, restart prompt (Restart now vs Later), and update.install', () => {
+  it('downloads silently in the background on launch check without modal, then prompts Restart now or Later when ready', async () => {
     let downloadCalls = 0
     let installCalls = 0
     let stageWhenPopupShown: string | undefined
     let popupWhenShown: UpdatePopup | undefined
+    let resolveDownload!: () => void
 
     const source: Source = {
       async check(): Promise<Found | null> {
@@ -124,6 +125,7 @@ describe('update check prompt (now vs later), progress, and auto-restart', () =>
       },
       async download(): Promise<void> {
         downloadCalls++
+        return new Promise<void>(r => { resolveDownload = r })
       },
       install() {
         installCalls++
@@ -138,36 +140,58 @@ describe('update check prompt (now vs later), progress, and auto-restart', () =>
       },
     })
 
-    // Launch check prompts the user first instead of auto-downloading
-    await updater.check(false, true)
+    // Launch check starts downloading silently without showing the modal
+    const checkPromise = updater.check(false, true)
+    await new Promise(r => setImmediate(r))
 
-    assert.equal(downloadCalls, 0)
+    assert.equal(downloadCalls, 1)
     assert.equal(installCalls, 0)
-    assert.equal(updater.update.stage.kind, 'waiting')
+    assert.equal(updater.update.stage.kind, 'fetching')
+    assert.equal(shownPopups.length, 0)
+    assert.equal(updater.getPopup(), null)
+
+    // Once download finishes, it prompts the user to restart (without auto-restarting)
+    resolveDownload()
+    await checkPromise
+
+    assert.equal(installCalls, 0)
+    assert.equal(updater.update.stage.kind, 'ready')
     assert.equal(shownPopups.length, 1)
-    assert.equal(stageWhenPopupShown, 'waiting')
+    assert.equal(stageWhenPopupShown, 'ready')
     assert.deepEqual(popupWhenShown, {
       version: '0.1.39',
       notes: 'Faster updates',
-      ready: false,
+      ready: true,
       fetching: false,
     })
 
-    // User clicks "Later" (dismissPopup)
+    // User clicks "Later" (dismissPopup): hidden for this session only, not persisted across restarts
     updater.dismissPopup()
-    assert.equal(prefs['updates.dismissed'], '0.1.39')
+    assert.equal(prefs['updates.dismissed'], undefined)
     assert.equal(updater.getPopup(), null)
-    assert.equal(updater.update.stage.kind, 'waiting')
+    assert.equal(updater.update.stage.kind, 'ready')
     assert.equal(updater.updateFacts().pending?.version, '0.1.39')
-    assert.equal(downloadCalls, 0)
     assert.equal(installCalls, 0)
+
+    // Subsequent background check in the same session doesn't re-pop, but a fresh launch re-prompts
+    const { updater: nextLaunch, shownPopups: nextPopups } = makeDeps({
+      source: {
+        async check() { return { version: '0.1.39', notes: 'Faster updates' } },
+        async download() {},
+        install() {},
+      },
+      prefs,
+    })
+    await nextLaunch.check(false, true)
+    assert.equal(nextPopups.length, 1)
+    assert.equal(nextPopups[0].ready, true)
   })
 
-  it('shows popup on background hourly checks too when a new version is found', async () => {
+  it('respects update.install: false by staying in waiting without auto-downloading or prompting', async () => {
     let downloadCalls = 0
     const source: Source = {
       async check(): Promise<Found | null> {
-        return { version: '0.1.44', notes: 'Hourly check' }
+        return { version: '0.1.44', notes: 'Manual only' }
       },
       async download(): Promise<void> {
         downloadCalls++
@@ -175,13 +199,16 @@ describe('update check prompt (now vs later), progress, and auto-restart', () =>
       install() {},
     }
 
-    const { updater, shownPopups } = makeDeps({ source })
+    const { updater, shownPopups } = makeDeps({
+      source,
+      prefs: { 'update.install': false },
+    })
     await updater.check(false, false)
 
     assert.equal(downloadCalls, 0)
     assert.equal(updater.update.stage.kind, 'waiting')
-    assert.equal(shownPopups.length, 1)
-    assert.equal(shownPopups[0].version, '0.1.44')
+    assert.equal(shownPopups.length, 0)
+    assert.equal(updater.updateFacts().pending?.version, '0.1.44')
   })
 
   it('propagates live download-progress updates after Download now and clears them on ready or waiting', async () => {
@@ -208,7 +235,7 @@ describe('update check prompt (now vs later), progress, and auto-restart', () =>
       },
     }
 
-    const { updater, pages, getMarkedSettings } = makeDeps({ source })
+    const { updater, pages, getMarkedSettings } = makeDeps({ source, prefs: { 'update.install': false } })
 
     await updater.check(false, true)
     assert.equal(attempt, 0)
@@ -226,19 +253,8 @@ describe('update check prompt (now vs later), progress, and auto-restart', () =>
       bytesPerSecond: 1_250_000,
     })
 
-    assert.equal(getMarkedSettings() > marksBefore, true)
     assert.equal(pages.length > pagesBefore, true)
-    assert.deepEqual(updater.getPopupView(), {
-      version: '0.1.40',
-      notes: 'Live progress',
-      ready: false,
-      fetching: true,
-      percent: 42.5,
-      transferred: 4_250_000,
-      total: 10_000_000,
-      bytesPerSecond: 1_250_000,
-    })
-    assert.deepEqual(updater.getPopup(), {
+    assert.deepEqual(updater.updateFacts().pending, {
       version: '0.1.40',
       notes: 'Live progress',
       ready: false,
@@ -255,7 +271,7 @@ describe('update check prompt (now vs later), progress, and auto-restart', () =>
     assert.equal(attempt, 1)
     assert.equal(installCalls, 1)
     assert.equal(updater.update.stage.kind, 'ready')
-    assert.deepEqual(updater.getPopupView(), {
+    assert.deepEqual(updater.updateFacts().pending, {
       version: '0.1.40',
       notes: 'Live progress',
       ready: true,
@@ -270,7 +286,7 @@ describe('update check prompt (now vs later), progress, and auto-restart', () =>
         failInstallCalls++
       },
     }
-    const { updater: failingUpdater } = makeDeps({ source: failSource })
+    const { updater: failingUpdater } = makeDeps({ source: failSource, prefs: { 'update.install': false } })
     await failingUpdater.check(false, true)
     const failNow = failingUpdater.updateNow()
     await new Promise(r => setImmediate(r))
@@ -281,14 +297,14 @@ describe('update check prompt (now vs later), progress, and auto-restart', () =>
       total: 10_000_000,
       bytesPerSecond: 500_000,
     })
-    assert.equal(failingUpdater.getPopupView()?.percent, 15)
+    assert.equal(failingUpdater.updateFacts().pending?.percent, 15)
 
     rejectDownload(new Error('network lost'))
     await failNow
 
     assert.equal(failInstallCalls, 0)
     assert.equal(failingUpdater.update.stage.kind, 'waiting')
-    assert.deepEqual(failingUpdater.getPopupView(), {
+    assert.deepEqual(failingUpdater.updateFacts().pending, {
       version: '0.1.40',
       notes: 'Live progress',
       ready: false,
@@ -397,7 +413,7 @@ describe('updater downloads coordination', () => {
       },
       install() {},
     }
-    const { updater } = makeDeps({ source, downloads: coordinator })
+    const { updater } = makeDeps({ source, downloads: coordinator, prefs: { 'update.install': false } })
     await updater.check(false, true)
     assert.deepEqual(events, [])
 
@@ -420,7 +436,7 @@ describe('updater downloads coordination', () => {
       async download() { throw new Error('network lost') },
       install() {},
     }
-    const failing = makeDeps({ source: failSource, downloads: coordinator })
+    const failing = makeDeps({ source: failSource, downloads: coordinator, prefs: { 'update.install': false } })
     await failing.updater.check(false, true)
     await failing.updater.updateNow()
     assert.deepEqual(events, [
@@ -482,10 +498,10 @@ describe('auto-restart after Download now and dismissal/cancel/failure guards', 
       install() { installCalls++ },
     }
 
-    const { updater, downloads, getHidPopup } = makeIntegratedUpdater(source)
+    const { updater, downloads, getHidPopup } = makeIntegratedUpdater(source, { 'update.install': false })
     await updater.check(false, true)
     assert.equal(updater.update.stage.kind, 'waiting')
-    assert.ok(updater.getPopup())
+    assert.equal(updater.getPopup(), null)
     assert.equal(downloads.listed().current.length, 0)
 
     const nowPromise = updater.updateNow()
@@ -501,14 +517,14 @@ describe('auto-restart after Download now and dismissal/cancel/failure guards', 
     assert.equal(updater.update.stage.kind, 'ready')
     assert.equal(installCalls, 1)
     assert.equal(updater.getPopup(), null)
-    assert.equal(getHidPopup(), 1)
+    assert.equal(getHidPopup(), 0)
     assert.equal(downloads.listed().current.length, 0)
     assert.equal(downloads.listed().completed.length, 1)
     assert.equal(downloads.listed().completed[0].id, 'update-download')
     assert.equal(downloads.listed().completed[0].state, 'completed')
   })
 
-  it('records updates.dismissed when Later is clicked mid-download, suppresses auto-install on completion, and still allows manual updateNow()', async () => {
+  it('prompts Restart now after background download completes, hides for session on Later, and allows manual updateNow()', async () => {
     let installCalls = 0
     let resolveDownload!: () => void
     const source: Source = {
@@ -520,23 +536,27 @@ describe('auto-restart after Download now and dismissal/cancel/failure guards', 
     }
 
     const { updater, downloads, prefs } = makeIntegratedUpdater(source)
-    await updater.check(false, true)
-    const nowPromise = updater.updateNow()
+    const checkPromise = updater.check(false, true)
     await new Promise(r => setImmediate(r))
 
-    assert.ok(updater.getPopup())
-    updater.dismissPopup()
-
-    assert.equal(prefs['updates.dismissed'], '0.1.42')
+    // No modal while downloading in the background
     assert.equal(updater.getPopup(), null)
-    assert.equal(updater.updateFacts().pending?.version, '0.1.42')
+    assert.equal(downloads.listed().current.length, 1)
 
     resolveDownload()
-    await nowPromise
+    await checkPromise
 
+    // Prompt appears once ready, without auto-restarting
     assert.equal(updater.update.stage.kind, 'ready')
     assert.equal(installCalls, 0)
+    assert.equal(updater.getPopup()?.ready, true)
     assert.equal(downloads.listed().completed[0]?.state, 'completed')
+
+    // Clicking "Later" dismisses for this session without persisting updates.dismissed
+    updater.dismissPopup()
+    assert.equal(prefs['updates.dismissed'], undefined)
+    assert.equal(updater.getPopup(), null)
+    assert.equal(updater.updateFacts().pending?.version, '0.1.42')
 
     // Manual Restart now from Settings still works after dismissal
     await updater.updateNow()
@@ -569,7 +589,7 @@ describe('auto-restart after Download now and dismissal/cancel/failure guards', 
       },
       install() { installCalls++ },
     }
-    const abortCheck = makeIntegratedUpdater(abortableSource)
+    const abortCheck = makeIntegratedUpdater(abortableSource, { 'update.install': false })
     await abortCheck.updater.check(false, true)
     const abortPromise = abortCheck.updater.updateNow()
     await new Promise(r => setImmediate(r))
@@ -578,7 +598,7 @@ describe('auto-restart after Download now and dismissal/cancel/failure guards', 
     resolveAbortable()
     await abortPromise
 
-    const { updater, downloads } = makeIntegratedUpdater(source)
+    const { updater, downloads } = makeIntegratedUpdater(source, { 'update.install': false })
     await updater.check(false, true)
     const firstNow = updater.updateNow()
     await new Promise(r => setImmediate(r))
@@ -610,7 +630,7 @@ describe('auto-restart after Download now and dismissal/cancel/failure guards', 
       async download() { return new Promise<void>(r => { resolveRemove = r }) },
       install() { installCalls2++ },
     }
-    const second = makeIntegratedUpdater(source2)
+    const second = makeIntegratedUpdater(source2, { 'update.install': false })
     await second.updater.check(false, true)
     const p2 = second.updater.updateNow()
     await new Promise(r => setImmediate(r))
@@ -633,7 +653,7 @@ describe('auto-restart after Download now and dismissal/cancel/failure guards', 
       install() { installCalls++ },
     }
 
-    const { updater, downloads } = makeIntegratedUpdater(source)
+    const { updater, downloads } = makeIntegratedUpdater(source, { 'update.install': false })
     await updater.check(false, true)
     await updater.updateNow()
 

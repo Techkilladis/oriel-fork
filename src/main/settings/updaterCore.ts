@@ -207,6 +207,7 @@ export function createUpdater(deps: UpdaterDeps) {
   }
 
   let popup: UpdatePopup | null = null
+  let dismissedVersion: string | null = null
   const shown: string[] = []
   let notesCache: NotesCache | null = null
   let cacheLoaded = false
@@ -240,17 +241,17 @@ export function createUpdater(deps: UpdaterDeps) {
 
   function showPopup(): void {
     const p = popupFrom(update.stage)
-    if (!p || !newer(p.version, deps.getPref<string>('updates.dismissed') ?? '')) return
+    if (!p || (dismissedVersion && !newer(p.version, dismissedVersion))) return
     popup = p
     shown.push(p.version)
     deps.onShowPopup(p)
     changed()
   }
 
-  /** The popup's X (or Escape): not again for this version. */
+  /** The popup's X (or Escape / Later): hide for this session only (re-prompts on next launch if not restarted). */
   function dismissPopup(): void {
     if (!popup) return
-    deps.setKey('updates.dismissed', popup.version)
+    dismissedVersion = popup.version
     popup = null
     deps.onHidePopup()
     deps.markAllSettings()
@@ -266,7 +267,7 @@ export function createUpdater(deps: UpdaterDeps) {
     changed()
   }
 
-  async function fetchIt(found: Found, autoInstall = true): Promise<void> {
+  async function fetchIt(found: Found, promptWhenReady = true): Promise<void> {
     if (!source) return
     const attempt = ++downloadAttempt
     downloadCancelled = false
@@ -291,8 +292,8 @@ export function createUpdater(deps: UpdaterDeps) {
       update.stage = { kind: 'ready', version: found.version, notes: found.notes }
       deps.downloads?.complete()
       changed()
-      if (autoInstall && deps.getPref<string>('updates.dismissed') !== found.version) {
-        source.install()
+      if (promptWhenReady) {
+        showPopup()
       }
       return
     } catch (error) {
@@ -310,12 +311,12 @@ export function createUpdater(deps: UpdaterDeps) {
   async function updateNow(): Promise<void> {
     if (update.stage.kind === 'waiting') {
       const targetVersion = update.stage.version
-      if (deps.getPref<string>('updates.dismissed') === targetVersion) {
-        deps.setKey('updates.dismissed', '')
+      if (dismissedVersion === targetVersion) {
+        dismissedVersion = null
       }
       await fetchIt(update.stage, false)
       // If the user clicked "Later" (dismissed) while downloading, wait for them to restart from Settings.
-      if ((update.stage as Stage).kind === 'ready' && deps.getPref<string>('updates.dismissed') === targetVersion) {
+      if ((update.stage as Stage).kind === 'ready' && dismissedVersion === targetVersion) {
         changed()
         return
       }
@@ -332,8 +333,9 @@ export function createUpdater(deps: UpdaterDeps) {
   }
 
   /** Checks the feed; `byHand` says "This is the latest one" when nothing's new;
-   * automatic checks (`atLaunch` or background) float the popup to ask Download now or Later. */
-  async function check(byHand = false, atLaunch = false): Promise<string | null> {
+   * when automatic updates (`update.install`) are enabled, downloads quietly in the
+   * background and prompts to restart once ready. */
+  async function check(byHand = false, _atLaunch = false): Promise<string | null> {
     if (!source || update.checking) return null
     if (update.stage.kind === 'fetching' || update.stage.kind === 'ready') return null
     update.checking = true
@@ -357,8 +359,8 @@ export function createUpdater(deps: UpdaterDeps) {
     }
     update.stage = { kind: 'waiting', version: found.version, notes: found.notes }
     changed()
-    if (atLaunch || !byHand) {
-      showPopup()
+    if (deps.getPref<boolean>('update.install') !== false) {
+      await fetchIt(found, true)
     }
     return null
   }
