@@ -12,6 +12,8 @@ export const STRIP = 40
 export const STRIP_EDGE = 2
 export const STRIP_STAY = STRIP + 12
 export const REVEAL = 'window.reveal'
+export const REVEAL_ROW_HEIGHT = 34
+export const REVEAL_LIST_CHROME = 40
 
 export interface RevealWindow {
   isFullRevealMode(): boolean
@@ -29,6 +31,11 @@ interface RevealWatch {
   left: number | null
   pinned: boolean
   extraHeight: number
+}
+
+export function revealExtraHeight(rows: number, windowHeight: number): number {
+  if (rows <= 0) return 0
+  return Math.min(rows * REVEAL_ROW_HEIGHT + REVEAL_LIST_CHROME, Math.max(0, windowHeight - 60))
 }
 
 export function revealRegion(visual: Rect, content: Rect, extraHeight = 0): Rect {

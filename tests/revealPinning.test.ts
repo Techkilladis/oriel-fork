@@ -4,6 +4,7 @@ import {
   createRevealCore,
   GRACE,
   REVEAL,
+  revealExtraHeight,
   STRIP,
   type RevealWindow,
 } from '../src/main/window/edgesCore.ts'
@@ -162,5 +163,40 @@ describe('Reveal Bar Lifecycle & Pinning Seam', () => {
     core.tickReveal(win, 2016, { x: 640, y: 0 })
     assert.deepEqual(getLayer(), { kind: 'none' })
     assert.equal(core.isRevealPinned(win), false)
+  })
+
+  it('computes dynamic extra height for suggestion rows and clamps to window height', () => {
+    assert.equal(revealExtraHeight(0, 800), 0)
+    assert.equal(revealExtraHeight(-2, 800), 0)
+    assert.equal(revealExtraHeight(4, 800), 4 * 34 + 40)
+    // Short window clamps below windowHeight - 60
+    assert.equal(revealExtraHeight(10, 240), 180)
+  })
+
+  it('restores base strip height on unpinReveal(win, false) and resets extraHeight for next reveal', () => {
+    const core = createRevealCore()
+    const { win, getRegion, getLayer } = makeWindow()
+
+    core.tickReveal(win, 1000, { x: 640, y: 0 })
+    core.pinReveal(win, true)
+    core.setRevealExtraHeight(win, revealExtraHeight(3, 800))
+    assert.deepEqual(getRegion(), { x: 0, y: 0, width: 1280, height: STRIP + 12 + 3 * 34 + 40 })
+
+    // Unpinning without closing restores base strip height and resumes auto-hide
+    core.unpinReveal(win, false)
+    assert.equal(core.isRevealPinned(win), false)
+    assert.equal(win.isRevealed(), true)
+    assert.deepEqual(getRegion(), { x: 0, y: 0, width: 1280, height: STRIP + 12 })
+
+    // Pointer leaves strip: closes after GRACE * 3
+    core.tickReveal(win, 1100, { x: 640, y: 300 })
+    core.tickReveal(win, 1100 + GRACE * 3 + 1, { x: 640, y: 300 })
+    assert.deepEqual(getLayer(), { kind: 'none' })
+    assert.equal(getRegion(), null)
+
+    // Subsequent top-edge hover opens at base strip height (no stale extraHeight)
+    core.tickReveal(win, 2000, { x: 640, y: 0 })
+    assert.deepEqual(getLayer(), { kind: 'panel', name: REVEAL })
+    assert.deepEqual(getRegion(), { x: 0, y: 0, width: 1280, height: STRIP + 12 })
   })
 })
