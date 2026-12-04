@@ -10,8 +10,8 @@ import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 
 const folder = process.argv[2] ?? 'dist'
-const names = (await readdir(folder)).filter(n => /^Oriel-(Setup|Portable)-.*\.exe$/.test(n)).sort()
-if (!names.length) { console.error(`No Oriel installers in ${folder}`); process.exit(1) }
+const names = (await readdir(folder)).filter(n => /^(?:Pane|Oriel)-(Setup|Portable)-.*\.exe$/.test(n)).sort()
+if (!names.length) { console.error(`No installers in ${folder}`); process.exit(1) }
 for (const name of names) {
   const hash = createHash('sha256')
   for await (const chunk of createReadStream(path.join(folder, name))) hash.update(chunk)

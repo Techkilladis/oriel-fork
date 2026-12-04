@@ -97,6 +97,7 @@ jobs:
         if: ${{ github.event_name == 'pull_request' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLISH_FOR_PULL_REQUEST: 'true'
         run: npx electron-builder --win nsis --x64 --publish always
       - name: Build and publish (full multi-arch on tag or manual dispatch)
         if: ${{ github.event_name != 'pull_request' }}

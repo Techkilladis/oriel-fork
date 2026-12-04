@@ -155,7 +155,7 @@ export function placePopover(input: PlacePopoverInput): Pick<BookmarksPopover, '
   const cy = input.anchor.y + input.anchor.height / 2
   const sb = input.sidebar
 
-  if (!input.above && sb.layout === 'side' && !sb.folded && cy > H / 2) {
+  if (!input.above && sb.layout === 'side' && cy > H / 2) {
     const sbWidth = sb.width ?? 260
     const inSidebar = sb.side !== 'right' ? cx <= sbWidth : cx >= W - sbWidth
     if (inSidebar) {

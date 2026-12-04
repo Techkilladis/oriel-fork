@@ -12,7 +12,16 @@ export const MENU = 'tabs.menu'
 handle('menu.open', (a, ctx) => {
   const c = need(ctx)
   const { width, height } = c.base.getContentBounds()
-  c.sendOverlay({ kind: 'panel', name: MENU, data: a })
+  const origin = c.viewOrigin(ctx.sender)
+  const m = c.frame.margin()
+  const data = ctx.sender === c.overlay.webContents
+    ? {
+        ...a,
+        at: { x: a.at.x + origin.x, y: a.at.y + origin.y },
+        room: { w: width - m.right, h: height - m.bottom },
+      }
+    : a
+  c.sendOverlay({ kind: 'panel', name: MENU, data })
   c.setOverlayRegion({ x: 0, y: 0, width, height }, true)
 })
 

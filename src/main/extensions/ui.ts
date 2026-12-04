@@ -619,14 +619,26 @@ export async function restoreAtStart(): Promise<void> {
   }
 }
 
-handle('ext.menu', ({ anchor }, ctx) => { const c = need(ctx); of(c).menu ? closeMenu(c) : openMenu(c, anchor) })
+function anchorInWindow(c: WindowController, anchor: Rect, sender?: Electron.WebContents): Rect {
+  const o = c.viewOrigin(sender)
+  return o.x || o.y ? { x: anchor.x + o.x, y: anchor.y + o.y, width: anchor.width, height: anchor.height } : anchor
+}
+
+handle('ext.menu', ({ anchor }, ctx) => {
+  const c = need(ctx)
+  if (of(c).menu) closeMenu(c)
+  else openMenu(c, anchorInWindow(c, anchor, ctx.sender))
+})
 handle('ext.menuClose', (_a, ctx) => closeMenu(need(ctx)))
-handle('ext.press', ({ id, anchor }, ctx) => press(need(ctx), id, anchor))
+handle('ext.press', ({ id, anchor }, ctx) => {
+  const c = need(ctx)
+  press(c, id, anchor ? anchorInWindow(c, anchor, ctx.sender) : undefined)
+})
 handle('ext.popupClose', (_a, ctx) => closePopup(need(ctx)))
 handle('ext.pin', ({ id, pinned }) => setPinned(id, pinned))
 handle('ext.context', ({ id, x, y, overlay }, ctx) => {
   const c = need(ctx)
-  const o = overlay ? c.overlay.getBounds() : { x: 0, y: 0 }
+  const o = overlay || ctx.sender === c.overlay.webContents ? c.overlay.getBounds() : { x: 0, y: 0 }
   context(c, id, x + o.x, y + o.y)
 })
 handle('ext.options', ({ id }, ctx) => openOptions(need(ctx), id))

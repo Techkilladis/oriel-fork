@@ -1,12 +1,15 @@
 // Commands from the interface (and the bench) find their handler here.
 // Each module registers its own: handle('tab.select', (args, ctx) => ...).
 
+import type { WebContents } from 'electron'
 import type { CommandName, Commands } from '../shared/commands'
 import type { WindowController } from './views/window'
 
 export interface Context {
   /** The window the command came from (or the bench named). */
   window: WindowController | null
+  /** The WebContents that invoked this command, when sent over IPC. */
+  sender?: WebContents
 }
 
 type Handler<K extends CommandName> = (args: Commands[K], ctx: Context) => unknown | Promise<unknown>

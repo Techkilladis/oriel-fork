@@ -28,7 +28,7 @@ interface Edit {
   sync: number
   refused: number
   /** The field's place in the interface, in its own pixels. */
-  anchor: { x: number; y: number; width: number; height: number } | null
+  anchor: { x: number; y: number; width: number; height: number; fromOverlay?: boolean } | null
   finishing: NodeJS.Timeout | null
 }
 
@@ -54,7 +54,7 @@ function placeList(c: WindowController): void {
     return
   }
   if (!overlayFree(c.overlayLayer) && layer !== 'tabOffers') return
-  const ui = c.ui.getBounds()
+  const ui = e.anchor.fromOverlay ? c.overlay.getBounds() : c.ui.getBounds()
   const width = Math.min(Math.max(e.anchor.width + 24, 320), 460) + 16
   const rows = e.offers.length * 34
   const height = rows + 12 + 2 + 16 + 8
@@ -202,7 +202,7 @@ handle('field.tabAnchor', ({ rect }, ctx) => {
   const c = need(ctx)
   const e = edits.get(c.record)
   if (!e) return
-  e.anchor = rect
+  e.anchor = { ...rect, fromOverlay: ctx.sender === c.overlay.webContents }
   placeList(c)
 })
 /** The field let go of the keys (a click elsewhere). A click on the list

@@ -762,9 +762,9 @@ function UpdateSection() {
       <GroupBlock title="Update" icon="arrow.down.circle" id="update">
         <Card>
           <SettingRow id="update.now" icon="arrow.down.app"
-            title={v().fetching ? `Oriel ${v().version} is downloading…` : v().ready ? `Oriel ${v().version} is ready` : `Oriel ${v().version} is out`}
-            detail={v().notes ?? 'A newer Oriel, with what has changed since yours.'}
-            control={<Pill title={v().fetching ? 'Downloading…' : 'Update and Restart'} filled disabled={v().fetching} act={() => void act('updates.now')} />} />
+            title={v().fetching ? `Downloading ${facts()?.name ?? 'Pane'} ${v().version}…` : v().ready ? `${facts()?.name ?? 'Pane'} ${v().version} is ready` : `${facts()?.name ?? 'Pane'} ${v().version} is available`}
+            detail={v().notes ?? `A new ${facts()?.name ?? 'Pane'} release is available.`}
+            control={<Pill title={v().fetching ? 'Downloading…' : v().ready ? 'Restart now' : 'Download now'} filled disabled={v().fetching} act={() => void act('updates.now')} />} />
         </Card>
       </GroupBlock>
     )}</Show>

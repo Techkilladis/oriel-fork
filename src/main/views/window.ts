@@ -622,6 +622,15 @@ export class WindowController {
     if (rt?.view && !rt.record?.empty) rt.view.webContents.focus()
     else this.ui.webContents.focus()
   }
+
+  /** Offset of the sender view within this window's content bounds (non-zero when sent from a positioned overlay such as FoldLayer). */
+  viewOrigin(sender?: WebContents): { x: number; y: number } {
+    if (sender && sender === this.overlay.webContents) {
+      const b = this.overlay.getBounds()
+      return { x: b.x, y: b.y }
+    }
+    return { x: 0, y: 0 }
+  }
 }
 
 /** The window's own parts, sent again together on mark('window'). */

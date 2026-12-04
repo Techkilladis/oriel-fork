@@ -167,9 +167,9 @@ function placePopup(tries = 0): void {
     return
   }
   const layer = c.overlayLayer
-  // Something else floats there (the field, a menu, a question): wait it out.
+  // Something else floats there (the field, a menu, a question, first-run setup): wait it out.
   if (!overlayFree(layer) && !(layer.kind === 'panel' && layer.name === 'settings.update')) {
-    setTimeout(() => placePopup(tries + 1), 400)
+    if (tries < 150) setTimeout(() => placePopup(tries + 1), 400)
     return
   }
   popupWindow = c.record.id

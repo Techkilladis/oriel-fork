@@ -54,9 +54,12 @@ export function BookmarksPopover() {
 
   const openMenu = async (line: BookmarkLine, at: { x: number; y: number }) => {
     if (line.empty) return
+    const cur = pop()
+    const shiftX = cur && !cur.menu ? cur.rect.x - cur.room : 0
+    const shiftY = cur && !cur.menu ? cur.rect.y - cur.room : 0
     setMenued(null)
     const r = await cmd({ do: 'bookmark.menu', open: true }) as { folders: Folder[] } | null
-    if (r) setMenued({ line, at, folders: r.folders })
+    if (r) setMenued({ line, at: { x: at.x + shiftX, y: at.y + shiftY }, folders: r.folders })
   }
   const closeMenu = async () => {
     if (!menued()) return
@@ -86,35 +89,37 @@ export function BookmarksPopover() {
       onContextMenu={e => e.preventDefault()}
       onKeyDown={e => { if (e.key === 'Escape' && !menued()) close() }}>
       <Show when={pop()}>
-        {v => (
-          <>
-            <Arrow side={v().arrow.side} at={v().arrow.at} card={v().rect} room={v().room} />
-            <div class="bm-card" classList={{ 'bm-is-card': !!v().card }} data-bookmarks-popover
-              style={{ left: `${v().room}px`, top: `${v().room}px`, width: `${v().rect.width}px`, height: `${v().rect.height}px` }}>
-              <Show when={v().card} fallback={
-                <Show when={v().ask} fallback={<List lines={v().lines} height={v().listHeight} kept={v().kept} keepable={v().keepable}
-                  root={v().root} menued={menued()?.line.id ?? null} menu={openMenu} />}>
-                  {a => <Ask ask={a()} />}
+        {v => {
+          const originX = () => (v().menu ? v().rect.x : v().room)
+          const originY = () => (v().menu ? v().rect.y : v().room)
+          return (
+            <>
+              <Arrow side={v().arrow.side} at={v().arrow.at} card={v().rect} roomX={originX()} roomY={originY()} />
+              <div class="bm-card" classList={{ 'bm-is-card': !!v().card }} data-bookmarks-popover
+                style={{ left: `${originX()}px`, top: `${originY()}px`, width: `${v().rect.width}px`, height: `${v().rect.height}px` }}>
+                <Show when={v().card} fallback={
+                  <Show when={v().ask} fallback={<List lines={v().lines} height={v().listHeight} kept={v().kept} keepable={v().keepable}
+                    root={v().root} menued={menued()?.line.id ?? null} menu={openMenu} />}>
+                    {a => <Ask ask={a()} />}
+                  </Show>
+                }>
+                  {c => <Card card={c()} />}
                 </Show>
-              }>
-                {c => <Card card={c()} />}
+              </div>
+              <Show when={v().menu && menued()} keyed>
+                {m => (
+                  <div class="menu-host bm-menu-host" data-bookmark-menu={m.line.id}>
+                    <div class="menu-scrim" onPointerDown={e => { if (e.button !== 2) void closeMenu() }}
+                      onContextMenu={e => { e.preventDefault(); elsewhere(e.clientX, e.clientY) }} />
+                    <Menu entries={entriesFor(m.line, m.folders, { home: v().home, homeGrid: v().homeGrid, inHome: !!v().home && parentOf(v().lines, v().lines.indexOf(m.line), v().root) === v().home })}
+                      at={m.at} room={{ w: window.innerWidth, h: window.innerHeight }}
+                      edge={4} pick={pick} close={() => void closeMenu()} />
+                  </div>
+                )}
               </Show>
-            </div>
-            <Show when={v().menu && menued()} keyed>
-              {m => (
-                <div class="menu-host bm-menu-host" data-bookmark-menu={m.line.id}>
-                  <div class="menu-scrim" onPointerDown={e => { if (e.button !== 2) void closeMenu() }}
-                    onContextMenu={e => { e.preventDefault(); elsewhere(e.clientX, e.clientY) }} />
-                  {/* The overlay starts `room` left of the card: a menu flipped left
-                      stops at the card's edge, its shadow whole. */}
-                  <Menu entries={entriesFor(m.line, m.folders, { home: v().home, homeGrid: v().homeGrid, inHome: !!v().home && parentOf(v().lines, v().lines.indexOf(m.line), v().root) === v().home })}
-                    at={m.at} room={{ w: window.innerWidth, h: window.innerHeight }}
-                    edge={v().room + 4} pick={pick} close={() => void closeMenu()} />
-                </div>
-              )}
-            </Show>
-          </>
-        )}
+            </>
+          )
+        }}
       </Show>
     </div>
   )
@@ -162,15 +167,15 @@ function entriesFor(l: BookmarkLine, folders: Folder[], home: { home: string | n
   return out
 }
 
-function Arrow(p: { side: 'top' | 'bottom' | 'left' | 'right'; at: number; card: { x: number; y: number; width: number; height: number }; room: number }) {
+function Arrow(p: { side: 'top' | 'bottom' | 'left' | 'right'; at: number; card: { x: number; y: number; width: number; height: number }; roomX: number; roomY: number }) {
   const along = () => (p.side === 'top' || p.side === 'bottom' ? p.at - p.card.x : p.at - p.card.y)
   const style = () => {
     const a = Math.max(18, Math.min(along(), (p.side === 'top' || p.side === 'bottom' ? p.card.width : p.card.height) - 18))
     switch (p.side) {
-      case 'top': return { left: `${p.room + a - 7}px`, top: `${p.room - 7}px` }
-      case 'bottom': return { left: `${p.room + a - 7}px`, top: `${p.room + p.card.height - 7}px` }
-      case 'left': return { left: `${p.room - 7}px`, top: `${p.room + a - 7}px` }
-      default: return { left: `${p.room + p.card.width - 7}px`, top: `${p.room + a - 7}px` }
+      case 'top': return { left: `${p.roomX + a - 7}px`, top: `${p.roomY - 7}px` }
+      case 'bottom': return { left: `${p.roomX + a - 7}px`, top: `${p.roomY + p.card.height - 7}px` }
+      case 'left': return { left: `${p.roomX - 7}px`, top: `${p.roomY + a - 7}px` }
+      default: return { left: `${p.roomX + p.card.width - 7}px`, top: `${p.roomY + a - 7}px` }
     }
   }
   return <span class="bm-arrow" style={style()} />

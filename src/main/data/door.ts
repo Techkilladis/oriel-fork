@@ -85,16 +85,13 @@ function show(c: WindowController): void {
   if (!v) return
   if (!mine(c)) c.sendOverlay({ kind: 'panel', name: 'data.bookmarks' })
   const r = v.rect, room = POP.room
-  const x = r.x - room, y = r.y - room
   if (v.menu) {
-    // The menu where the right click was, inside the window drawn: the
-    // overlay on to its right and bottom edges, its corner where it was, so
-    // the card stays put under the menu.
+    // Expand the overlay across the window so a row's right-click menu and
+    // submenus have room to open on either side without clipping.
     const { width: W, height: H } = c.base.getContentBounds()
-    const m = c.frame.margin()
-    c.setOverlayRegion({ x, y, width: Math.max(r.width + room * 2, W - m.right - x), height: Math.max(r.height + room * 2, H - m.bottom - y) }, true)
+    c.setOverlayRegion({ x: 0, y: 0, width: W, height: H }, true)
   } else {
-    c.setOverlayRegion({ x, y, width: r.width + room * 2, height: r.height + room * 2 }, true)
+    c.setOverlayRegion({ x: r.x - room, y: r.y - room, width: r.width + room * 2, height: r.height + room * 2 }, true)
   }
   watchClicks(c)
   mark(c)
@@ -129,7 +126,9 @@ export function closePopover(c: WindowController, byClickElsewhere = false): voi
 /** The button: the list, never a card left from before (Browser.toggleBookmarks). */
 handle('bookmark.popover', ({ anchor, folder, above }, ctx) => {
   const c = need(ctx)
-  if (!core.toggle(c.record.id, { anchor, folder, above })) {
+  const o = c.viewOrigin(ctx.sender)
+  const winAnchor = o.x || o.y ? { x: anchor.x + o.x, y: anchor.y + o.y, width: anchor.width, height: anchor.height } : anchor
+  if (!core.toggle(c.record.id, { anchor: winAnchor, folder, above })) {
     unwatch(c.record.id)
     if (mine(c)) c.sendOverlay({ kind: 'none' })
     mark(c)
@@ -201,7 +200,7 @@ async function doorRect(c: WindowController): Promise<Rect | null> {
 function fallbackAnchor(c: WindowController): Rect {
   const { width, height } = c.base.getContentBounds()
   const windows = c.chrome === 'windows'
-  if (!windows && c.record.sidebar.layout === 'side')
+  if ((!windows || c.frame.isFullScreen()) && c.record.sidebar.layout === 'side')
     return { x: c.record.sidebar.side === 'left' ? 52 : width - 78, y: height - 36, width: 26, height: 26 }
   const controls = windows ? (model.pref<string>('window.buttons') === 'classic' ? 138 : 96) : 0
   return { x: width - controls - 12 - 26, y: 13, width: 26, height: 26 }
