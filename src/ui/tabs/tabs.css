@@ -1,16 +1,46 @@
 /* The tabs module's pieces of the interface (Settings' area B). */
 
-/* HomeGrid.swift: 4 columns, 8 apart, tiles 50 tall, radius 14, hairline, 12 muted. */
+/* HomeGrid: 4 columns, 8 apart, icon + title tiles under the search field. */
 .home-grid {
-  position: absolute; top: calc(50% + 5px); left: 50%; transform: translateX(-50%);
+  position: absolute; top: calc(50% + 14px); left: 50%; transform: translateX(-50%);
   width: min(var(--field-width), calc(100% - 28px));
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+  z-index: 2;
 }
+.home-tile-wrap { position: relative; min-width: 0; }
 .home-tile {
-  height: 50px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--hairline); background: transparent;
-  font: inherit; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default;
+  width: 100%; height: 46px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--hairline); background: transparent;
+  display: flex; align-items: center; gap: 8px; text-align: left;
+  font: inherit; font-size: 12px; color: var(--ink); cursor: pointer;
 }
 .home-tile:hover { background: var(--hover); }
+.home-tile-icon {
+  flex: none; width: 22px; height: 22px; border-radius: 6px;
+  display: grid; place-items: center; background: var(--wash); overflow: hidden;
+}
+.home-tile-icon img { width: 16px; height: 16px; display: block; object-fit: contain; }
+.home-tile-letter { font-size: 11px; font-weight: 650; color: var(--muted); line-height: 1; }
+.home-tile-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-tile-more {
+  position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+  width: 22px; height: 22px; border: 0; border-radius: 6px; background: var(--ground); color: var(--muted);
+  display: grid; place-items: center; font-size: 12px; line-height: 1; cursor: pointer;
+  opacity: 0; pointer-events: none; transition: opacity 120ms ease;
+}
+.home-tile-wrap:hover .home-tile-more,
+.home-tile-wrap:focus-within .home-tile-more { opacity: 1; pointer-events: auto; }
+.home-tile-more:hover { background: var(--wash); color: var(--ink); }
+.home-tile-menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 10; min-width: 148px; padding: 4px;
+  border-radius: 10px; border: 1px solid var(--hairline); background: var(--ground);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .24); display: grid; gap: 2px;
+}
+.home-tile-menu button {
+  width: 100%; padding: 6px 10px; border: 0; border-radius: 7px; background: transparent;
+  font: inherit; font-size: 12px; color: var(--ink); text-align: left; cursor: pointer;
+}
+.home-tile-menu button:hover { background: var(--hover); }
+.home-tile-menu button.danger { color: #e57373; }
 
 /* LinkChooserPanel.swift: 360 wide, padding 6, radius 14, hairline, shadow .16 r24 y8. */
 .ask-panel {

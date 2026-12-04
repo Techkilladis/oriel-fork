@@ -114,6 +114,13 @@
 .harbor-submit:hover { background: #eff7d8; color: var(--harbor-dark); }
 .harbor-home .home-grid { inline-size: min(480px, calc(100% - 32px)); }
 .harbor-home .home-tile { color: var(--harbor-ink); border-color: var(--harbor-border); background: var(--harbor-control); }
+.harbor-home .home-tile:hover { background: #31483e; }
+.harbor-home .home-tile-icon { background: #344c3e; }
+.harbor-home .home-tile-letter { color: #d3dfd6; }
+.harbor-home .home-tile-more { background: #31483e; color: var(--harbor-ink); }
+.harbor-home .home-tile-menu { background: var(--harbor-control); border-color: var(--harbor-border); }
+.harbor-home .home-tile-menu button { color: var(--harbor-ink); }
+.harbor-home .home-tile-menu button:hover { background: #31483e; }
 .harbor-home:has(.harbor-focus:not([hidden])) .home-grid { display: none; }
 .harbor-home .blank-door { color: var(--harbor-ink); width: 44px; height: 44px; border: 1px solid #e4f2dd55; background: var(--harbor-control); }
 .harbor-home .blank-door:hover { background: #31483e; }
