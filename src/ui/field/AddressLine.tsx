@@ -11,13 +11,13 @@
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show } from 'solid-js'
 import { state, cmd, activeTab } from '../lib/store'
 import { Field, FieldList, listShown } from './Field'
+import { ADDRESS_PLACEHOLDER, shownAddress, truncateMiddle } from './addressFormat'
 
 const TIP = 'Type an address or a search   Ctrl+L'
-const NOTHING = 'Search or enter address'
 
 let ruler: CanvasRenderingContext2D | null = null
 /** The width of `s` in the line's type: 12, the interface's face. */
-function widthOf(s: string): number {
+export function measureAddressWidth(s: string): number {
   ruler ??= document.createElement('canvas').getContext('2d')
   if (!ruler) return s.length * 6.5
   const face = getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() || 'sans-serif'
@@ -28,29 +28,12 @@ function widthOf(s: string): number {
 /** `text` as one line of `room` px, the middle given up for an ellipsis, the
  * start and the end kept in equal parts (lineLimit(1), truncationMode(.middle)). */
 export function middle(text: string, room: number): string {
-  if (!text || room <= 0 || widthOf(text) <= room) return text
-  const cut = (n: number) => text.slice(0, Math.ceil(n / 2)) + '…' + text.slice(text.length - Math.floor(n / 2))
-  let lo = 0, hi = text.length - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (widthOf(cut(mid)) <= room) lo = mid; else hi = mid - 1
-  }
-  return cut(lo)
-}
-
-/** What the page's address says here: never the name and password in it. */
-function shownAddress(url: string): string {
-  try {
-    const u = new URL(url)
-    if (!u.username && !u.password) return url
-    u.username = ''
-    u.password = ''
-    return u.href
-  } catch { return url }
+  return truncateMiddle(text, room, measureAddressWidth)
 }
 
 // The face may come after the first measure: measured again once it is in.
 const [faces, setFaces] = createSignal(0)
+export const addressFaces = faces
 if (typeof document !== 'undefined' && document.fonts) {
   void document.fonts.ready.then(() => setFaces(n => n + 1))
   document.fonts.addEventListener?.('loadingdone', () => setFaces(n => n + 1))
@@ -97,7 +80,7 @@ export function AddressLine(p: { width?: number; height?: number }) {
       onClick={() => { if (!editing()) void cmd({ do: 'field.line' }) }}
       onFocusOut={() => { if (editing()) void cmd({ do: 'field.lineBlur' }) }}>
       <Show when={editing()} fallback={
-        <span class="address-text" aria-label={address() || NOTHING}>{address() ? shown() : NOTHING}</span>
+        <span class="address-text" aria-label={address() || ADDRESS_PLACEHOLDER}>{address() ? shown() : ADDRESS_PLACEHOLDER}</span>
       }>
         <Field place="line" />
       </Show>

@@ -4,9 +4,8 @@
 // the layer): a strip of 40 over the page with Minimize, Exit Full Screen and
 // Close, so a window is never left without a way out.
 
-import { createEffect, createRoot, For, on, onMount } from 'solid-js'
+import { createEffect, createMemo, createRoot, createSignal, For, on, onCleanup, onMount } from 'solid-js'
 import { outlet, registerPanel } from '../lib/registry'
-import { cornerRight } from '../data/where'
 import { activeTab, cmd, state } from '../lib/store'
 import type { OverlayLayer } from '../../shared/state'
 import { CaptionButtons, buttonStyle } from './Buttons'
@@ -15,6 +14,29 @@ import { SplitDrop } from './SplitDrop'
 import { SPLIT_DROP } from '../../shared/modules/window'
 import { G } from '../sidebar/glyphs'
 import { revealNavState } from './revealNav'
+import { revealAddressDisplay } from '../field/addressFormat'
+import { addressFaces, measureAddressWidth } from '../field/AddressLine'
+
+function RevealAddress() {
+  let el!: HTMLDivElement
+  const [room, setRoom] = createSignal(0)
+  const display = createMemo(() => {
+    void addressFaces()
+    return revealAddressDisplay(activeTab(), room(), measureAddressWidth)
+  })
+  onMount(() => {
+    const watch = new ResizeObserver(() => setRoom(Math.max(0, el.clientWidth - 20)))
+    watch.observe(el)
+    onCleanup(() => watch.disconnect())
+  })
+  return (
+    <div class="reveal-address-slot">
+      <div ref={el} class="address-line reveal-address" classList={{ empty: display().empty }} data-window-ui="reveal-address">
+        <span class="address-text" aria-label={display().ariaLabel}>{display().shown}</span>
+      </div>
+    </div>
+  )
+}
 
 function Reveal() {
   const nav = () => revealNavState(activeTab())
@@ -29,11 +51,14 @@ function Reveal() {
           <G.chevronRight pt={11} weight="medium" />
         </button>
       </div>
+      <RevealAddress />
       {/* The bookmark button, up beside the window's buttons as in the band (data/where.ts). */}
-      <div class="chrome-end" style={{ right: `${cornerRight()}px` }}>
-        <For each={outlet('chrome.end')}>{C => <C />}</For>
+      <div class="reveal-end">
+        <div class="chrome-end">
+          <For each={outlet('chrome.end')}>{C => <C />}</For>
+        </div>
+        <CaptionButtons full={state.frame?.state === 'fullScreen'} />
       </div>
-      <CaptionButtons full={state.frame?.state === 'fullScreen'} />
     </div>
   )
 }
