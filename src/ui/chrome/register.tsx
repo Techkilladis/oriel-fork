@@ -7,17 +7,28 @@
 import { createEffect, createRoot, For, on, onMount } from 'solid-js'
 import { outlet, registerPanel } from '../lib/registry'
 import { cornerRight } from '../data/where'
-import { cmd, state } from '../lib/store'
+import { activeTab, cmd, state } from '../lib/store'
 import type { OverlayLayer } from '../../shared/state'
 import { CaptionButtons, buttonStyle } from './Buttons'
 import { curve, Springs } from '../sidebar/motion'
 import { SplitDrop } from './SplitDrop'
 import { SPLIT_DROP } from '../../shared/modules/window'
+import { G } from '../sidebar/glyphs'
+import { revealNavState } from './revealNav'
 
 function Reveal() {
+  const nav = () => revealNavState(activeTab())
   return (
-    <div class="reveal-strip" classList={{ inline: buttonStyle() === 'inline' }} data-window-ui="reveal"
+    <div class="reveal-strip on-frame" classList={{ inline: buttonStyle() === 'inline' }} data-window-ui="reveal"
       style={{ 'border-radius': state.frame?.kind === 'drawn' && state.frame.state === 'free' ? '17.5px 17.5px 0 0' : undefined }}>
+      <div class="reveal-nav">
+        <button class="door" disabled={nav().back.disabled} title={nav().back.title} onClick={() => void cmd(nav().back.command)}>
+          <G.chevronLeft pt={11} weight="medium" />
+        </button>
+        <button class="door" disabled={nav().forward.disabled} title={nav().forward.title} onClick={() => void cmd(nav().forward.command)}>
+          <G.chevronRight pt={11} weight="medium" />
+        </button>
+      </div>
       {/* The bookmark button, up beside the window's buttons as in the band (data/where.ts). */}
       <div class="chrome-end" style={{ right: `${cornerRight()}px` }}>
         <For each={outlet('chrome.end')}>{C => <C />}</For>

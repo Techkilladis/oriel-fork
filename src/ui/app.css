@@ -159,8 +159,10 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
    (chrome/register.tsx), in the overlay over the page: 52 with Inline (the
    doors on its middle), 40 with Classic. */
 .reveal-strip { position: fixed; left: 0; right: 0; top: 0; height: var(--caption-height); background: var(--frame);
+  display: flex; align-items: center;
   box-shadow: 0 1px 0 var(--hairline), 0 4px 12px rgba(0, 0, 0, .10); animation: reveal-in var(--dur-quick) var(--ease-quick); }
 @keyframes reveal-in { from { transform: translateY(-100%); } }
+.reveal-nav { display: flex; align-items: center; gap: var(--door-gap); padding-left: 10px; }
 /* The page's zoom (main/window/zoom.ts): the Mac's announcement, centred 30
    above the page's foot (studio/02 §4.6 Avviso: ground, hairline, 12, 15 / 9,
    black 10% radius 18 y 6). */
