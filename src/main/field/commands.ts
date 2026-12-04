@@ -18,6 +18,7 @@ import {
 import { cancelTabEdit, tabEditing } from './tabedit'
 import { placeLine } from './line'
 import { pinReveal, REVEAL, setRevealExtraHeight, unpinReveal } from '../window/edges'
+import { revealExtraHeight } from '../window/edgesCore'
 
 /** What a window's field holds besides what it shows (Browser's fields). */
 interface Memory {
@@ -185,11 +186,10 @@ export function publish(c: WindowController, rewrite = false, selectFrom?: numbe
 
 function placeReveal(c: WindowController): void {
   const m = mem(c)
-  if (!m.reveal || !m.editing) return
+  if (!m.reveal || !m.editing || c.base.isDestroyed()) return
   const rows = m.offers.length + (m.offer ? 1 : 0)
   const winH = c.base.getContentBounds().height
-  const extra = rows ? Math.min(rows * 34 + 40, Math.max(0, winH - 60)) : 0
-  setRevealExtraHeight(c, extra)
+  setRevealExtraHeight(c, revealExtraHeight(rows, winH))
 }
 
 // guessing (Browser.guess)
@@ -411,6 +411,7 @@ export function searchTabsKey(c: WindowController, held: boolean): void {
 function summon(c: WindowController, held: boolean): void {
   const m = mem(c)
   const words = wordsToCarry(c, m) ?? ''
+  if (m.reveal) { m.reveal = false; unpinReveal(c, false) }
   m.chip = null
   m.launching = false
   m.inline = false
@@ -488,6 +489,7 @@ export function launch(c: WindowController, group?: string): boolean {
   // ⌘T was put away with, selected whole, so typing over them costs nothing.
   const words = wordsToCarry(c, m) ?? m.launchDraft
   m.launchDraft = ''
+  if (m.reveal) { m.reveal = false; unpinReveal(c, false) }
   if (tabEditing(c)) cancelTabEdit(c)
   m.summoning = false
   m.summonHeld = false
