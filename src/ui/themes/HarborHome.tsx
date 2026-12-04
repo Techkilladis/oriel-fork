@@ -21,6 +21,7 @@ const paths = {
   expand: 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
   collapse: 'M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5',
   reset: 'M4 10a8 8 0 1 1 1 7M4 5v5h5',
+  bookmark: 'M6 4a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 18 4v16.5l-6-4-6 4V4Z',
 }
 
 export function HarborIcon(p: { name: keyof typeof paths }) {
@@ -88,6 +89,10 @@ export function HarborHome() {
       <nav class="harbor-dock" aria-label="New tab tools">
         <button type="button" aria-pressed={view() === 'overview'} onClick={() => setView('overview')}><HarborIcon name="overview" />Overview</button>
         <button type="button" aria-pressed={view() === 'focus'} onClick={() => setView('focus')}><HarborIcon name="focus" />Focus</button>
+        <button type="button" aria-pressed={!!state.data?.popover} aria-haspopup="dialog" onClick={e => {
+          const r = e.currentTarget.getBoundingClientRect()
+          void cmd({ do: 'bookmark.popover', anchor: { x: r.x, y: r.y, width: r.width, height: r.height }, above: true })
+        }}><HarborIcon name="bookmark" />Bookmarks</button>
       </nav>
       <Show when={defaultWall()}>
         <button ref={appearance} class="harbor-icon harbor-appearance" type="button" popovertarget="harbor-looks" aria-label="Wallpaper appearance" title="Wallpaper appearance"><HarborIcon name="image" /></button>

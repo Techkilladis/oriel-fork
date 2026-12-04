@@ -218,7 +218,7 @@ declare module '../commands' {
     'bookmark.list': { query?: string }
     /** The bookmark button (BookmarkDoor, Browser.toggleBookmarks): its
      * list, opened or closed; `anchor` is the button in window coordinates. */
-    'bookmark.popover': { anchor: Rect; folder?: ID }
+    'bookmark.popover': { anchor: Rect; folder?: ID; above?: boolean }
     'bookmark.popoverClose': None
     /** A folder opened or closed in the button's list. */
     'bookmark.popoverFold': { id: ID }
