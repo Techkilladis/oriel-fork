@@ -16,12 +16,21 @@ import { model } from '../model/model'
 import { registerSlice, allControllers } from '../views/window'
 import { bookmarks } from '../data/store'
 import { homeFolder } from '../data/bookmarks'
+import { iconFor } from '../data/icons'
 
-export interface HomeSite { id: string; title: string; url: string }
+export interface HomeSite { id: string; title: string; url: string; favicon?: string }
 
 function homeSites(): HomeSite[] {
-  const home = homeFolder(bookmarks().roots)
-  return (home?.children ?? []).filter(n => n.url != null).slice(0, 16).map(n => ({ id: n.id, title: n.title, url: n.url! }))
+  const roots = bookmarks().roots
+  const home = homeFolder(roots)
+  const homeLinks = (home?.children ?? []).filter(n => n.url != null)
+  const source = homeLinks.length ? homeLinks : roots.filter(n => n.url != null)
+  return source.slice(0, 16).map(n => ({
+    id: n.id,
+    title: n.title,
+    url: n.url!,
+    favicon: iconFor(n.url!),
+  }))
 }
 
 registerSlice('homeSites', () => (model.pref<boolean>('home.grid') ? homeSites() : []))

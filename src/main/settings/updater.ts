@@ -17,6 +17,8 @@
 // .exe, and electron-updater would run the NSIS installer): it never checks,
 // and Settings says it updates by downloading the new version.
 
+import fs from 'node:fs'
+import path from 'node:path'
 import { app, net } from 'electron'
 import { model } from '../model/model'
 import { handle } from '../router'
@@ -41,6 +43,7 @@ import {
   plainNotes,
   selectUpdateSource,
   type DownloadProgress,
+  type NotesCache,
   type ReleaseNotes,
   type Source,
   type Stage,
@@ -196,6 +199,23 @@ const core = createUpdater({
   },
   said: (msg) => { said.push(msg) },
   fetchUrl: (url, init) => net.fetch(url, init),
+  readNotesCache: () => {
+    try {
+      const file = path.join(app.getPath('userData'), 'release-notes-cache.json')
+      const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as NotesCache
+      return Array.isArray(raw?.list) && typeof raw?.at === 'number' ? raw : null
+    } catch {
+      return null
+    }
+  },
+  writeNotesCache: (cache) => {
+    try {
+      const file = path.join(app.getPath('userData'), 'release-notes-cache.json')
+      fs.writeFileSync(file, JSON.stringify(cache), 'utf8')
+    } catch {
+      // Ignore disk cache write errors.
+    }
+  },
   downloads: {
     start: (version) => { startUpdateDownload(version) },
     progress: (progress) => { progressUpdateDownload(progress) },

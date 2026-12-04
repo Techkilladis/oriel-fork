@@ -31,3 +31,7 @@ _Avoid_: Top fold bar, static title bar
 **New Tab Dock**:
 The bottom-center navigation pill bar on the New Tab page (`Overview`, `Focus`, and `Bookmarks`).
 _Avoid_: Footer toolbar, tab strip
+
+**Home Grid**:
+The grid of one-click bookmark tiles shown on the New Tab `Overview` below the search field, sourced from the `Home` folder or top-level bookmarks when `Home` is empty.
+_Avoid_: Speed dial, quick links bar

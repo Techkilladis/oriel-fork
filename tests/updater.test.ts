@@ -56,10 +56,10 @@ function makeDeps(overrides: {
 }
 
 describe('updater release notes endpoint', () => {
-  it('defaults GitHub Releases API URL to Techkilladis/oriel-fork', async () => {
+  it('defaults GitHub Releases Atom URL to Techkilladis/oriel-fork and parses Atom feed', async () => {
     assert.equal(
       DEFAULT_RELEASE_NOTES_URL,
-      'https://api.github.com/repos/Techkilladis/oriel-fork/releases?per_page=30',
+      'https://github.com/Techkilladis/oriel-fork/releases.atom',
     )
 
     const requestedUrls: string[] = []
@@ -67,16 +67,16 @@ describe('updater release notes endpoint', () => {
       fetchUrl: async (url) => {
         requestedUrls.push(url)
         return new Response(
-          JSON.stringify([
-            {
-              tag_name: 'v0.1.39',
-              name: 'Pane 0.1.39',
-              published_at: '2026-12-01T00:00:00Z',
-              body: 'Differential updates',
-              draft: false,
-              prerelease: false,
-            },
-          ]),
+          `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <id>tag:github.com,2008:Repository/1/v0.1.39</id>
+    <updated>2026-12-01T00:00:00Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/Techkilladis/oriel-fork/releases/tag/v0.1.39"/>
+    <title>Pane 0.1.39</title>
+    <content type="html">&lt;h2&gt;Added&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;Differential updates&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+</feed>`,
           { status: 200 },
         )
       },
@@ -86,9 +86,28 @@ describe('updater release notes endpoint', () => {
     assert.equal(res.error, null)
     assert.equal(res.list.length, 1)
     assert.equal(res.list[0].version, '0.1.39')
+    assert.equal(res.list[0].name, 'Pane 0.1.39')
+    assert.match(res.list[0].body, /# Added/)
+    assert.match(res.list[0].body, /- Differential updates/)
     assert.deepEqual(requestedUrls, [
-      'https://api.github.com/repos/Techkilladis/oriel-fork/releases?per_page=30',
+      'https://github.com/Techkilladis/oriel-fork/releases.atom',
     ])
+  })
+
+  it('distinguishes 403 rate limit and 404 from network errors when uncached', async () => {
+    const rateLimited = makeDeps({
+      fetchUrl: async () => new Response('rate limit', { status: 403 }),
+    })
+    const r403 = await rateLimited.updater.fetchReleaseNotes()
+    assert.equal(r403.list.length, 0)
+    assert.match(r403.error ?? '', /rate limit/i)
+
+    const notFound = makeDeps({
+      fetchUrl: async () => new Response('not found', { status: 404 }),
+    })
+    const r404 = await notFound.updater.fetchReleaseNotes()
+    assert.equal(r404.list.length, 0)
+    assert.match(r404.error ?? '', /no release notes/i)
   })
 })
 

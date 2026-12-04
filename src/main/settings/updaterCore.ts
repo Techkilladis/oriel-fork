@@ -34,7 +34,63 @@ export interface ReleaseNotes {
 }
 
 export const DEFAULT_RELEASE_NOTES_URL =
-  'https://api.github.com/repos/Techkilladis/oriel-fork/releases?per_page=30'
+  'https://github.com/Techkilladis/oriel-fork/releases.atom'
+
+export interface NotesCache {
+  at: number
+  list: ReleaseNotes[]
+}
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+}
+
+function htmlToReleaseLines(html: string): string {
+  return decodeHtmlEntities(html)
+    .replace(/<h[1-6][^>]*>/gi, '\n# ')
+    .replace(/<\/h[1-6]>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '\n- ')
+    .replace(/<\/li>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+/** Parses GitHub's releases.atom XML feed into ReleaseNotes entries. */
+export function parseAtomReleases(xml: string): ReleaseNotes[] {
+  const entries: ReleaseNotes[] = []
+  const entryRe = /<entry\b[^>]*>([\s\S]*?)<\/entry>/gi
+  let match: RegExpExecArray | null
+  while ((match = entryRe.exec(xml)) !== null) {
+    const block = match[1]
+    const linkMatch = /<link\b[^>]*href=["']([^"']+)["']/i.exec(block)
+    const tagMatch = linkMatch?.[1].match(/\/releases\/tag\/([^/?#]+)/)
+    const idMatch = /<id>([^<]+)<\/id>/i.exec(block)
+    const rawTag = tagMatch?.[1] ?? idMatch?.[1].split('/').pop() ?? ''
+    const version = decodeURIComponent(rawTag).replace(/^v/, '')
+    if (!version) continue
+    const titleMatch = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(block)
+    const updatedMatch = /<updated>([^<]+)<\/updated>/i.exec(block)
+    const contentMatch = /<content[^>]*>([\s\S]*?)<\/content>/i.exec(block)
+    const rawContent = contentMatch?.[1] ?? ''
+    entries.push({
+      version,
+      name: titleMatch ? decodeHtmlEntities(titleMatch[1].trim()) : '',
+      date: updatedMatch?.[1].trim() ?? '',
+      body: htmlToReleaseLines(rawContent),
+    })
+  }
+  return entries
+}
 
 /** electron-builder's portable launcher sets these for the app it unpacks. */
 export function isPortableBuild(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -112,6 +168,8 @@ export interface UpdaterDeps {
   onHidePopup(): void
   said(message: string): void
   fetchUrl(url: string, init?: RequestInit): Promise<Response>
+  readNotesCache?: () => NotesCache | null
+  writeNotesCache?: (cache: NotesCache) => void
   downloads?: UpdateDownloadsCoordinator
   now?: () => number
 }
@@ -150,7 +208,8 @@ export function createUpdater(deps: UpdaterDeps) {
 
   let popup: UpdatePopup | null = null
   const shown: string[] = []
-  let notesCache: { at: number; list: ReleaseNotes[] } | null = null
+  let notesCache: NotesCache | null = null
+  let cacheLoaded = false
   const fakeNotes: ReleaseNotes[] = []
   let downloadCancelled = false
   let downloadAttempt = 0
@@ -316,32 +375,54 @@ export function createUpdater(deps: UpdaterDeps) {
 
   async function fetchReleaseNotes(): Promise<{ list: ReleaseNotes[]; error: string | null }> {
     if (deps.probe && !deps.notesFeed) return { list: fakeNotes, error: null }
+    if (!cacheLoaded) {
+      cacheLoaded = true
+      notesCache = deps.readNotesCache?.() ?? null
+    }
     if (notesCache && now() - notesCache.at < 10 * 60 * 1000) return { list: notesCache.list, error: null }
     const url = deps.notesFeed ?? DEFAULT_RELEASE_NOTES_URL
+    let status: number | null = null
     try {
       const r = await deps.fetchUrl(url, {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Oriel' },
+        headers: { Accept: 'application/atom+xml, application/vnd.github+json', 'User-Agent': 'Oriel' },
       })
-      if (!r.ok) throw new Error(String(r.status))
-      const raw = (await r.json()) as {
-        tag_name: string
-        name: string | null
-        published_at: string
-        body: string | null
-        draft: boolean
-        prerelease: boolean
-      }[]
-      const list = raw
-        .filter(x => !x.draft && !x.prerelease)
-        .map(x => ({
-          version: x.tag_name.replace(/^v/, ''),
-          name: x.name ?? '',
-          date: x.published_at,
-          body: x.body ?? '',
-        }))
+      if (!r.ok) {
+        status = r.status
+        throw new Error(String(r.status))
+      }
+      const text = await r.text()
+      let list: ReleaseNotes[]
+      if (text.trimStart().startsWith('[')) {
+        const raw = JSON.parse(text) as {
+          tag_name: string
+          name: string | null
+          published_at: string
+          body: string | null
+          draft: boolean
+          prerelease: boolean
+        }[]
+        list = raw
+          .filter(x => !x.draft && !x.prerelease)
+          .map(x => ({
+            version: x.tag_name.replace(/^v/, ''),
+            name: x.name ?? '',
+            date: x.published_at,
+            body: x.body ?? '',
+          }))
+      } else {
+        list = parseAtomReleases(text)
+      }
       notesCache = { at: now(), list }
+      deps.writeNotesCache?.(notesCache)
       return { list, error: null }
     } catch {
+      if (notesCache?.list.length) return { list: notesCache.list, error: null }
+      if (status === 403 || status === 429) {
+        return { list: [], error: 'GitHub rate limit reached. Try again in a few minutes.' }
+      }
+      if (status === 404) {
+        return { list: [], error: 'No release notes published yet.' }
+      }
       return { list: [], error: "Couldn't reach GitHub. Try again in a moment." }
     }
   }
