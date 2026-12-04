@@ -55,7 +55,11 @@ export function UpdatePopup() {
             <h2 class="up-title">{title()}</h2>
             <button class="up-x" title="Later   esc" aria-label="Close" onClick={dismiss}><Symbol name="xmark" size={11} weight="medium" /></button>
           </div>
-          <p class="up-notes">{v().notes ?? `A new ${brand.name} release is available. Would you like to download and install it now, or later?`}</p>
+          <p class="up-notes">
+            {v().notes ?? (v().ready
+              ? `${brand.name} ${v().version} has been downloaded. Shall we restart to apply the update?`
+              : `A new ${brand.name} release is available. Would you like to download and install it now, or later?`)}
+          </p>
           <Show when={v().fetching}>
             <div class="up-progress">
               <div
