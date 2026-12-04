@@ -54,8 +54,8 @@ export function placeLine(c: WindowController): void {
     return
   }
   if (!overlayFree(c.overlayLayer) && layer !== 'lineOffers') return
-  const ui = c.ui.getBounds()
   const a = m.anchor
+  const ui = a.fromOverlay ? c.overlay.getBounds() : c.ui.getBounds()
   const { width: winW, height: winH } = c.base.getContentBounds()
   const width = Math.round(a.width) + 2 * ROOM
   const x = Math.round(Math.max(0, Math.min(ui.x + a.x - ROOM, winW - width)))
@@ -73,7 +73,7 @@ handle('field.line', (_a, ctx) => begin(need(ctx)))
 
 handle('field.lineAnchor', ({ rect }, ctx) => {
   const c = need(ctx)
-  mem(c).anchor = rect
+  mem(c).anchor = { ...rect, fromOverlay: ctx.sender === c.overlay.webContents }
   placeLine(c)
 })
 

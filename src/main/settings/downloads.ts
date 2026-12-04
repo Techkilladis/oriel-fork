@@ -576,11 +576,12 @@ handle('downloads.show', async ({ toggle, peek }, ctx) => {
     open.add(c.record.id)
     watchCards()
     const b = c.base.getContentBounds()
+    const m = c.frame.margin()
     // Bigger with Oriel's text size (Settings › Appearance).
     const width = Math.round(372 * textScale()), height = Math.round(440 * textScale())
-    const x = Math.max(8, b.width - width - 16)
+    const x = Math.max(m.left + 8, b.width - m.right - width - 12)
     const top = false
-    const y = Math.max(8, b.height - height - 16)
+    const y = Math.max(m.top + 8, b.height - m.bottom - height - 12)
     // Its bottom edge stays put as the card fits what it holds (downloads.fit).
     cards.set(c.record.id, { x, width, top, edge: y + height, most: height })
     showPanel(c, 'settings.downloads', { x, y, width, height }, { peek: !!peek })

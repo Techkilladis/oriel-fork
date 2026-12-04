@@ -224,7 +224,8 @@ export function Column() {
     let raf = 0, wanted = from
     try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) } catch { /* synthetic */ }
     const move = (m: PointerEvent) => {
-      wanted = from + (m.clientX - start)
+      const delta = state.sidebar.side === 'right' ? start - m.clientX : m.clientX - start
+      wanted = from + delta
       if (raf) return
       raf = requestAnimationFrame(() => {
         raf = 0

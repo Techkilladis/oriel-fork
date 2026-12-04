@@ -247,10 +247,21 @@ export function createUpdater(deps: UpdaterDeps) {
     changed()
   }
 
-  /** Update and Restart: fetched if it isn't yet, then put in place and opened. */
+  /** Download now and restart: fetched, then applied and restarted unless dismissed while downloading. */
   async function updateNow(): Promise<void> {
-    if (update.stage.kind === 'waiting') await fetchIt(update.stage, false)
-    if (update.stage.kind === 'ready') {
+    if (update.stage.kind === 'waiting') {
+      const targetVersion = update.stage.version
+      if (deps.getPref<string>('updates.dismissed') === targetVersion) {
+        deps.setKey('updates.dismissed', '')
+      }
+      await fetchIt(update.stage, false)
+      // If the user clicked "Later" (dismissed) while downloading, wait for them to restart from Settings.
+      if ((update.stage as Stage).kind === 'ready' && deps.getPref<string>('updates.dismissed') === targetVersion) {
+        changed()
+        return
+      }
+    }
+    if ((update.stage as Stage).kind === 'ready') {
       if (popup) {
         popup = null
         deps.onHidePopup()
@@ -262,7 +273,7 @@ export function createUpdater(deps: UpdaterDeps) {
   }
 
   /** Checks the feed; `byHand` says "This is the latest one" when nothing's new;
-   * `atLaunch` floats the popup immediately and starts downloading automatically. */
+   * automatic checks (`atLaunch` or background) float the popup to ask Download now or Later. */
   async function check(byHand = false, atLaunch = false): Promise<string | null> {
     if (!source || update.checking) return null
     if (update.stage.kind === 'fetching' || update.stage.kind === 'ready') return null
@@ -285,18 +296,10 @@ export function createUpdater(deps: UpdaterDeps) {
       }
       return null
     }
-    if (atLaunch) {
-      const fetching = fetchIt(found)
+    update.stage = { kind: 'waiting', version: found.version, notes: found.notes }
+    changed()
+    if (atLaunch || !byHand) {
       showPopup()
-      await fetching
-      return null
-    }
-    if (deps.getPref<boolean>('update.install')) {
-      // Fetched quietly; the popup says it is ready once it is.
-      await fetchIt(found)
-    } else {
-      update.stage = { kind: 'waiting', version: found.version, notes: found.notes }
-      changed()
     }
     return null
   }

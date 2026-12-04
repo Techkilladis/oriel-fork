@@ -463,8 +463,8 @@ class Model extends EventEmitter {
       layout: this.pref<string>('tabs.layout') === 'top' ? 'top' : 'side',
       width: this.pref<number>('sidebar.width'),
       folded: false,
-      side: this.pref<string>('sidebar.side') === 'right' ? 'right' : 'left',
-      icons: false,
+      side: (this.pref<string>('sidebar.position') ?? this.pref<string>('sidebar.side')) === 'right' ? 'right' : 'left',
+      icons: !!this.pref<boolean>('sidebar.icons'),
     }
     const shy = !!options.shy
     let from: WindowFile | null = null

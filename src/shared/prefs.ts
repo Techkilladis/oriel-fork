@@ -37,7 +37,7 @@ export const defaults = {
   // Appearance › Window
   /** Tabs down a side (the column) or across the top. */
   'sidebar': true,
-  'sidebar.position': 'left',
+  'sidebar.position': 'right',
   'sidebar.icons': false,
   'sidebar.hides': false,
   'sidebar.slides': false,

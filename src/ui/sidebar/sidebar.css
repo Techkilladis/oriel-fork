@@ -262,6 +262,7 @@
   font-size: 11.5px; font-weight: 500; color: var(--ink); line-height: 1.2;
   transform-origin: left bottom; animation: name-in var(--dur-quick) var(--ease-quick);
 }
+.sidebar.right.icons .space-name { left: auto; right: 0; transform-origin: right bottom; }
 @keyframes name-in { from { opacity: 0; transform: scale(.94); } }
 .space-buttons { display: flex; gap: 2px; min-width: 0; }
 .space-buttons.vertical { flex-direction: column; }

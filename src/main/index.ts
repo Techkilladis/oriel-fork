@@ -116,7 +116,7 @@ ipcMain.handle(IPC.command, async (event, command: Command) => {
   const window = controllerOf(event)
   if (!window) throw new Error('not an Oriel interface')
   try {
-    return await run(command as never, { window })
+    return await run(command as never, { window, sender: event.sender })
   } catch (error) {
     console.warn('[command]', command?.do, error)
     throw error

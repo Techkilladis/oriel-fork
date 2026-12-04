@@ -44,7 +44,7 @@ interface Memory {
   /** Inline editing inside the Top-Edge Reveal Bar (`window.reveal`). */
   reveal: boolean
   /** The line's place in the interface, for its places to hang under. */
-  anchor: { x: number; y: number; width: number; height: number } | null
+  anchor: { x: number; y: number; width: number; height: number; fromOverlay?: boolean } | null
   /** ⌘K raised with Ctrl still down: Ctrl let go of takes the row walked to. */
   summonHeld: boolean
   cycling: boolean
