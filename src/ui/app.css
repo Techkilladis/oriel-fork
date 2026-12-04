@@ -159,8 +159,16 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
    (chrome/register.tsx), in the overlay over the page: 52 with Inline (the
    doors on its middle), 40 with Classic. */
 .reveal-strip { position: fixed; left: 0; right: 0; top: 0; height: var(--caption-height); background: var(--frame);
+  display: flex; align-items: center; gap: 12px;
   box-shadow: 0 1px 0 var(--hairline), 0 4px 12px rgba(0, 0, 0, .10); animation: reveal-in var(--dur-quick) var(--ease-quick); }
 @keyframes reveal-in { from { transform: translateY(-100%); } }
+.reveal-nav { flex: none; display: flex; align-items: center; gap: var(--door-gap); padding-left: 10px; }
+.reveal-address-slot { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.reveal-address { flex: 1 1 auto; min-width: 0; max-width: 560px; }
+.reveal-address .field-list { top: calc(100% + 8px); }
+.reveal-end { flex: none; display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.reveal-strip.inline .reveal-end { padding-right: 10px; }
+.reveal-strip .chrome-end, .reveal-strip .caption-buttons { position: static; }
 /* The page's zoom (main/window/zoom.ts): the Mac's announcement, centred 30
    above the page's foot (studio/02 §4.6 Avviso: ground, hairline, 12, 15 / 9,
    black 10% radius 18 y 6). */

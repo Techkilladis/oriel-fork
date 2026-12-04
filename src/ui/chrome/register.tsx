@@ -4,25 +4,84 @@
 // the layer): a strip of 40 over the page with Minimize, Exit Full Screen and
 // Close, so a window is never left without a way out.
 
-import { createEffect, createRoot, For, on, onMount } from 'solid-js'
+import { createEffect, createMemo, createRoot, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js'
 import { outlet, registerPanel } from '../lib/registry'
-import { cornerRight } from '../data/where'
-import { cmd, state } from '../lib/store'
+import { activeTab, cmd, state } from '../lib/store'
 import type { OverlayLayer } from '../../shared/state'
 import { CaptionButtons, buttonStyle } from './Buttons'
 import { curve, Springs } from '../sidebar/motion'
 import { SplitDrop } from './SplitDrop'
 import { SPLIT_DROP } from '../../shared/modules/window'
+import { G } from '../sidebar/glyphs'
+import { revealNavState } from './revealNav'
+import { revealAddressDisplay } from '../field/addressFormat'
+import { addressFaces, measureAddressWidth } from '../field/AddressLine'
+import { Field } from '../field/Field'
+
+function RevealAddress() {
+  let el!: HTMLDivElement
+  const [room, setRoom] = createSignal(0)
+  const editing = () => state.field.open && !!state.field.reveal
+  const display = createMemo(() => {
+    void addressFaces()
+    return revealAddressDisplay(activeTab(), room(), measureAddressWidth)
+  })
+  onMount(() => {
+    const watch = new ResizeObserver(() => setRoom(Math.max(0, el.clientWidth - 20)))
+    watch.observe(el)
+    onCleanup(() => watch.disconnect())
+  })
+  createEffect(() => {
+    if (!editing()) return
+    const down = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null
+      if (!target) return
+      if (el.contains(target) || target.closest('[data-field-menu]')) return
+      void cmd({ do: 'field.close' })
+    }
+    document.addEventListener('pointerdown', down, true)
+    onCleanup(() => document.removeEventListener('pointerdown', down, true))
+  })
+  return (
+    <div class="reveal-address-slot">
+      <div
+        ref={el}
+        class="address-line reveal-address"
+        classList={{ editing: editing(), empty: display().empty }}
+        data-window-ui="reveal-address"
+        onClick={() => { if (!editing()) void cmd({ do: 'field.reveal' }) }}
+        onFocusOut={() => { if (editing()) void cmd({ do: 'field.revealBlur' }) }}>
+        <Show when={editing()} fallback={
+          <span class="address-text" aria-label={display().ariaLabel}>{display().shown}</span>
+        }>
+          <Field place="reveal" />
+        </Show>
+      </div>
+    </div>
+  )
+}
 
 function Reveal() {
+  const nav = () => revealNavState(activeTab())
   return (
-    <div class="reveal-strip" classList={{ inline: buttonStyle() === 'inline' }} data-window-ui="reveal"
+    <div class="reveal-strip on-frame" classList={{ inline: buttonStyle() === 'inline' }} data-window-ui="reveal"
       style={{ 'border-radius': state.frame?.kind === 'drawn' && state.frame.state === 'free' ? '17.5px 17.5px 0 0' : undefined }}>
-      {/* The bookmark button, up beside the window's buttons as in the band (data/where.ts). */}
-      <div class="chrome-end" style={{ right: `${cornerRight()}px` }}>
-        <For each={outlet('chrome.end')}>{C => <C />}</For>
+      <div class="reveal-nav">
+        <button class="door" disabled={nav().back.disabled} title={nav().back.title} onClick={() => void cmd(nav().back.command)}>
+          <G.chevronLeft pt={11} weight="medium" />
+        </button>
+        <button class="door" disabled={nav().forward.disabled} title={nav().forward.title} onClick={() => void cmd(nav().forward.command)}>
+          <G.chevronRight pt={11} weight="medium" />
+        </button>
       </div>
-      <CaptionButtons full={state.frame?.state === 'fullScreen'} />
+      <RevealAddress />
+      {/* The bookmark button, up beside the window's buttons as in the band (data/where.ts). */}
+      <div class="reveal-end">
+        <div class="chrome-end">
+          <For each={outlet('chrome.end')}>{C => <C />}</For>
+        </div>
+        <CaptionButtons full={state.frame?.state === 'fullScreen'} />
+      </div>
     </div>
   )
 }

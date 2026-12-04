@@ -19,18 +19,27 @@ import { model } from '../model/model'
 import { allControllers, overlayFree, type WindowController } from '../views/window'
 import { win32 } from '../win/user32'
 
-/** Fold.swift:389-422 (Search 1.0.22): the edge (6; 28 for a column resting
- * folded, where 10 let a pointer arriving fast go past it; a press there still
- * reaches the page until the column is out), the dwell before it comes (0.05
- * for the strip as for a resting column, the strip's 0.15 felt as a wait),
- * the grace before it goes. */
-const EDGE = 6, HIDDEN_EDGE = 28, BEYOND = 48, GRACE = 65, SHADOW = 40, DWELL = 50, COLUMN_DWELL = 50
-/** The strip with the window's buttons in full screen (CAPTION height). */
-const STRIP = 40, STRIP_EDGE = 2, STRIP_STAY = STRIP + 12
-export const REVEAL = 'window.reveal'
+import {
+  BEYOND,
+  COLUMN_DWELL,
+  createRevealCore,
+  DWELL,
+  EDGE,
+  GRACE,
+  HIDDEN_EDGE,
+  REVEAL,
+  SHADOW,
+  STRIP_EDGE,
+  STRIP_STAY,
+  type RevealWindow,
+} from './edgesCore'
+
+export { REVEAL }
 
 interface Watch { left: number | null; arrived: number | null; going: NodeJS.Timeout | null; lastY?: number }
 const watching = new WeakMap<WindowController, Watch>()
+const revealCore = createRevealCore()
+const revealWindows = new WeakMap<WindowController, RevealWindow>()
 /** The tests' pointer, in screen DIP, in place of the real one. */
 let fake: { x: number; y: number } | null = null
 let timer: NodeJS.Timeout | null = null
@@ -67,6 +76,41 @@ const layer = (c: WindowController) => c.overlayLayer
 const peeking = (c: WindowController) => { const l = layer(c) as { kind: string; going?: boolean }; return l.kind === 'fold' && !l.going }
 const leavingOut = (c: WindowController) => { const l = layer(c) as { kind: string; going?: boolean }; return l.kind === 'fold' && !!l.going }
 const revealed = (c: WindowController) => { const l = layer(c); return l.kind === 'panel' && l.name === REVEAL }
+
+function asRevealWindow(c: WindowController): RevealWindow {
+  let rw = revealWindows.get(c)
+  if (!rw) {
+    rw = {
+      isFullRevealMode: () => full(c),
+      isFilling: () => c.isFilling(),
+      isRevealed: () => revealed(c),
+      isOverlayFree: () => overlayFree(layer(c)),
+      isOurs: () => ours(c),
+      visualBounds: () => c.frame.visual(),
+      contentBounds: () => c.base.getContentBounds(),
+      sendOverlay: next => c.sendOverlay(next),
+      setOverlayRegion: (rect, focus = false) => c.setOverlayRegion(rect, focus),
+    }
+    revealWindows.set(c, rw)
+  }
+  return rw
+}
+
+export function pinReveal(c: WindowController, focus = true): void {
+  revealCore.pinReveal(asRevealWindow(c), focus)
+}
+
+export function setRevealExtraHeight(c: WindowController, extraHeight: number): void {
+  revealCore.setRevealExtraHeight(asRevealWindow(c), extraHeight)
+}
+
+export function unpinReveal(c: WindowController, close = true): void {
+  revealCore.unpinReveal(asRevealWindow(c), close)
+}
+
+export function isRevealPinned(c: WindowController): boolean {
+  return revealCore.isRevealPinned(asRevealWindow(c))
+}
 
 /** The column's width out over the page (the column of icons is 52). */
 function columnWidth(c: WindowController): number {
@@ -111,34 +155,21 @@ function comeOut(c: WindowController, w: Watch, v: Rect): void {
 function tickOne(c: WindowController, now: number, p: { x: number; y: number }): void {
   const w = watching.get(c) ?? { left: null, arrived: null, going: null }
   watching.set(c, w)
+  const rw = asRevealWindow(c)
   // A video alone on the screen (a page's own full screen): nothing comes
   // over it, neither the strip with the buttons nor the column or the tabs.
   if (c.isFilling()) {
-    if (revealed(c) || peeking(c) || leavingOut(c)) c.sendOverlay({ kind: 'none' })
+    revealCore.tickReveal(rw, now, p)
+    if (peeking(c) || leavingOut(c)) c.sendOverlay({ kind: 'none' })
     w.left = w.arrived = null
     return
   }
   const v = c.frame.visual()
   // full screen: the strip with the buttons
-  if (full(c)) {
-    // The window as people see it (a window has its clear margin round it, a full screen none).
-    const d = v
-    const atTop = p.x >= d.x && p.x < d.x + d.width && p.y >= d.y && p.y < d.y + STRIP_EDGE
-    const onStrip = p.x >= d.x && p.x < d.x + d.width && p.y >= d.y - BEYOND && p.y < d.y + STRIP_STAY
-    if (revealed(c)) {
-      if (onStrip) w.left = null
-      else if (w.left == null) w.left = now
-      else if (now - w.left > GRACE * 3) { w.left = null; c.sendOverlay({ kind: 'none' }) }
-      return
-    }
-    if (atTop && overlayFree(layer(c)) && ours(c)) {
-      w.left = null
-      const content = c.base.getContentBounds()
-      c.sendOverlay({ kind: 'panel', name: REVEAL })
-      c.setOverlayRegion({ x: v.x - content.x, y: v.y - content.y, width: v.width, height: STRIP + 12 }, false)
-      return
-    }
-  } else if (revealed(c)) c.sendOverlay({ kind: 'none' })
+  if (full(c) || revealed(c)) {
+    revealCore.tickReveal(rw, now, p)
+    if (revealed(c)) return
+  }
   // the folded column, or the strip across the top
   if (!folded(c)) { if (peeking(c) || leavingOut(c)) c.sendOverlay({ kind: 'none' }); return }
   const strip = top(c)
@@ -199,7 +230,7 @@ function tick(): void {
     tickOne(c, now, p)
     const w = watching.get(c)
     // Something out, or waiting on its dwell or its grace: every frame.
-    if (peeking(c) || leavingOut(c) || revealed(c) || w?.left != null || w?.arrived != null || w?.going) close = true
+    if (peeking(c) || leavingOut(c) || revealed(c) || w?.left != null || w?.arrived != null || w?.going || revealCore.hasRevealGrace(asRevealWindow(c))) close = true
     else near = Math.min(near, distance(c, p))
   }
   if (!busy) return

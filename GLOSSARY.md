@@ -23,3 +23,11 @@ _Avoid_: Hidden background fetch, separate progress-only modal
 **Commit-Triggered Release**:
 The GitHub Actions workflow on `push` to `main` that auto-bumps the patch version in `package.json`, builds `--win nsis --x64` (`Pane-Setup-<ver>-x64.exe`, `.blockmap`, `latest.yml`), and publishes a GitHub Release.
 _Avoid_: Manual tag-only release
+
+**Top-Edge Reveal Bar**:
+The transient top-of-screen bar that slides down when the pointer reaches the upper screen edge in fullscreen or folded-sidebar mode, providing navigation controls, the address bar, bookmarks access, and window caption buttons.
+_Avoid_: Top fold bar, static title bar
+
+**New Tab Dock**:
+The bottom-center navigation pill bar on the New Tab page (`Overview`, `Focus`, and `Bookmarks`).
+_Avoid_: Footer toolbar, tab strip

@@ -70,6 +70,8 @@ declare module '../state' {
     /** The field is the address line's, in its row and not over the page; its
      * places hang under the row (studio/03 §1.6, AddressLine.swift). */
     inline?: boolean
+    /** The field is inline inside the Top-Edge Reveal Bar (`window.reveal`). */
+    reveal?: boolean
     /** Bumped when the menu of the field over the page is to close (Escape). */
     menuClose?: number
   }
@@ -139,6 +141,10 @@ declare module '../commands' {
     'field.lineAnchor': { rect: { x: number; y: number; width: number; height: number } }
     /** The line's field let go of the keys: a click elsewhere puts it away. */
     'field.lineBlur': None
+    /** A click on the Top-Edge Reveal Bar address bar: inline edit mode. */
+    'field.reveal': None
+    /** The reveal bar's field let go of the keys: a click elsewhere puts it away. */
+    'field.revealBlur': None
     /** An address field's right-click menu (Search 1.0.22): the website's
      * address on the clipboard, for Paste and Go, or null. */
     'field.clip': None
