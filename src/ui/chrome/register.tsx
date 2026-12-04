@@ -4,7 +4,7 @@
 // the layer): a strip of 40 over the page with Minimize, Exit Full Screen and
 // Close, so a window is never left without a way out.
 
-import { createEffect, createMemo, createRoot, createSignal, For, on, onCleanup, onMount } from 'solid-js'
+import { createEffect, createMemo, createRoot, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js'
 import { outlet, registerPanel } from '../lib/registry'
 import { activeTab, cmd, state } from '../lib/store'
 import type { OverlayLayer } from '../../shared/state'
@@ -16,10 +16,12 @@ import { G } from '../sidebar/glyphs'
 import { revealNavState } from './revealNav'
 import { revealAddressDisplay } from '../field/addressFormat'
 import { addressFaces, measureAddressWidth } from '../field/AddressLine'
+import { Field } from '../field/Field'
 
 function RevealAddress() {
   let el!: HTMLDivElement
   const [room, setRoom] = createSignal(0)
+  const editing = () => state.field.open && !!state.field.reveal
   const display = createMemo(() => {
     void addressFaces()
     return revealAddressDisplay(activeTab(), room(), measureAddressWidth)
@@ -29,10 +31,31 @@ function RevealAddress() {
     watch.observe(el)
     onCleanup(() => watch.disconnect())
   })
+  createEffect(() => {
+    if (!editing()) return
+    const down = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null
+      if (!target) return
+      if (el.contains(target) || target.closest('[data-field-menu]')) return
+      void cmd({ do: 'field.close' })
+    }
+    document.addEventListener('pointerdown', down, true)
+    onCleanup(() => document.removeEventListener('pointerdown', down, true))
+  })
   return (
     <div class="reveal-address-slot">
-      <div ref={el} class="address-line reveal-address" classList={{ empty: display().empty }} data-window-ui="reveal-address">
-        <span class="address-text" aria-label={display().ariaLabel}>{display().shown}</span>
+      <div
+        ref={el}
+        class="address-line reveal-address"
+        classList={{ editing: editing(), empty: display().empty }}
+        data-window-ui="reveal-address"
+        onClick={() => { if (!editing()) void cmd({ do: 'field.reveal' }) }}
+        onFocusOut={() => { if (editing()) void cmd({ do: 'field.revealBlur' }) }}>
+        <Show when={editing()} fallback={
+          <span class="address-text" aria-label={display().ariaLabel}>{display().shown}</span>
+        }>
+          <Field place="reveal" />
+        </Show>
       </div>
     </div>
   )

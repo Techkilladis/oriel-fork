@@ -17,6 +17,7 @@ import {
 } from './suggest'
 import { cancelTabEdit, tabEditing } from './tabedit'
 import { placeLine } from './line'
+import { pinReveal, REVEAL, setRevealExtraHeight, unpinReveal } from '../window/edges'
 
 /** What a window's field holds besides what it shows (Browser's fields). */
 interface Memory {
@@ -39,6 +40,8 @@ interface Memory {
   /** ⌘L's field is the address line's, in its row and not over the page
    * (AddressLine.swift, Browser.editingInline, studio/03 §1.6). */
   inline: boolean
+  /** Inline editing inside the Top-Edge Reveal Bar (`window.reveal`). */
+  reveal: boolean
   /** The line's place in the interface, for its places to hang under. */
   anchor: { x: number; y: number; width: number; height: number } | null
   /** ⌘K raised with Ctrl still down: Ctrl let go of takes the row walked to. */
@@ -74,7 +77,7 @@ export function mem(c: WindowController): Memory {
   if (!m) {
     m = {
       typed: '', offers: [], ending: null, picked: null, pickedByTyping: false, editing: false, summoning: false, summonHeld: false, cycling: false,
-      launching: false, launchDraft: '', launchGroup: null, inline: false, anchor: null,
+      launching: false, launchDraft: '', launchGroup: null, inline: false, reveal: false, anchor: null,
       chip: null, offer: null, refusals: 0, sync: 0, focus: 0, selectFrom: null, shown: '', serial: 0, pending: Promise.resolve(),
       engineWords: { asked: '', words: [] }, suggester: new EngineSuggester(), drafts: new Map(),
       lastActive: c.record.active[c.record.space] ?? null, focusAsked: null, held: [], menuUp: false, menuClose: 0,
@@ -168,14 +171,25 @@ export function publish(c: WindowController, rewrite = false, selectFrom?: numbe
     chip: siteView(m.chip),
     note: note(m),
     // The address line's field says what the blank tab's does (studio/03 §1.1).
-    placeholder: m.chip ? `Search ${m.chip.name}` : placeholders[m.editing && m.inline ? 'blank' : md],
-    label: labels[m.editing && m.inline ? 'blank' : md],
+    placeholder: m.chip ? `Search ${m.chip.name}` : placeholders[m.editing && (m.inline || m.reveal) ? 'blank' : md],
+    label: labels[m.editing && (m.inline || m.reveal) ? 'blank' : md],
     high: onWindow(c, m),
     inline: m.editing && m.inline,
+    reveal: m.editing && m.reveal,
     menuClose: m.menuClose,
   }
   model.touch(c.record, ['field'])
   placeLine(c)
+  placeReveal(c)
+}
+
+function placeReveal(c: WindowController): void {
+  const m = mem(c)
+  if (!m.reveal || !m.editing) return
+  const rows = m.offers.length + (m.offer ? 1 : 0)
+  const winH = c.base.getContentBounds().height
+  const extra = rows ? Math.min(rows * 34 + 40, Math.max(0, winH - 60)) : 0
+  setRevealExtraHeight(c, extra)
 }
 
 // guessing (Browser.guess)
@@ -312,6 +326,10 @@ function askFocus(c: WindowController, m: Memory): void {
   m.focus++
   m.focusAsked = Date.now()
   // A blank tab's field and the address line's are in the interface, not over the page.
+  if (m.reveal) {
+    if (!c.overlay.webContents.isDestroyed()) c.overlay.webContents.focus()
+    return
+  }
   if (blankInFront(c) || m.inline) {
     if (c.overlayLayer.kind === 'field') c.sendOverlay({ kind: 'none' })
     c.ui.webContents.focus()
@@ -334,12 +352,13 @@ function askFocus(c: WindowController, m: Memory): void {
  * the same field (studio/03 §1.6); a blank tab's field is its own. */
 export function edit(c: WindowController, inline = false): void {
   const m = mem(c)
-  if (m.editing && !m.summoning && !m.launching && !blankInFront(c)) { putAway(c); return }
+  if (m.editing && !m.reveal && !m.summoning && !m.launching && !blankInFront(c)) { putAway(c); return }
   // From ⌘T or ⌘K, what was typed stays, for this page now.
   const words = wordsToCarry(c, m)
   m.summoning = false
   m.cycling = false
   m.launching = false
+  if (m.reveal) { m.reveal = false; unpinReveal(c, false) }
   const active = activeOf(c)
   m.typed = words ?? (active && !active.empty ? shownAddress(active.url) : '')
   m.editing = true
@@ -351,6 +370,29 @@ export function edit(c: WindowController, inline = false): void {
   askFocus(c, m)
   // A draft carried on in a blank tab is not typed over: the caret after it.
   publish(c, true, blankInFront(c) && m.typed ? m.typed.length : null)
+}
+
+/** Enter inline edit mode inside the Top-Edge Reveal Bar (`window.reveal`),
+ * on both loaded pages and blank/New Tab pages. */
+export function beginRevealEdit(c: WindowController): void {
+  const m = mem(c)
+  if (m.editing && m.reveal) return
+  m.summoning = false
+  m.cycling = false
+  m.summonHeld = false
+  m.launching = false
+  m.inline = false
+  m.reveal = true
+  const active = activeOf(c)
+  m.typed = active && !active.empty ? shownAddress(active.url) : ''
+  m.editing = true
+  if (tabEditing(c)) cancelTabEdit(c)
+  pick(m, null)
+  m.ending = null
+  m.focus++
+  pinReveal(c, true)
+  void guess(c, true).then(() => publish(c))
+  publish(c, true, null)
 }
 
 /** ⌘K (Browser.searchTabsKey). `held`: Ctrl is still down. */
@@ -473,13 +515,15 @@ export function putAway(c: WindowController): void {
   m.summoning = false
   m.cycling = false
   m.summonHeld = false
-  if (blankInFront(c)) { if (m.editing) { m.editing = false; publish(c) } return }
+  if (blankInFront(c) && !m.reveal) { if (m.editing) { m.editing = false; publish(c) } return }
   closeOver(c, m)
 }
 
 function closeOver(c: WindowController, m: Memory): void {
+  const wasReveal = m.reveal
   m.editing = false
   m.inline = false
+  m.reveal = false
   m.launching = false
   m.launchGroup = null
   m.chip = null
@@ -490,7 +534,8 @@ function closeOver(c: WindowController, m: Memory): void {
   m.offer = null
   m.serial++
   stopEngine(m)
-  if (c.overlayLayer.kind === 'field') {
+  if (wasReveal) unpinReveal(c, true)
+  else if (c.overlayLayer.kind === 'field') {
     c.sendOverlay({ kind: 'none' })
     afterField(c)
   } else if ((c.overlayLayer.kind as string) === 'lineOffers') c.sendOverlay({ kind: 'none' })
@@ -554,7 +599,7 @@ export function dismiss(c: WindowController): void {
     return
   }
   if (m.chip) { m.chip = null; void guess(c).then(() => publish(c)); publish(c, true); return }
-  if (blankInFront(c)) { publish(c); return }
+  if (blankInFront(c) && !m.reveal) { publish(c); return }
   closeOver(c, m)
 }
 
@@ -769,6 +814,7 @@ export function escape(c: WindowController): boolean {
   // Its right-click menu up: the menu goes first (field/menu.ts).
   if (m.menuUp) { m.menuUp = false; m.menuClose++; publish(c); return true }
   if (m.picked != null) { pick(m, null); publish(c, true, m.typed.length); return true }
+  if (m.reveal && m.editing) { dismiss(c); c.focusPage(); return true }
   if (active?.empty && (m.typed || m.chip)) {
     m.chip = null
     pick(m, null)
@@ -813,6 +859,7 @@ function noticeActive(c: WindowController): void {
   m.cycling = false
   m.editing = false
   m.inline = false
+  m.reveal = false
   // Another tab in front puts ⌘T's field away, keeping nothing (Browser.select).
   m.launching = false
   m.launchGroup = null
@@ -821,6 +868,7 @@ function noticeActive(c: WindowController): void {
   m.typed = tab?.empty ? m.drafts.get(tab.id) ?? '' : ''
   if (c.overlayLayer.kind === 'field') { c.sendOverlay({ kind: 'none' }); afterField(c) }
   else if ((c.overlayLayer.kind as string) === 'lineOffers') c.sendOverlay({ kind: 'none' })
+  else if (c.overlayLayer.kind === 'panel' && c.overlayLayer.name === REVEAL) unpinReveal(c, true)
   void guess(c, true).then(() => publish(c))
   publish(c, true, m.typed.length)
 }
@@ -865,7 +913,7 @@ function letGo(c: WindowController): void {
   m.focusAsked = null
   const held = m.held
   m.held = []
-  const wc = blankInFront(c) || m.inline ? c.ui.webContents : c.overlay.webContents
+  const wc = (blankInFront(c) && !m.reveal) || m.inline ? c.ui.webContents : c.overlay.webContents
   if (wc.isDestroyed()) return
   for (const k of held) {
     const modifiers: Electron.InputEvent['modifiers'] = k.shift ? ['shift'] : []
@@ -898,7 +946,7 @@ handle('field.focused', (_a, ctx) => {
   const c = need(ctx)
   // A blank tab's field has the keys: the interface's view must have them
   // too (a new window comes up with the overlay or nothing focused).
-  if ((blankInFront(c) || mem(c).inline) && !c.ui.webContents.isFocused() && c.base.isFocused()) c.ui.webContents.focus()
+  if (((blankInFront(c) && !mem(c).reveal) || mem(c).inline) && !c.ui.webContents.isFocused() && c.base.isFocused()) c.ui.webContents.focus()
   if (mem(c).held.length) letGo(c); else mem(c).focusAsked = null
 })
 
@@ -941,4 +989,23 @@ handle('field.commit', async ({ index, text, newTab }, ctx) => {
     pick(m, index)
   }
   await submit(c, { newTab })
+})
+
+const revealWindowBlurred = new WeakMap<WindowController, number>()
+model.on('window-opened', (id: string) => setImmediate(() => {
+  const c = controllerFor(id)
+  if (c) c.base.on('blur', () => revealWindowBlurred.set(c, Date.now()))
+}))
+
+handle('field.reveal', (_a, ctx) => beginRevealEdit(need(ctx)))
+handle('field.revealBlur', (_a, ctx) => {
+  const c = need(ctx)
+  const m = mem(c)
+  if (!m.reveal || !m.editing) return
+  setTimeout(() => {
+    if (c.base.isDestroyed() || !m.reveal || !m.editing) return
+    if (c.overlay.webContents.isFocused()) return
+    if (Date.now() - (revealWindowBlurred.get(c) ?? 0) < 600) return
+    dismiss(c)
+  }, 150)
 })

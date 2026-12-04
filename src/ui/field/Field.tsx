@@ -23,7 +23,7 @@ function keyOf(s: Suggestion): string {
 
 /** `line`: the address line's own, in its row (studio/03 §1.6); its places
  * hang under the row in the overlay (LineOffers), not under the field. */
-export function Field(p: { place: 'page' | 'overlay' | 'line'; home?: boolean }) {
+export function Field(p: { place: 'page' | 'overlay' | 'line' | 'reveal'; home?: boolean }) {
   let input!: HTMLInputElement
   let box!: HTMLDivElement
   const f = () => state.field
@@ -41,7 +41,7 @@ export function Field(p: { place: 'page' | 'overlay' | 'line'; home?: boolean })
   }
   onCleanup(() => { if (menu()) void cmd({ do: 'field.menuUp', up: false }) })
   const contextMenu = async (e: MouseEvent) => {
-    if (p.place !== 'overlay') { void openFieldMenu(e, input); return }
+    if (p.place !== 'overlay' && p.place !== 'reveal') { void openFieldMenu(e, input); return }
     e.preventDefault()
     const at = { x: e.clientX, y: e.clientY }
     const url = await clipWebsite()

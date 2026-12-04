@@ -103,7 +103,7 @@ function escapeKey(c: WindowController): boolean {
   // The address in the tab itself first, as the Mac's chain begins (App.swift take).
   if (tabEditing(c)) { cancelTabEdit(c); return true }
   // The field over the page has the keys and is in front of Find.
-  if (m.editing && tab && !tab.empty) return fieldEscape(c)
+  if (m.editing && ((tab && !tab.empty) || m.reveal)) return fieldEscape(c)
   if (findIsOpen(c)) return closeFind(c)
   // Tabs picked with Ctrl or Shift: Escape lets them go (§3.18), and only
   // then is it the page's.

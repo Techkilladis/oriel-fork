@@ -165,6 +165,7 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 .reveal-nav { flex: none; display: flex; align-items: center; gap: var(--door-gap); padding-left: 10px; }
 .reveal-address-slot { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
 .reveal-address { flex: 1 1 auto; min-width: 0; max-width: 560px; }
+.reveal-address .field-list { top: calc(100% + 8px); }
 .reveal-end { flex: none; display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .reveal-strip.inline .reveal-end { padding-right: 10px; }
 .reveal-strip .chrome-end, .reveal-strip .caption-buttons { position: static; }
