@@ -7,12 +7,12 @@
 // shows the card for a few seconds (downloads.peek), unless the pointer
 // stays on it.
 
-import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js'
 import type { DownloadEntry } from '../../shared/modules/settings'
 import type { OverlayLayer } from '../../shared/state'
 import { state, cmd } from '../lib/store'
 import { announce, call, onUpdate, said } from './bridge'
-import { Caption, Card, Pill, PlatePage } from './controls'
+import { Caption, Card, Hunt, Nothing, Pill, PlatePage } from './controls'
 import { Symbol } from './symbols'
 
 export interface Listed { current: DownloadEntry[]; completed: DownloadEntry[]; folder: string; folderName: string }
@@ -222,10 +222,12 @@ function lister(ask: () => Promise<Listed>, set: (l: Listed) => void): () => Pro
   }
 }
 
-export function DownloadsList(p: { data: Listed | null; run: (command: string, id?: string) => void }) {
+export function DownloadsList(p: { data: Listed | null; run: (command: string, id?: string) => void; emptyText?: string }) {
   return (
     <Show when={p.data && (p.data.current.length || p.data.completed.length)} fallback={
-      <Card><div class="dl-empty"><Symbol name="arrow.down.circle" size={18} weight="regular" /><div class="dl-empty-title">Nothing downloaded yet.</div><div class="dl-empty-note">Files you download show here, with how fast they come and how long is left.</div></div></Card>
+      p.emptyText
+        ? <Card><Nothing text={p.emptyText} /></Card>
+        : <Card><div class="dl-empty"><Symbol name="arrow.down.circle" size={18} weight="regular" /><div class="dl-empty-title">Nothing downloaded yet.</div><div class="dl-empty-note">Files you download show here, with how fast they come and how long is left.</div></div></Card>
     }>
       <div class="dl-list">
         <Show when={p.data!.current.length}>
@@ -252,11 +254,20 @@ export function DownloadsList(p: { data: Listed | null; run: (command: string, i
 /** oriel://downloads: the plate in a tab, 560 wide. */
 export function DownloadsPage() {
   const [data, setData] = createSignal<Listed | null>(null)
+  const [query, setQuery] = createSignal('')
   const load = lister(() => call<Listed>({ do: 'download.list' }), setData)
   onMount(() => {
     document.title = 'Downloads'
     void load()
     onCleanup(onUpdate('downloads', () => void load()))
+  })
+  const hasAny = () => !!data() && (data()!.current.length > 0 || data()!.completed.length > 0)
+  const filtered = createMemo(() => {
+    const d = data()
+    const q = query().trim().toLowerCase()
+    if (!d || !q) return d
+    const matches = (e: DownloadEntry) => e.name.toLowerCase().includes(q) || (e.url?.toLowerCase().includes(q) ?? false) || (e.from?.toLowerCase().includes(q) ?? false)
+    return { ...d, current: d.current.filter(matches), completed: d.completed.filter(matches) }
   })
   // What a command says (Address copied) shows at the page's foot, as Settings' do.
   const run = (command: string, id?: string) => void call<{ said?: string } | null>({ do: command, ...(id ? { id } : {}) } as never).then(r => { announce(r?.said); return load() })
@@ -271,7 +282,12 @@ export function DownloadsPage() {
       </>
     }>
       <div class="dl-summary" classList={{ busy: !!data()?.current.some(e => e.state === 'downloading') }}>{summaryOf(data())}</div>
-      <DownloadsList data={data()} run={run} />
+      <Show when={hasAny()}>
+        <div style={{ 'margin-bottom': '12px' }}>
+          <Hunt value={query()} set={setQuery} prompt="Search downloads" />
+        </div>
+      </Show>
+      <DownloadsList data={filtered()} run={run} emptyText={query().trim() ? 'Nothing matches.' : undefined} />
       <Show when={said()}>{s => <div class="st-said" data-n={s().n}>{s().text}</div>}</Show>
     </PlatePage>
   )
