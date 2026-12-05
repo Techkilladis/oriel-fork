@@ -33,12 +33,12 @@ export function parseCSV(text: string): string[][] {
     else if (c === '\n' || c === '\r') {
       if (c === '\r' && text[i + 1] === '\n') i++
       row.push(field); field = ''
-      if (row.some(f => f)) rows.push(row)
+      if (row.some(Boolean)) rows.push(row)
       row = []
     } else field += c
   }
   row.push(field)
-  if (row.some(f => f)) rows.push(row)
+  if (row.some(Boolean)) rows.push(row)
   return rows
 }
 
