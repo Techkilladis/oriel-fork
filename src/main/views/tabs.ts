@@ -85,6 +85,29 @@ function historyOf(wc: WebContents): Keepsake | undefined {
   return entries.length ? { entries, index: nav.getActiveIndex() } : undefined
 }
 
+const PAGE_ISOLATED_WORLD = 1001
+
+const TYPED_SCRIPT = `(() => {
+  const kinds = new Set(['', 'text', 'email', 'url', 'tel', 'number'])
+  for (const el of document.querySelectorAll('textarea, input')) {
+    if (el.tagName === 'INPUT' && !kinds.has((el.getAttribute('type') || '').toLowerCase())) continue
+    if (el.value.trim() && el.value !== el.defaultValue) return true
+  }
+  for (const el of document.querySelectorAll('[contenteditable=""], [contenteditable="true"]')) {
+    if (el.dataset.searchTyped) return true
+  }
+  return false
+})()`
+
+/** Something typed and not sent, asked of the page apart from its own
+ * scripts; a page that doesn't answer in `timeoutMs` is passed over. */
+export async function probeTabTyping(id: string, timeoutMs = 3000): Promise<boolean> {
+  const wc = runtimes.get(id)?.contents
+  if (!wc || wc.isDestroyed()) return false
+  const answer = wc.executeJavaScriptInIsolatedWorld(PAGE_ISOLATED_WORLD, [{ code: TYPED_SCRIPT }]).catch(() => false)
+  return Promise.race([answer, new Promise<boolean>(r => setTimeout(() => r(true), timeoutMs))])
+}
+
 /** Has the page tell its history entry its scroll and typed fields now.
  * Chromium hears them only on a timer, 1 s while the page shows and 5 s
  * while it is hidden (a tab behind, a window minimized or covered), so a
@@ -106,7 +129,7 @@ export function tellHistory(wc: WebContents, wait = 500): Promise<void> {
     const heard = (_e: unknown, _url: string, main: boolean) => { if (main) finish() }
     const timer = setTimeout(finish, wait)
     wc.on('did-navigate-in-page', heard)
-    wc.executeJavaScriptInIsolatedWorld(1001, [{ code: 'try { history.replaceState(history.state, ""); true } catch { false }' }])
+    wc.executeJavaScriptInIsolatedWorld(PAGE_ISOLATED_WORLD, [{ code: 'try { history.replaceState(history.state, ""); true } catch { false }' }])
       .then(ok => { if (!ok) finish() }, finish)
   })
 }

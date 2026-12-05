@@ -10,7 +10,7 @@ import { handle } from '../router'
 import { model } from '../model/model'
 import { controllerFor, overlayFree, type WindowController } from '../views/window'
 import { need } from '../context'
-import { blankInFront, dismiss, edit, mem, putAway } from './commands'
+import { blankInFront, edit, handleInlineBlur, mem, putAway } from './commands'
 
 /** The places' rows: 9 above and below a line of 16, as Field.tsx's. */
 const ROW = 34
@@ -77,29 +77,12 @@ handle('field.lineAnchor', ({ rect }, ctx) => {
   placeLine(c)
 })
 
-/** When each window last lost the keys to another program. */
-const left = new WeakMap<WindowController, number>()
-model.on('window-opened', (id: string) => setImmediate(() => {
-  const c = controllerFor(id)
-  if (c) c.base.on('blur', () => left.set(c, Date.now()))
-}))
-
 /** The line's input let go of the keys: a click on the page or on the
  * interface puts the field away as Escape does, after a beat so a click on
  * one of its places, which takes the keys too, lands first. Going to another
  * program is not a click: the field stays as it was, as the Mac's monitor of
  * clicks leaves it. */
-handle('field.lineBlur', (_a, ctx) => {
-  const c = need(ctx)
-  const m = mem(c)
-  if (!m.inline || !m.editing) return
-  setTimeout(() => {
-    if (c.base.isDestroyed() || !m.inline || !m.editing) return
-    if (c.ui.webContents.isFocused() || c.overlay.webContents.isFocused()) return
-    if (Date.now() - (left.get(c) ?? 0) < 600) return
-    dismiss(c)
-  }, 150)
-})
+handle('field.lineBlur', (_a, ctx) => handleInlineBlur(need(ctx), 'line'))
 
 // The line gone from the window (the column or strip folded, the setting
 // turned off) with its field up: the field goes too.

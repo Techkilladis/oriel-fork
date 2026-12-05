@@ -15,11 +15,19 @@ export interface DownloadsCoreDeps {
   said(message: string): void
   now?: () => number
   onUpdateDownloadCancelled?: () => void
+  flashFrame?: () => void
+  getKeptEntries?: () => DownloadEntry[]
+  clearKeptEntries?: () => void
+  removeKeptEntry?: (id: ID) => void
+  onCancelLive?: (id: ID) => void
+  getFolderName?: (folder: string) => string
 }
 
-interface SyntheticLive {
+export interface LiveRecord {
   entry: DownloadEntry
-  synthetic: true
+  shy: boolean
+  synthetic: boolean
+  hasItem: boolean
 }
 
 export const UPDATE_DOWNLOAD_ID = 'update-download'
@@ -112,29 +120,35 @@ export function computeTaskbar(entries: readonly DownloadEntry[]): {
 
 export function createDownloadsCore(deps: DownloadsCoreDeps) {
   const now = deps.now ?? Date.now
-  const live = new Map<ID, SyntheticLive>()
+  const live = new Map<ID, LiveRecord>()
   const syntheticCompleted: DownloadEntry[] = []
   const peeks = new Map<ID, number>()
+  let updateCancelHandler: (() => void) | null = null
   let started = 0
   let doneUntil = 0
   let doneTimer: NodeJS.Timeout | null = null
   let tellTimer: NodeJS.Timeout | null = null
   const progressSaid: { value: number; mode: string }[] = []
 
+  const fireUpdateCancel = () => {
+    if (updateCancelHandler) updateCancelHandler()
+    else deps.onUpdateDownloadCancelled?.()
+  }
+
   function running(): boolean {
-    return [...live.values()].some(l => isGoingState(l.entry.state))
+    return [...live.values()].some(l => (l.hasItem || l.synthetic) && isGoingState(l.entry.state))
   }
 
   function progress(): number | null {
-    return computeProgress([...live.values()].map(l => l.entry))
+    return computeProgress([...live.values()].filter(l => l.hasItem || l.synthetic).map(l => l.entry))
   }
 
   function summary(): { active: number; speed: number; left: number | null } {
-    return computeSummary([...live.values()].map(l => l.entry))
+    return computeSummary([...live.values()].filter(l => (l.hasItem || l.synthetic) && !l.shy).map(l => l.entry))
   }
 
   function taskbar(): void {
-    const { value, mode } = computeTaskbar([...live.values()].map(l => l.entry))
+    const { value, mode } = computeTaskbar([...live.values()].filter(l => l.hasItem || l.synthetic).map(l => l.entry))
     const last = progressSaid[progressSaid.length - 1]
     if (last && last.value === value && last.mode === mode) return
     progressSaid.splice(0, progressSaid.length, { value, mode })
@@ -168,7 +182,7 @@ export function createDownloadsCore(deps: DownloadsCoreDeps) {
 
   function startUpdateDownload(version: string): ID {
     const entry = createSyntheticUpdateEntry(version, now())
-    live.set(UPDATE_DOWNLOAD_ID, { entry, synthetic: true })
+    live.set(UPDATE_DOWNLOAD_ID, { entry, shy: false, synthetic: true, hasItem: false })
     started++
     doneUntil = 0
     if (doneTimer) { clearTimeout(doneTimer); doneTimer = null }
@@ -176,6 +190,56 @@ export function createDownloadsCore(deps: DownloadsCoreDeps) {
     deps.said('Downloading update')
     changed()
     return UPDATE_DOWNLOAD_ID
+  }
+
+  function addLive(id: ID, entry: DownloadEntry, opts: { shy: boolean; winId: ID | null; sayText?: string }): LiveRecord {
+    const rec: LiveRecord = { entry, shy: opts.shy, synthetic: false, hasItem: true }
+    live.set(id, rec)
+    started++
+    doneUntil = 0
+    if (doneTimer) { clearTimeout(doneTimer); doneTimer = null }
+    triggerPeek(opts.winId)
+    if (opts.sayText) deps.said(opts.sayText)
+    changed()
+    return rec
+  }
+
+  function getLive(id: ID): LiveRecord | undefined {
+    return live.get(id)
+  }
+
+  function liveValues(): IterableIterator<LiveRecord> {
+    return live.values()
+  }
+
+  function liveCount(): number {
+    return live.size
+  }
+
+  function markItemDetached(id: ID): void {
+    const l = live.get(id)
+    if (l) l.hasItem = false
+  }
+
+  function completeLive(id: ID, opts?: { flash?: boolean; sayText?: string }): void {
+    live.delete(id)
+    settle(true)
+    if (opts?.sayText) deps.said(opts.sayText)
+    if (opts?.flash) deps.flashFrame?.()
+    changed()
+  }
+
+  function failLive(id: ID, opts?: { remove?: boolean; sayText?: string }): void {
+    if (opts?.remove) live.delete(id)
+    settle(false)
+    if (opts?.sayText) deps.said(opts.sayText)
+    changed()
+  }
+
+  function cancelLive(id: ID): void {
+    live.delete(id)
+    settle(false)
+    changed()
   }
 
   function settle(succeeded: boolean): void {
@@ -204,6 +268,7 @@ export function createDownloadsCore(deps: DownloadsCoreDeps) {
     if (existingIdx >= 0) syntheticCompleted.splice(existingIdx, 1)
     syntheticCompleted.unshift(completedEntry)
     deps.said('Update downloaded')
+    deps.flashFrame?.()
     changed()
   }
 
@@ -243,18 +308,20 @@ export function createDownloadsCore(deps: DownloadsCoreDeps) {
   function cancelDownload(id: ID): void {
     const l = live.get(id)
     if (!l) return
+    if (!l.synthetic) deps.onCancelLive?.(id)
     live.delete(id)
     settle(false)
-    if (l.synthetic) deps.onUpdateDownloadCancelled?.()
+    if (l.synthetic) fireUpdateCancel()
     changed()
   }
 
   function removeDownload(id: ID): void {
     const l = live.get(id)
     if (l) {
+      if (!l.synthetic) deps.onCancelLive?.(id)
       live.delete(id)
       settle(false)
-      if (l.synthetic && isGoingState(l.entry.state)) deps.onUpdateDownloadCancelled?.()
+      if (l.synthetic && isGoingState(l.entry.state)) fireUpdateCancel()
       changed()
       return
     }
@@ -262,15 +329,35 @@ export function createDownloadsCore(deps: DownloadsCoreDeps) {
     if (idx >= 0) {
       syntheticCompleted.splice(idx, 1)
       changed()
+      return
     }
+    deps.removeKeptEntry?.(id)
+    changed()
+  }
+
+  function clearCompleted(): void {
+    syntheticCompleted.length = 0
+    deps.clearKeptEntries?.()
+    changed()
   }
 
   function listed(): { current: DownloadEntry[]; completed: DownloadEntry[]; folder: string; folderName: string } {
-    const current = [...live.values()].map(l => ({ ...l.entry }))
-    const completed = syntheticCompleted.map(e => ({ ...e }))
+    const current = [...live.values()].filter(l => !l.shy).map(l => ({ ...l.entry }))
+    const completed = [
+      ...syntheticCompleted.map(e => ({ ...e })),
+      ...(deps.getKeptEntries?.() ?? []),
+    ]
     const folder = deps.getDownloadsFolder()
-    const folderName = folder.split(/[\\/]/).filter(Boolean).pop() ?? 'Downloads'
+    const folderName = deps.getFolderName?.(folder) ?? (folder.split(/[\\/]/).filter(Boolean).pop() ?? 'Downloads')
     return { current, completed, folder, folderName }
+  }
+
+  function getSyntheticCompleted(): readonly DownloadEntry[] {
+    return syntheticCompleted
+  }
+
+  function onUpdateDownloadCancel(cb: (() => void) | null): void {
+    updateCancelHandler = cb
   }
 
   function settingsPart(windowId: ID, isOpen = false) {
@@ -287,10 +374,20 @@ export function createDownloadsCore(deps: DownloadsCoreDeps) {
   }
 
   return {
+    addLive,
+    getLive,
+    liveValues,
+    liveCount,
+    markItemDetached,
+    completeLive,
+    failLive,
+    cancelLive,
+    notifyChanged: changed,
     startUpdateDownload,
     progressUpdateDownload,
     completeUpdateDownload,
     failUpdateDownload,
+    onUpdateDownloadCancel,
     isSynthetic,
     openDownload,
     revealDownload,
@@ -298,7 +395,9 @@ export function createDownloadsCore(deps: DownloadsCoreDeps) {
     copyDownloadAddress,
     cancelDownload,
     removeDownload,
+    clearCompleted,
     listed,
+    getSyntheticCompleted,
     settingsPart,
     flushNotifications,
     progressSaid,

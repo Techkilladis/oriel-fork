@@ -43,13 +43,17 @@ export type Message =
 let channel: BroadcastChannel | null = null
 const listeners = new Set<(m: Message) => void>()
 
-function open(): BroadcastChannel {
-  if (!channel) {
+function open(): BroadcastChannel | null {
+  if (!channel && typeof BroadcastChannel !== 'undefined') {
     channel = new BroadcastChannel('oriel-tabs-ui')
     channel.onmessage = e => { for (const l of listeners) l(e.data as Message) }
   }
   return channel
 }
 
-export function post(m: Message): void { open().postMessage(m) }
+export function post(m: Message): void {
+  const ch = open()
+  if (ch) ch.postMessage(m)
+  else for (const l of listeners) l(m)
+}
 export function listen(f: (m: Message) => void): () => void { open(); listeners.add(f); return () => listeners.delete(f) }

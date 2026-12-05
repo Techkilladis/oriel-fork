@@ -3,7 +3,7 @@
 // longest left first, one at a time; never one with a reason to stay awake.
 
 import { model, type TabRecord } from '../model/model'
-import { runtimes, onPageSession } from '../views/tabs'
+import { probeTabTyping, runtimes } from '../views/tabs'
 import { savingPower } from '../window/power'
 import { testEnv } from '../testhooks'
 import {
@@ -86,25 +86,10 @@ export function keptAwake(t: TabRecord): boolean {
   return (model.pref<string[]>('tabs.awakeSites') ?? []).includes(site)
 }
 
-const typedScript = `(() => {
-  const kinds = new Set(['', 'text', 'email', 'url', 'tel', 'number'])
-  for (const el of document.querySelectorAll('textarea, input')) {
-    if (el.tagName === 'INPUT' && !kinds.has((el.getAttribute('type') || '').toLowerCase())) continue
-    if (el.value.trim() && el.value !== el.defaultValue) return true
-  }
-  for (const el of document.querySelectorAll('[contenteditable=""], [contenteditable="true"]')) {
-    if (el.dataset.searchTyped) return true
-  }
-  return false
-})()`
-
 /** Something typed and not sent, asked of the page apart from its own
- * scripts; a page that doesn't answer in 3 s is passed over (PageDrafts). */
-export async function holdsTyping(id: string): Promise<boolean> {
-  const wc = runtimes.get(id)?.contents
-  if (!wc) return false
-  const answer = wc.executeJavaScriptInIsolatedWorld(1001, [{ code: typedScript }]).catch(() => false)
-  return Promise.race([answer, new Promise(r => setTimeout(() => r(true), 3000))]) as Promise<boolean>
+ * scripts; a page that doesn't answer in time is passed over (PageDrafts). */
+export function holdsTyping(id: string): Promise<boolean> {
+  return probeTabTyping(id, memoryTight() ? 1000 : 3000)
 }
 
 /** Sleep.sleep: checked again at each step, since you may be back by then. */
@@ -154,22 +139,28 @@ export async function sleepIdle(within = sleepAfter()): Promise<string[]> {
   }
 }
 
-/** Every min(60, max(5, wait/4)) s, worked out once at launch (§9.22). */
+/** Every min(60, max(5, wait/4)) s, recomputed dynamically as memory pressure
+ * or sleep pace changes (§9.22). */
 let timer: NodeJS.Timeout | null = null
-export function startSleeping(): void {
-  if (timer) return
+let started = false
+
+function scheduleNextSleep(): void {
+  if (!started) return
+  if (timer) { clearTimeout(timer); timer = null }
   const every = Math.min(60, Math.max(5, sleepAfter() / 4))
-  timer = setInterval(() => { void sleepIdle() }, every * 1000)
+  timer = setTimeout(() => {
+    timer = null
+    void sleepIdle().finally(scheduleNextSleep)
+  }, every * 1000)
   timer.unref?.()
 }
 
-// A download keeps its tab awake while it runs (§9.23).
-onPageSession(s => {
-  s.on('will-download', (_e, item, wc) => {
-    const entry = [...runtimes.entries()].find(([, r]) => r.contents === wc)
-    const t = entry && model.tabs.get(entry[0])
-    if (!t) return
-    t.downloads = (t.downloads ?? 0) + 1
-    item.once('done', () => { const x = model.tabs.get(t.id); if (x) x.downloads = Math.max(0, (x.downloads ?? 1) - 1) })
-  })
+export function startSleeping(): void {
+  if (started) return
+  started = true
+  scheduleNextSleep()
+}
+
+model.on('window-changed', (_id: string, slices: string[]) => {
+  if (started && slices.includes('prefs')) scheduleNextSleep()
 })

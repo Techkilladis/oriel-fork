@@ -26,29 +26,15 @@ import { allControllers, registerSlice, type WindowController } from '../views/w
 import { openInternal, scheme, tellPages } from './internal'
 import { downloadsFolder, probeAnswers, said } from './prefs'
 import { markAllSettings, settingsPart, showPanel, hidePanel, markSettings } from './slice'
-import {
-  UPDATE_DOWNLOAD_ID,
-  applySyntheticUpdateProgress,
-  completeSyntheticUpdateEntry,
-  computeProgress,
-  computeSummary,
-  computeTaskbar,
-  createSyntheticUpdateEntry,
-  failSyntheticUpdateEntry,
-} from './downloadsCore'
+import { createDownloadsCore } from './downloadsCore'
 
 /** downloads.json, as Loot.swift writes it: date in seconds since 2001;
  * `size` (bytes) is Oriel's, for the list. */
 interface Keep { name: string; from: string; path: string; date: number; address?: string; size?: number }
 
-interface Live {
-  entry: DownloadEntry
+interface ItemRuntime {
   item: DownloadItem | null
   session: Session | null
-  /** A private tab's: never listed, never kept. */
-  shy: boolean
-  /** Synthetic browser-level entry (e.g. differential update): never persisted or opened on disk. */
-  synthetic?: boolean
   /** The name a retry is numbered afresh from. */
   retryName: string
   /** When bytes last came in, for Stalled. */
@@ -58,20 +44,10 @@ interface Live {
   sampledBytes?: number
 }
 
-const live = new Map<ID, Live>()
-const syntheticCompleted: DownloadEntry[] = []
-let updateCancelHandler: (() => void) | null = null
-/** The last one in: the button says so (arrow.down) until then, and goes
- * if nothing else keeps it (Fetches.settle, linger 5 s). */
-let doneUntil = 0
-let doneTimer: NodeJS.Timeout | null = null
-const LINGER = 5000
+const items = new Map<ID, ItemRuntime>()
 let kept: Keep[] = []
 let loaded = false
-let started = 0
 const open = new Set<ID>()
-/** Downloads started from each window: its card shows for a few seconds on each (downloads.peek). */
-const peeks = new Map<ID, number>()
 /** Paths being written now, so two files of one name don't take the same one. */
 const taken = new Set<string>()
 
@@ -83,23 +59,65 @@ function saveKept(): void { writeJSON('downloads.json', () => kept) }
 
 const say = (text: string) => { said.push(text) }
 
+const core = createDownloadsCore({
+  getPref: <T>(key: string) => model.pref<T>(key),
+  getDownloadsFolder: downloadsFolder,
+  getFolderName: (folder) => path.basename(folder),
+  getWindowIds: () => {
+    const ids = allControllers().map(w => w.record.id)
+    const idSet = new Set(ids)
+    for (const k of cards.keys()) if (!idSet.has(k)) cards.delete(k)
+    return ids
+  },
+  getActiveWindowId: () => windowFor(null)?.record.id ?? null,
+  markAllSettings,
+  markDownloadsSlice: () => { for (const c of allControllers()) c.mark('downloads') },
+  tellDownloadsPages: (data) => { tellPages('downloads', data, 'downloads') },
+  setTaskbarProgress: (value, mode) => {
+    for (const c of allControllers()) {
+      try { c.base.setProgressBar(value, { mode }) } catch {}
+    }
+  },
+  said: say,
+  flashFrame: flash,
+  getKeptEntries: () => keptList().map((k): DownloadEntry => {
+    const seen = k.path ? lookAt(k.path) : { there: false }
+    return {
+      id: `kept:${k.path}`, name: k.name, from: k.from, path: k.path, url: k.address, received: 0, total: 0, state: 'completed',
+      canResume: false, canRetry: false, date: fromAppleDate(k.date), there: seen.there, size: seen.there ? seen.size : k.size,
+    }
+  }),
+  clearKeptEntries: () => { kept = []; saveKept() },
+  removeKeptEntry: (id) => {
+    if (!id.startsWith('kept:')) return
+    const keep = keptList().find(k => `kept:${k.path}` === id)
+    if (keep) { kept = keptList().filter(k => k !== keep); saveKept() }
+  },
+  onCancelLive: (id) => {
+    const rt = items.get(id)
+    if (rt && unfinished(rt.item)) rt.item!.cancel()
+    items.delete(id)
+  },
+})
+
+export const progressSaid = core.progressSaid
+
 /** Speed (bytes a second) and time left (seconds) of one download, from
  * Chromium's own rate where it gives one, else the bytes since the last
  * sample; smoothed, so the numbers don't jump with every packet. Nothing
  * while it isn't coming in (paused, failed, stalled). */
-function measure(l: Live, now = Date.now()): void {
-  const e = l.entry
-  if (e.state !== 'downloading' || !l.item || e.stalled) { e.speed = e.state === 'downloading' && l.item ? 0 : undefined; e.left = undefined; l.sampledAt = undefined; return }
-  if (l.sampledAt === undefined) { l.sampledAt = now; l.sampledBytes = e.received; return }
-  const dt = (now - l.sampledAt) / 1000
+function measure(entry: DownloadEntry, rt: ItemRuntime, now = Date.now()): void {
+  if (entry.state !== 'downloading' || !rt.item || entry.stalled) { entry.speed = entry.state === 'downloading' && rt.item ? 0 : undefined; entry.left = undefined; rt.sampledAt = undefined; return }
+  if (rt.sampledAt === undefined) { rt.sampledAt = now; rt.sampledBytes = entry.received; return }
+  const dt = (now - rt.sampledAt) / 1000
   if (dt < 0.4) return
   let rate = 0
-  try { rate = l.item.getCurrentBytesPerSecond() } catch {}
-  if (!(rate > 0)) rate = Math.max(0, (e.received - (l.sampledBytes ?? e.received)) / dt)
-  l.sampledAt = now
-  l.sampledBytes = e.received
-  e.speed = e.speed ? Math.round(e.speed * 0.65 + rate * 0.35) : Math.round(rate)
-  e.left = e.total > 0 && e.speed > 0 ? Math.max(0, Math.round((e.total - e.received) / e.speed)) : undefined
+  try { rate = rt.item.getCurrentBytesPerSecond() } catch {}
+  if (!(rate > 0)) rate = Math.max(0, (entry.received - (rt.sampledBytes ?? entry.received)) / dt)
+  rt.sampledAt = now
+  rt.sampledBytes = entry.received
+  entry.speed = entry.speed ? Math.round(entry.speed * 0.65 + rate * 0.35) : Math.round(rate)
+  entry.left = entry.total > 0 && entry.speed > 0 ? Math.max(0, Math.round((entry.total - entry.received) / entry.speed)) : undefined
 }
 
 /** Only the last part of a name a page gives: never a path out of the folder. */
@@ -149,15 +167,6 @@ function windowFor(tab: ID | null): WindowController | null {
   return (win && allControllers().find(c => c.record.id === win.id)) || allControllers().find(c => c.base.isFocused()) || allControllers()[0] || null
 }
 
-function triggerPeek(tab: ID | null): void {
-  if (model.pref<boolean>('downloads.peek') === false) return
-  const c = windowFor(tab)
-  if (c) peeks.set(c.record.id, (peeks.get(c.record.id) ?? 0) + 1)
-  // Windows closed since: their counts go.
-  const ids = new Set(allControllers().map(w => w.record.id))
-  for (const k of peeks.keys()) if (!ids.has(k)) { peeks.delete(k); cards.delete(k) }
-}
-
 // arriving
 
 /** A file already chosen for an address about to arrive: the page menu's
@@ -166,7 +175,9 @@ export const placeFor = new Map<string, string>()
 
 async function arrive(s: Session, item: DownloadItem, wc: WebContents | null): Promise<void> {
   const tab = tabOf(wc)
-  const shy = !s.isPersistent() || !!(tab && model.tabs.get(tab)?.shy)
+  const tabRecord = tab ? model.tabs.get(tab) : undefined
+  if (tabRecord) tabRecord.downloads = (tabRecord.downloads ?? 0) + 1
+  const shy = !s.isPersistent() || !!tabRecord?.shy
   const url = item.getURLChain()[0] ?? item.getURL()
   const retried = takeRetry(item)
   const name = fileName(retried ?? item.getFilename())
@@ -192,69 +203,65 @@ async function arrive(s: Session, item: DownloadItem, wc: WebContents | null): P
     received: 0, total: item.getTotalBytes(), state: 'downloading', canResume: false, canRetry: /^https?:/i.test(url) && item.getURLChain().length > 0,
     date: Date.now(),
   }
-  live.set(id, { entry, item, session: s, shy, retryName: retried ?? name, moved: Date.now() })
+  const rt: ItemRuntime = { item, session: s, retryName: retried ?? name, moved: Date.now() }
+  items.set(id, rt)
+  core.addLive(id, entry, {
+    shy,
+    winId: windowFor(tab)?.record.id ?? null,
+    sayText: `Downloading ${entry.name}`,
+  })
   watchStalls()
-  started++
-  doneUntil = 0
-  // The card shows by the button in the window it came from, for a few
-  // seconds (Settings › Downloads › Show downloads as they start).
-  triggerPeek(tab)
-  say(`Downloading ${entry.name}`)
   item.on('updated', (_e, state) => {
     const before = entry.received
     entry.received = item.getReceivedBytes()
-    const l = live.get(id)
-    if (l && entry.received > before) { l.moved = Date.now(); entry.stalled = false }
+    if (entry.received > before) { rt.moved = Date.now(); entry.stalled = false }
     entry.total = item.getTotalBytes()
     if (!entry.path && item.getSavePath()) { entry.path = item.getSavePath(); entry.name = path.basename(entry.path) }
     // Cut off (the network, the server) is a failure that may resume, never
     // a pause: Paused is only ever what you asked for.
     const was = entry.state
     entry.state = state === 'interrupted' ? 'failed' : item.isPaused() ? 'paused' : 'downloading'
-    if (entry.state === 'failed' && was !== 'failed') { say('Download failed'); settle(false) }
+    if (entry.state === 'failed' && was !== 'failed') core.failLive(id, { sayText: 'Download failed' })
     entry.canResume = item.canResume()
     entry.error = state === 'interrupted' ? (entry.canResume ? 'The connection was lost.' : 'The download failed.') : undefined
-    if (l) measure(l)
+    measure(entry, rt)
     if (entry.state === 'downloading') watchStalls()
-    changed()
+    core.notifyChanged()
   })
   item.once('done', (_e, state) => {
+    if (tab) {
+      const t = model.tabs.get(tab)
+      if (t) t.downloads = Math.max(0, (t.downloads ?? 1) - 1)
+    }
     if (entry.path) taken.delete(entry.path)
     entry.received = item.getReceivedBytes()
     if (!entry.path && item.getSavePath()) { entry.path = item.getSavePath(); entry.name = path.basename(entry.path) }
-    const l = live.get(id)
-    if (l) l.item = null
+    rt.item = null
+    core.markItemDetached(id)
     entry.speed = undefined
     entry.left = undefined
     if (state === 'completed') {
-      live.delete(id)
-      settle(true)
       if (entry.path) looked.delete(entry.path)
       if (entry.path && process.platform === 'win32') markDownloaded(entry.path, url)
-      if (shy) say(`Saved ${entry.name}`)
-      else {
+      if (!shy) {
         const list = keptList().filter(k => k.path !== entry.path)
         list.unshift({ name: entry.name, from: entry.from, path: entry.path ?? '', date: toAppleDate(Date.now()), ...(entry.url ? { address: entry.url } : {}), ...(entry.received > 0 ? { size: entry.received } : {}) })
         kept = list.slice(0, 50)
         saveKept()
-        say(`Saved ${entry.name}`)
       }
-      flash()
+      core.completeLive(id, { flash: true, sayText: `Saved ${entry.name}` })
     } else if (state === 'cancelled') {
-      live.delete(id)
-      settle(false)
+      items.delete(id)
+      core.cancelLive(id)
     } else {
       entry.state = 'failed'
       entry.canResume = false
       entry.error = 'The download failed.'
-      settle(false)
-      say('Download failed')
       // A private download that failed leaves nothing behind (06 §3.1).
-      if (shy) { live.delete(id); if (entry.path) try { unlinkSync(entry.path) } catch {} }
+      if (shy) { items.delete(id); if (entry.path) try { unlinkSync(entry.path) } catch {} }
+      core.failLive(id, { remove: shy, sayText: 'Download failed' })
     }
-    changed()
   })
-  changed()
 }
 
 /** Windows' mark of the web, as a browser's download wears it (06 §3.1):
@@ -284,51 +291,6 @@ const unfinished = (item: DownloadItem | null) => !!item && item.getState() !== 
 
 onPageSession(s => s.on('will-download', (_e, item, wc) => { void arrive(s, item, wc) }))
 
-// telling
-
-let tellTimer: NodeJS.Timeout | null = null
-/** What the taskbar was told last, for the bench. */
-export const progressSaid: { value: number; mode: string }[] = []
-
-function changed(): void {
-  markAllSettings()
-  for (const c of allControllers()) c.mark('downloads')
-  if (tellTimer) return
-  tellTimer = setTimeout(() => { tellTimer = null; tellPages('downloads', listed(), 'downloads'); taskbar() }, 50)
-}
-
-/** A download coming in: stopped and failed ones are no activity (Fetches.running). */
-function running(): boolean {
-  return [...live.values()].some(l => (l.item || l.synthetic) && ['downloading', 'resuming', 'pausing'].includes(l.entry.state))
-}
-
-/** The last one in, the circle says so for 5 s, then goes; one that failed
- * with nothing else running takes it away at once (Fetches.settle). */
-function settle(succeeded: boolean): void {
-  if (running()) return
-  if (doneTimer) { clearTimeout(doneTimer); doneTimer = null }
-  if (!succeeded) { doneUntil = 0; return }
-  doneUntil = Date.now() + LINGER
-  doneTimer = setTimeout(() => { doneTimer = null; changed() }, LINGER + 20)
-  doneTimer.unref?.()
-}
-const done = () => !running() && Date.now() < doneUntil
-
-function progress(): number | null {
-  return computeProgress([...live.values()].filter(l => l.item || l.synthetic).map(l => l.entry))
-}
-
-/** Everything coming in, summed on the taskbar button (studio/06 §3.2). */
-function taskbar(): void {
-  const { value, mode } = computeTaskbar([...live.values()].filter(l => l.item || l.synthetic).map(l => l.entry))
-  const last = progressSaid[progressSaid.length - 1]
-  if (last && last.value === value && last.mode === mode) return
-  progressSaid.splice(0, progressSaid.length, { value, mode })
-  for (const c of allControllers()) {
-    try { c.base.setProgressBar(value, { mode: mode as 'none' | 'normal' | 'indeterminate' | 'paused' }) } catch {}
-  }
-}
-
 // Stalled (Search 1.0.21): a download with nothing coming in for this long says so, and says
 // Downloading again the moment bytes come. Looked at every 2 seconds while one is going.
 const STALL = Number(testEnv('ORIEL_STALL_MS')) || 10_000
@@ -337,20 +299,23 @@ function watchStalls(): void {
   if (stallTimer) return
   stallTimer = setInterval(() => {
     let touched = false, going = false
-    for (const l of live.values()) {
-      if (!l.item) continue
-      if (l.entry.state === 'downloading' || l.entry.stalled) going = true
-      const stalled = l.entry.state === 'downloading' && Date.now() - (l.moved ?? Date.now()) >= STALL
-      if (stalled !== !!l.entry.stalled) { l.entry.stalled = stalled; touched = true }
+    for (const [id, rt] of items) {
+      if (!rt.item) continue
+      const l = core.getLive(id)
+      if (!l) continue
+      const entry = l.entry
+      if (entry.state === 'downloading' || entry.stalled) going = true
+      const stalled = entry.state === 'downloading' && Date.now() - (rt.moved ?? Date.now()) >= STALL
+      if (stalled !== !!entry.stalled) { entry.stalled = stalled; touched = true }
       // Nothing came in for a while: the speed falls, and the time left goes.
-      if (l.entry.state === 'downloading' && l.entry.speed && Date.now() - (l.moved ?? Date.now()) >= 2500) {
-        l.entry.speed = Math.round(l.entry.speed * 0.4)
-        if (l.entry.speed < 512) { l.entry.speed = 0; l.entry.left = undefined }
-        else if (l.entry.total > 0) l.entry.left = Math.round((l.entry.total - l.entry.received) / l.entry.speed)
+      if (entry.state === 'downloading' && entry.speed && Date.now() - (rt.moved ?? Date.now()) >= 2500) {
+        entry.speed = Math.round(entry.speed * 0.4)
+        if (entry.speed < 512) { entry.speed = 0; entry.left = undefined }
+        else if (entry.total > 0) entry.left = Math.round((entry.total - entry.received) / entry.speed)
         touched = true
       }
     }
-    if (touched) changed()
+    if (touched) core.notifyChanged()
     // Nothing coming in: no more looks until the next download.
     if (!going && stallTimer) { clearInterval(stallTimer); stallTimer = null }
   }, 1000)
@@ -377,60 +342,29 @@ function lookAt(file: string): { there: boolean; size?: number } {
   fsp.stat(file).then(st => ({ there: st.isFile(), size: st.size }), () => ({ there: false, size: undefined })).then(r => {
     const news = r.there !== now.there || r.size !== now.size
     Object.assign(now, r, { at: Date.now(), asking: false })
-    if (news) changed()
+    if (news) core.notifyChanged()
   })
   return now
-}
-
-function listed(): { current: DownloadEntry[]; completed: DownloadEntry[]; folder: string; folderName: string } {
-  const current = [...live.values()].filter(l => !l.shy).map(l => ({ ...l.entry }))
-  const completed = [
-    ...syntheticCompleted.map(e => ({ ...e })),
-    ...keptList().map((k): DownloadEntry => {
-      const seen = k.path ? lookAt(k.path) : { there: false }
-      return {
-        id: `kept:${k.path}`, name: k.name, from: k.from, path: k.path, url: k.address, received: 0, total: 0, state: 'completed',
-        canResume: false, canRetry: false, date: fromAppleDate(k.date), there: seen.there, size: seen.there ? seen.size : k.size,
-      }
-    }),
-  ]
-  return { current, completed, folder: downloadsFolder(), folderName: path.basename(downloadsFolder()) }
-}
-
-/** What is coming in, summed: for the button's tooltip and the card's head. */
-function summary(): { active: number; speed: number; left: number | null } {
-  return computeSummary([...live.values()].filter(l => (l.item || l.synthetic) && !l.shy).map(l => l.entry))
 }
 
 /** The skeleton's DownloadView, for any module drawing a list of its own. */
 // Made from what's kept, without asking the disk whether each file is still
 // there (the view has no place for it): it is made on every change.
 registerSlice('downloads', (): DownloadView[] => [
-  ...[...live.values()].filter(l => !l.shy).map(({ entry: e }): DownloadView => ({ id: e.id, name: e.name, url: e.url ?? '', received: e.received, total: e.total, state: e.state === 'failed' ? 'interrupted' : 'progressing', path: e.path })),
-  ...syntheticCompleted.map((e): DownloadView => ({ id: e.id, name: e.name, url: '', received: e.received, total: e.total, state: 'completed' })),
+  ...[...core.liveValues()].filter(l => !l.shy).map(({ entry: e }): DownloadView => ({ id: e.id, name: e.name, url: e.url ?? '', received: e.received, total: e.total, state: e.state === 'failed' ? 'interrupted' : 'progressing', path: e.path })),
+  ...core.getSyntheticCompleted().map((e): DownloadView => ({ id: e.id, name: e.name, url: '', received: e.received, total: e.total, state: 'completed' })),
   ...keptList().map((k): DownloadView => ({ id: `kept:${k.path}`, name: k.name, url: k.address ?? '', received: 0, total: 0, state: 'completed', path: k.path })),
 ])
 
-settingsPart(c => ({
-  downloadsOpen: open.has(c.record.id),
-  // FetchDoor.shows: a download coming in or just in, one stopped or failed
-  // still listed, Always show the downloads button, or its list hanging.
-  // Finished ones in the list don't keep it (Fetching.swift:699-701).
-  downloadsButton: live.size > 0 || done() || !!model.pref<boolean>('downloads.button') || open.has(c.record.id),
-  downloadsProgress: progress(),
-  downloadsDone: done(),
-  downloadsStarted: started,
-  downloadsPeek: peeks.get(c.record.id) ?? 0,
-  downloadsNow: summary(),
-}))
+settingsPart(c => core.settingsPart(c.record.id, open.has(c.record.id)))
 
 // Always show the downloads button, ticked or unticked: the button at once.
 model.on('window-changed', (_id: string, slices: string[]) => { if (slices.includes('prefs')) markAllSettings() })
 
 // commands
 
-function find(id: ID): { live?: Live; keep?: Keep } {
-  const l = live.get(id)
+function find(id: ID): { live?: ReturnType<typeof core.getLive>; keep?: Keep } {
+  const l = core.getLive(id)
   if (l) return { live: l }
   const keep = id.startsWith('kept:') ? keptList().find(k => `kept:${k.path}` === id) : undefined
   return { keep }
@@ -444,77 +378,65 @@ function openPath(p: string, how: 'open' | 'reveal'): void {
   else void shell.openPath(p)
 }
 
-handle('download.list', () => listed())
-handle('download.pause', ({ id }) => { const l = live.get(id); if (l?.item && !l.item.isPaused()) { l.item.pause(); l.entry.state = 'paused'; l.entry.canResume = l.item.canResume(); changed() } })
+handle('download.list', () => core.listed())
+handle('download.pause', ({ id }) => {
+  const l = core.getLive(id)
+  const rt = items.get(id)
+  if (l && rt?.item && !rt.item.isPaused()) {
+    rt.item.pause()
+    l.entry.state = 'paused'
+    l.entry.canResume = rt.item.canResume()
+    core.notifyChanged()
+  }
+})
 handle('download.resume', ({ id }) => {
-  const l = live.get(id)
-  if (!l?.item || !l.item.canResume()) return
+  const l = core.getLive(id)
+  const rt = items.get(id)
+  if (!l || !rt?.item || !rt.item.canResume()) return
   l.entry.state = 'resuming'
   l.entry.error = undefined
   // Counted from now: a download paused a while isn't Stalled the moment it resumes.
-  l.moved = Date.now()
+  rt.moved = Date.now()
   l.entry.stalled = false
-  l.item.resume()
+  rt.item.resume()
   watchStalls()
-  changed()
+  core.notifyChanged()
 })
 handle('download.retry', ({ id }) => {
   // From the beginning, numbered afresh from the name asked for (Browser.swift:9838).
-  const l = live.get(id)
-  if (!l || l.synthetic || (!l.entry.url && !l.item)) return
+  const l = core.getLive(id)
+  const rt = items.get(id)
+  if (!l || l.synthetic || (!l.entry.url && !rt?.item)) return
   // From the address the download started at: the last one of a redirect is often
   // a link that only lasts a while (a store's, a cloud drive's).
-  const url = l.item?.getURLChain()[0] ?? l.item?.getURL() ?? l.entry.url!
-  live.delete(id)
+  const url = rt?.item?.getURLChain()[0] ?? rt?.item?.getURL() ?? l.entry.url!
+  core.cancelLive(id)
+  items.delete(id)
   // What was left of the broken one goes, and its name with it.
-  if (unfinished(l.item)) l.item!.cancel()
+  if (rt && unfinished(rt.item)) rt.item!.cancel()
   if (l.entry.path) { taken.delete(l.entry.path); try { if (l.entry.state !== 'completed') unlinkSync(l.entry.path) } catch {} }
-  retrying.set(url, l.retryName)
-  l.session?.downloadURL(url)
-  changed()
+  if (rt) retrying.set(url, rt.retryName)
+  rt?.session?.downloadURL(url)
 })
-handle('download.cancel', ({ id }) => {
-  const l = live.get(id)
-  if (!l) return
-  if (unfinished(l.item)) l.item!.cancel()
-  live.delete(id)
-  settle(false)
-  if (l.synthetic) updateCancelHandler?.()
-  changed()
-})
-handle('download.remove', ({ id }) => {
-  const { live: l, keep } = find(id)
-  if (l) {
-    if (unfinished(l.item)) l.item!.cancel()
-    live.delete(id)
-    settle(false)
-    if (l.synthetic && ['downloading', 'resuming', 'pausing'].includes(l.entry.state)) updateCancelHandler?.()
-  }
-  const synIdx = syntheticCompleted.findIndex(e => e.id === id)
-  if (synIdx >= 0) syntheticCompleted.splice(synIdx, 1)
-  if (keep) { kept = keptList().filter(k => k !== keep); saveKept() }
-  changed()
-})
-handle('download.clear', () => { kept = []; syntheticCompleted.length = 0; saveKept(); changed() })
-function isSynthetic(id: ID): boolean {
-  return id === UPDATE_DOWNLOAD_ID || !!live.get(id)?.synthetic || syntheticCompleted.some(e => e.id === id)
-}
+handle('download.cancel', ({ id }) => core.cancelDownload(id))
+handle('download.remove', ({ id }) => core.removeDownload(id))
+handle('download.clear', () => core.clearCompleted())
 
 handle('download.open', ({ id }) => {
-  if (isSynthetic(id)) return
+  if (core.isSynthetic(id)) return
   const { live: l, keep } = find(id)
   const p = keep?.path ?? (l?.entry.state === 'completed' ? l.entry.path : undefined)
   if (p && existsSync(p)) openPath(p, 'open')
 })
 handle('download.reveal', ({ id }) => {
-  if (isSynthetic(id)) return
+  if (core.isSynthetic(id)) return
   const { live: l, keep } = find(id)
   const p = keep?.path ?? l?.entry.path
   if (p) openPath(p, 'reveal')
 })
 // Copy Address, from a row's button or its right-click, coming in or kept ("Address copied", Browser.swift:2728).
 handle('download.copy', ({ id }) => {
-  if (isSynthetic(id)) return { said: null }
+  if (core.isSynthetic(id)) return { said: null }
   const { live: l, keep } = find(id)
   const a = keep?.address ?? l?.entry.url
   if (!a) return { said: null }
@@ -530,7 +452,7 @@ handle('download.folder', () => openPath(downloadsFolder(), 'open'))
  * still there; the drag starts from the page the row is in. */
 const dragged: string[] = []
 handle('download.drag', async ({ id, from }, ctx) => {
-  if (isSynthetic(id)) return { dragged: false }
+  if (core.isSynthetic(id)) return { dragged: false }
   const { keep } = find(id)
   const file = keep?.path
   if (!file || !existsSync(file)) return { dragged: false }
@@ -552,9 +474,9 @@ const BLANK_ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAA
 export function forgetDownloadAddresses(): void {
   let touched = false
   for (const k of keptList()) if (k.address) { delete k.address; touched = true }
-  for (const l of live.values()) if (l.entry.url) { l.entry.url = undefined }
+  for (const l of core.liveValues()) if (l.entry.url) { l.entry.url = undefined }
   if (touched) saveKept()
-  changed()
+  core.notifyChanged()
 }
 
 /** Downloads, wherever Settings › Downloads › Open Downloads says; the
@@ -639,52 +561,12 @@ function watchCards(): void {
 }
 
 /** Coordination interface for the synthetic differential update download entry. */
-export function startUpdateDownload(version: string): ID {
-  const entry = createSyntheticUpdateEntry(version, Date.now())
-  live.set(UPDATE_DOWNLOAD_ID, { entry, item: null, session: null, shy: false, synthetic: true, retryName: entry.name })
-  started++
-  doneUntil = 0
-  if (doneTimer) { clearTimeout(doneTimer); doneTimer = null }
-  triggerPeek(null)
-  say('Downloading update')
-  changed()
-  return UPDATE_DOWNLOAD_ID
-}
-
-export function progressUpdateDownload(p: DownloadProgress): void {
-  const l = live.get(UPDATE_DOWNLOAD_ID)
-  if (!l || l.entry.state !== 'downloading') return
-  applySyntheticUpdateProgress(l.entry, p)
-  changed()
-}
-
-export function completeUpdateDownload(): void {
-  const l = live.get(UPDATE_DOWNLOAD_ID)
-  if (!l) return
-  live.delete(UPDATE_DOWNLOAD_ID)
-  settle(true)
-  const completedEntry = completeSyntheticUpdateEntry(l.entry, Date.now())
-  const existingIdx = syntheticCompleted.findIndex(e => e.id === UPDATE_DOWNLOAD_ID)
-  if (existingIdx >= 0) syntheticCompleted.splice(existingIdx, 1)
-  syntheticCompleted.unshift(completedEntry)
-  say('Update downloaded')
-  flash()
-  changed()
-}
-
-export function failUpdateDownload(error = 'The download failed.'): void {
-  const l = live.get(UPDATE_DOWNLOAD_ID)
-  if (!l) return
-  failSyntheticUpdateEntry(l.entry, error)
-  settle(false)
-  say('Update download failed')
-  changed()
-}
-
-export function onUpdateDownloadCancel(cb: (() => void) | null): void {
-  updateCancelHandler = cb
-}
+export const startUpdateDownload = (version: string): ID => core.startUpdateDownload(version)
+export const progressUpdateDownload = (p: DownloadProgress): void => core.progressUpdateDownload(p)
+export const completeUpdateDownload = (): void => core.completeUpdateDownload()
+export const failUpdateDownload = (error?: string): void => core.failUpdateDownload(error)
+export const onUpdateDownloadCancel = (cb: (() => void) | null): void => core.onUpdateDownloadCancel(cb)
 
 /** For the bench: the save dialog's answer in a test world. */
-export function downloadsState() { return { ...listed(), progress: progressSaid.slice(-1)[0] ?? null, live: live.size, dragged: dragged.slice(-10) } }
+export function downloadsState() { return { ...core.listed(), progress: progressSaid.slice(-1)[0] ?? null, live: core.liveCount(), dragged: dragged.slice(-10) } }
 void dialog

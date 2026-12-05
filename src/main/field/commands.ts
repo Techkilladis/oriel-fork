@@ -347,6 +347,12 @@ function askFocus(c: WindowController, m: Memory): void {
   }, 0)
 }
 
+function clearReveal(c: WindowController, m: Memory, close: boolean): void {
+  if (!m.reveal) return
+  m.reveal = false
+  unpinReveal(c, close)
+}
+
 /** ⌘L: the page's address, selected whole; pressed again, put away. `inline`:
  * in the address line's row, where a click on it or ⌘L with it shown brings
  * the same field (studio/03 §1.6); a blank tab's field is its own. */
@@ -358,7 +364,7 @@ export function edit(c: WindowController, inline = false): void {
   m.summoning = false
   m.cycling = false
   m.launching = false
-  if (m.reveal) { m.reveal = false; unpinReveal(c, false) }
+  clearReveal(c, m, false)
   const active = activeOf(c)
   m.typed = words ?? (active && !active.empty ? shownAddress(active.url) : '')
   m.editing = true
@@ -411,7 +417,7 @@ export function searchTabsKey(c: WindowController, held: boolean): void {
 function summon(c: WindowController, held: boolean): void {
   const m = mem(c)
   const words = wordsToCarry(c, m) ?? ''
-  if (m.reveal) { m.reveal = false; unpinReveal(c, false) }
+  clearReveal(c, m, false)
   m.chip = null
   m.launching = false
   m.inline = false
@@ -489,7 +495,7 @@ export function launch(c: WindowController, group?: string): boolean {
   // ⌘T was put away with, selected whole, so typing over them costs nothing.
   const words = wordsToCarry(c, m) ?? m.launchDraft
   m.launchDraft = ''
-  if (m.reveal) { m.reveal = false; unpinReveal(c, false) }
+  clearReveal(c, m, false)
   if (tabEditing(c)) cancelTabEdit(c)
   m.summoning = false
   m.summonHeld = false
@@ -993,21 +999,27 @@ handle('field.commit', async ({ index, text, newTab }, ctx) => {
   await submit(c, { newTab })
 })
 
-const revealWindowBlurred = new WeakMap<WindowController, number>()
+const windowBlurredAt = new WeakMap<WindowController, number>()
 model.on('window-opened', (id: string) => setImmediate(() => {
   const c = controllerFor(id)
-  if (c) c.base.on('blur', () => revealWindowBlurred.set(c, Date.now()))
+  if (c) c.base.on('blur', () => windowBlurredAt.set(c, Date.now()))
 }))
 
-handle('field.reveal', (_a, ctx) => beginRevealEdit(need(ctx)))
-handle('field.revealBlur', (_a, ctx) => {
-  const c = need(ctx)
+export function handleInlineBlur(c: WindowController, mode: 'line' | 'reveal'): void {
   const m = mem(c)
-  if (!m.reveal || !m.editing) return
+  const active = mode === 'reveal' ? m.reveal : m.inline
+  if (!active || !m.editing) return
   setTimeout(() => {
-    if (c.base.isDestroyed() || !m.reveal || !m.editing) return
-    if (c.overlay.webContents.isFocused()) return
-    if (Date.now() - (revealWindowBlurred.get(c) ?? 0) < 600) return
+    const stillActive = mode === 'reveal' ? m.reveal : m.inline
+    if (c.base.isDestroyed() || !stillActive || !m.editing) return
+    const focused = mode === 'reveal'
+      ? c.overlay.webContents.isFocused()
+      : c.ui.webContents.isFocused() || c.overlay.webContents.isFocused()
+    if (focused) return
+    if (Date.now() - (windowBlurredAt.get(c) ?? 0) < 600) return
     dismiss(c)
   }, 150)
-})
+}
+
+handle('field.reveal', (_a, ctx) => beginRevealEdit(need(ctx)))
+handle('field.revealBlur', (_a, ctx) => handleInlineBlur(need(ctx), 'reveal'))

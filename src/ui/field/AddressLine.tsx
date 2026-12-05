@@ -11,7 +11,7 @@
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show } from 'solid-js'
 import { state, cmd, activeTab } from '../lib/store'
 import { Field, FieldList, listShown } from './Field'
-import { ADDRESS_PLACEHOLDER, shownAddress, truncateMiddle } from './addressFormat'
+import { ADDRESS_PLACEHOLDER, revealAddressDisplay, shownAddress, truncateMiddle } from './addressFormat'
 
 const TIP = 'Type an address or a search   Ctrl+L'
 
@@ -40,17 +40,28 @@ if (typeof document !== 'undefined' && document.fonts) {
 }
 
 /** `width`: across the top, the row's own; in the column it fills its room.
- * `height`: a tab's, 28 or 36 roomy. */
-export function AddressLine(p: { width?: number; height?: number }) {
+ * `height`: a tab's, 28 or 36 roomy.
+ * `placement`: `'line'` for the persistent bar, `'reveal'` for the Top-Edge Reveal Bar. */
+export function AddressLine(p: { width?: number; height?: number; placement?: 'line' | 'reveal' }) {
   let el!: HTMLDivElement
   const [room, setRoom] = createSignal(0)
+  const isReveal = () => p.placement === 'reveal'
   const tab = activeTab
   const address = () => { const t = tab(); return t && !t.empty && t.url ? shownAddress(t.url) : '' }
-  const shown = createMemo(() => { void faces(); return middle(address(), room()) })
+  const shown = createMemo(() => {
+    void faces()
+    if (isReveal()) return revealAddressDisplay(tab(), room(), measureAddressWidth)
+    return {
+      shown: address() ? truncateMiddle(address(), room(), measureAddressWidth) : ADDRESS_PLACEHOLDER,
+      ariaLabel: address() || ADDRESS_PLACEHOLDER,
+      empty: !address(),
+    }
+  })
   // The field is the line's when the main process says so, over a tab with a page.
-  const editing = () => state.field.open && !!state.field.inline && !tab()?.empty
+  const editing = () => state.field.open && (isReveal() ? !!state.field.reveal : !!state.field.inline && !tab()?.empty)
 
   const report = () => {
+    if (isReveal()) return
     const r = el.getBoundingClientRect()
     void cmd({ do: 'field.lineAnchor', rect: { x: r.x, y: r.y, width: r.width, height: r.height } })
   }
@@ -68,21 +79,29 @@ export function AddressLine(p: { width?: number; height?: number }) {
   // there is not heard here, and takes the keys, which the main process allows for.
   createEffect(() => {
     if (!editing()) return
-    const down = (e: PointerEvent) => { if (!el.contains(e.target as Node)) void cmd({ do: 'field.close' }) }
+    const down = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null
+      if (!target) return
+      if (el.contains(target) || (isReveal() && target.closest('[data-field-menu]'))) return
+      void cmd({ do: 'field.close' })
+    }
     document.addEventListener('pointerdown', down, true)
     onCleanup(() => document.removeEventListener('pointerdown', down, true))
   })
 
   return (
-    <div ref={el} class="address-line" classList={{ editing: editing(), empty: !address() }}
+    <div ref={el}
+      class={isReveal() ? 'address-line reveal-address' : 'address-line'}
+      classList={{ editing: editing(), empty: shown().empty }}
       style={{ height: p.height ? `${p.height}px` : undefined, width: p.width ? `${p.width}px` : undefined }}
-      title={editing() ? undefined : TIP}
-      onClick={() => { if (!editing()) void cmd({ do: 'field.line' }) }}
-      onFocusOut={() => { if (editing()) void cmd({ do: 'field.lineBlur' }) }}>
+      data-window-ui={isReveal() ? 'reveal-address' : undefined}
+      title={isReveal() || editing() ? undefined : TIP}
+      onClick={() => { if (!editing()) void cmd({ do: isReveal() ? 'field.reveal' : 'field.line' }) }}
+      onFocusOut={() => { if (editing()) void cmd({ do: isReveal() ? 'field.revealBlur' : 'field.lineBlur' }) }}>
       <Show when={editing()} fallback={
-        <span class="address-text" aria-label={address() || ADDRESS_PLACEHOLDER}>{address() ? shown() : ADDRESS_PLACEHOLDER}</span>
+        <span class="address-text" aria-label={shown().ariaLabel}>{shown().shown}</span>
       }>
-        <Field place="line" />
+        <Field place={isReveal() ? 'reveal' : 'line'} />
       </Show>
     </div>
   )
