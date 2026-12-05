@@ -62,7 +62,6 @@ export default defineConfig({
     'typescript/no-unsafe-member-access': 'off',
     'typescript/no-unsafe-return': 'off',
     'typescript/no-unsafe-type-assertion': 'off',
-    'typescript/only-throw-error': 'off',
     'typescript/unbound-method': 'off',
     'typescript/use-unknown-in-catch-callback-variable': 'off',
     'unicorn/catch-error-name': 'off',
@@ -91,7 +90,6 @@ export default defineConfig({
       rules: {
         'prefer-rest-params': 'off',
         'typescript/no-floating-promises': 'off',
-        'typescript/only-throw-error': 'off',
       },
     },
   ],
