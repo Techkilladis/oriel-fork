@@ -64,7 +64,7 @@ export default defineConfig({
     'typescript/use-unknown-in-catch-callback-variable': 'off',
     'unicorn/catch-error-name': 'off',
     'unicorn/consistent-function-scoping': 'off',
-    'unicorn/no-array-fill-with-reference-type': 'off',
+    'unicorn/no-array-fill-with-reference-type': 'off', // False positive on canvas helper this.fill(Path2D, RGB) in src/ui/themes/walls.ts
     'unicorn/no-useless-spread': 'off',
     'unicorn/numeric-separators-style': 'off',
     'unicorn/prefer-at': 'off',
