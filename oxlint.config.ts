@@ -23,7 +23,7 @@ export default defineConfig({
     'prefer-rest-params': 'off',
     'import/consistent-type-specifier-style': 'off',
     'import/no-namespace': 'off',
-    'oxc/bad-bitwise-operator': 'off',
+    'oxc/bad-bitwise-operator': 'off', // Intentional bitmask accumulation in src/main/extensions/dnr/compile.ts
     'quality/no-array-filter-map': 'off',
     'quality/no-chained-type-assertions': 'off',
     'quality/no-conditional-empty-object-spread': 'off',
