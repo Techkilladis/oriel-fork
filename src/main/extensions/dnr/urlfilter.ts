@@ -122,7 +122,7 @@ export function compileUrlFilter(pattern: string, caseSensitive: boolean): UrlFi
 export function urlFilterProblem(pattern: string): string | null {
   if (pattern === '') return 'empty'
   // eslint-disable-next-line no-control-regex
-  if (/[^\x00-\x7F]/.test(pattern)) return 'nonAscii'
+  if (/[^\u0000-\u007F]/.test(pattern)) return 'nonAscii'
   if (pattern.startsWith('||*')) return 'domainWildcard'
   return null
 }
