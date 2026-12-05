@@ -20,7 +20,6 @@ export default defineConfig({
     'no-unused-expressions': 'off',
     'no-unused-vars': 'off',
     'no-useless-assignment': 'off',
-    'prefer-const': 'off',
     'prefer-rest-params': 'off',
     'import/consistent-type-specifier-style': 'off',
     'import/no-namespace': 'off',
