@@ -60,7 +60,7 @@ export function Mark(p: { tab: { url: string; favicon?: string; internal?: strin
       <Show when={icon()} fallback={
         <span class="letter" style={{ 'font-size': `${+(p.size * 0.56).toFixed(2)}px` }}>{monogram(p.tab)}</span>
       }>
-        <img src={src()} width={p.size} height={p.size} draggable={false} onError={failed} />
+        <img src={src()} alt="" width={p.size} height={p.size} draggable={false} onError={failed} />
       </Show>
     </span>
   )

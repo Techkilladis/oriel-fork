@@ -23,7 +23,6 @@ export default defineConfig({
     'prefer-rest-params': 'off',
     'import/consistent-type-specifier-style': 'off',
     'import/no-namespace': 'off',
-    'jsx-a11y/alt-text': 'off',
     'oxc/bad-bitwise-operator': 'off',
     'quality/no-array-filter-map': 'off',
     'quality/no-chained-type-assertions': 'off',

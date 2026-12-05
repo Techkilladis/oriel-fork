@@ -264,7 +264,7 @@ function RowMark(p: { url: string; favicon?: string }) {
   return (
     <span class="field-mark">
       <Show when={p.favicon && !broken} fallback={<span class="field-letter">{letter()}</span>}>
-        <img src={p.favicon} width={14} height={14} draggable={false} onError={e => { broken = true; e.currentTarget.replaceWith(Object.assign(document.createElement('span'), { className: 'field-letter', textContent: letter() })) }} />
+        <img src={p.favicon} alt="" width={14} height={14} draggable={false} onError={e => { broken = true; e.currentTarget.replaceWith(Object.assign(document.createElement('span'), { className: 'field-letter', textContent: letter() })) }} />
       </Show>
     </span>
   )
