@@ -122,7 +122,7 @@
   --settings-text-inset: 52px;
 
   /* movimento */
-  --ease-quick: cubic-bezier(0, 0, .58, 1);
+  --ease-quick: cubic-bezier(.23, 1, .32, 1);
   --dur-quick: 140ms;
   --ease-in: cubic-bezier(.42, 0, 1, 1);
   --ease-in-out: cubic-bezier(.42, 0, .58, 1);

@@ -1,8 +1,8 @@
 // A blank tab's grid (HomeGrid.swift; Settings › Tabs › Show the Home
 // bookmarks on a new tab): up to 16 direct site links from the Home folder
 // (or top-level bookmarks when Home is empty), four to a row, each a tile
-// with its favicon/monogram and saved title, hung just under the field.
-// Nothing while something is typed.
+// with its coordinate index, favicon/monogram, and saved title, hung just
+// under the field. Nothing while something is typed.
 
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import { state, cmd, activeTab } from '../lib/store'
@@ -15,6 +15,20 @@ function siteLetter(title: string, url: string): string {
     if (host) return host[0].toUpperCase()
   } catch { /* ignore invalid URL */ }
   return '•'
+}
+
+function siteHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./i, '')
+  } catch {
+    return url
+  }
+}
+
+function gridCoord(index: number): string {
+  const row = String.fromCharCode(65 + Math.floor(index / 4))
+  const col = (index % 4) + 1
+  return `${row}${col}`
 }
 
 function TileIcon(p: { title: string; url: string; favicon?: string }) {
@@ -32,12 +46,61 @@ function TileIcon(p: { title: string; url: string; favicon?: string }) {
 export function HomeGrid() {
   const sites = () => state.homeSites ?? []
   const [menuId, setMenuId] = createSignal<string | null>(null)
+  let gridEl: HTMLDivElement | undefined
+
+  const closeMenu = (restoreFocus = false) => {
+    const id = menuId()
+    setMenuId(null)
+    if (restoreFocus && id && gridEl) {
+      queueMicrotask(() => {
+        gridEl?.querySelector<HTMLButtonElement>(`.home-tile-more[data-site-id="${CSS.escape(id)}"]`)?.focus()
+      })
+    }
+  }
+
+  const openMenu = (id: string) => {
+    setMenuId(id)
+    queueMicrotask(() => {
+      gridEl?.querySelector<HTMLButtonElement>('.home-tile-menu [role="menuitem"]')?.focus()
+    })
+  }
+
+  const onMenuKeyDown = (e: KeyboardEvent) => {
+    const menu = e.currentTarget as HTMLElement
+    const items = Array.from(menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
+    if (!items.length) return
+    const idx = items.indexOf(document.activeElement as HTMLButtonElement)
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      items[(idx + 1) % items.length].focus()
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      items[(idx - 1 + items.length) % items.length].focus()
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      items[0].focus()
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      items[items.length - 1].focus()
+    } else if (e.key === 'Tab') {
+      closeMenu(false)
+    }
+  }
 
   onMount(() => {
-    const close = () => setMenuId(null)
+    const close = () => closeMenu(false)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && menuId() !== null) {
+        e.stopPropagation()
+        closeMenu(true)
+      }
+    }
     window.addEventListener('pointerdown', close)
-    window.addEventListener('keydown', e => { if (e.key === 'Escape') close() })
-    onCleanup(() => window.removeEventListener('pointerdown', close))
+    window.addEventListener('keydown', onKey)
+    onCleanup(() => {
+      window.removeEventListener('pointerdown', close)
+      window.removeEventListener('keydown', onKey)
+    })
   })
 
   const openSite = (url: string, newTab: boolean) => {
@@ -52,9 +115,9 @@ export function HomeGrid() {
 
   return (
     <Show when={sites().length && !state.field.text}>
-      <div class="home-grid" data-home-grid>
+      <div ref={gridEl} class="home-grid" data-home-grid>
         <For each={sites()}>
-          {s => (
+          {(s, i) => (
             <div class="home-tile-wrap">
               <button
                 type="button"
@@ -62,23 +125,36 @@ export function HomeGrid() {
                 title={`${s.title}\n${s.url}`}
                 onClick={e => openSite(s.url, e.ctrlKey || e.metaKey || e.shiftKey)}
                 onAuxClick={e => { if (e.button === 1) { e.preventDefault(); openSite(s.url, true) } }}
-                onContextMenu={e => { e.preventDefault(); e.stopPropagation(); setMenuId(menuId() === s.id ? null : s.id) }}
+                onContextMenu={e => { e.preventDefault(); e.stopPropagation(); if (menuId() === s.id) closeMenu(false); else openMenu(s.id) }}
               >
+                <span class="home-tile-coord" aria-hidden="true">{gridCoord(i())}</span>
                 <TileIcon title={s.title} url={s.url} favicon={s.favicon} />
-                <span class="home-tile-title">{s.title || s.url}</span>
+                <span class="home-tile-meta">
+                  <span class="home-tile-title">{s.title || s.url}</span>
+                  <span class="home-tile-host">{siteHost(s.url)}</span>
+                </span>
               </button>
               <button
                 type="button"
                 class="home-tile-more"
+                data-site-id={s.id}
                 aria-label={`Actions for ${s.title || s.url}`}
+                aria-haspopup="menu"
+                aria-expanded={menuId() === s.id}
                 title="Bookmark actions"
                 onPointerDown={e => e.stopPropagation()}
-                onClick={e => { e.stopPropagation(); setMenuId(menuId() === s.id ? null : s.id) }}
-              >⋯</button>
+                onClick={e => { e.stopPropagation(); if (menuId() === s.id) closeMenu(false); else openMenu(s.id) }}
+              >
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+                  <circle cx="3" cy="8" r="1.25" />
+                  <circle cx="8" cy="8" r="1.25" />
+                  <circle cx="13" cy="8" r="1.25" />
+                </svg>
+              </button>
               <Show when={menuId() === s.id}>
-                <div class="home-tile-menu" role="menu" onPointerDown={e => e.stopPropagation()}>
+                <div class="home-tile-menu" role="menu" onKeyDown={onMenuKeyDown} onPointerDown={e => e.stopPropagation()}>
                   <button type="button" role="menuitem" onClick={() => openSite(s.url, true)}>Open in new tab</button>
-                  <button type="button" role="menuitem" class="danger" onClick={() => { setMenuId(null); void cmd({ do: 'bookmark.remove', id: s.id }) }}>Remove bookmark</button>
+                  <button type="button" role="menuitem" class="danger" onClick={() => { closeMenu(false); void cmd({ do: 'bookmark.remove', id: s.id }) }}>Remove bookmark</button>
                 </div>
               </Show>
             </div>

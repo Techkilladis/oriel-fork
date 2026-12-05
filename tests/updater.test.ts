@@ -6,6 +6,8 @@ import {
   createUpdater,
   isPortableBuild,
   isStoreBuild,
+  parseAtomReleases,
+  plainNotes,
   selectUpdateSource,
   type DownloadProgress,
   type Found,
@@ -108,6 +110,44 @@ describe('updater release notes endpoint', () => {
     const r404 = await notFound.updater.fetchReleaseNotes()
     assert.equal(r404.list.length, 0)
     assert.match(r404.error ?? '', /no release notes/i)
+  })
+
+  it('treats "Building…" placeholder release notes as empty in plainNotes and Atom feed', () => {
+    assert.equal(plainNotes('Building…'), undefined)
+    assert.equal(plainNotes('Building...'), undefined)
+    assert.equal(plainNotes('<p>Building…</p>'), undefined)
+    assert.equal(plainNotes('## Added\n- Faster startup'), 'Added - Faster startup')
+
+    const parsed = parseAtomReleases(`<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <id>tag:github.com,2008:Repository/1/v0.1.45</id>
+    <updated>2026-12-04T17:58:52Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/Techkilladis/oriel-fork/releases/tag/v0.1.45"/>
+    <title>Pane 0.1.45</title>
+    <content type="html">&lt;p&gt;Building…&lt;/p&gt;</content>
+  </entry>
+</feed>`)
+    assert.equal(parsed.length, 1)
+    assert.equal(parsed[0].body, '')
+  })
+
+  it('keeps a line break between list items and following paragraphs in GitHub generated notes', () => {
+    const parsed = parseAtomReleases(`<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <id>tag:github.com,2008:Repository/1/v0.1.47</id>
+    <updated>2026-12-05T09:24:23Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/Techkilladis/oriel-fork/releases/tag/v0.1.47"/>
+    <title>Pane 0.1.47</title>
+    <content type="html">&lt;h2&gt;What&#39;s Changed&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;refactor: deepen downloads by &lt;a href="https://github.com/Techkilladis"&gt;@Techkilladis&lt;/a&gt; in &lt;a href="https://github.com/Techkilladis/oriel-fork/pull/22"&gt;#22&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href="https://github.com/Techkilladis/oriel-fork/compare/v0.1.46...v0.1.47"&gt;https://github.com/Techkilladis/oriel-fork/compare/v0.1.46...v0.1.47&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
+</feed>`)
+    assert.equal(parsed.length, 1)
+    assert.equal(
+      parsed[0].body,
+      "# What's Changed\n\n- refactor: deepen downloads by @Techkilladis in #22\n\nFull Changelog: https://github.com/Techkilladis/oriel-fork/compare/v0.1.46...v0.1.47",
+    )
   })
 })
 
@@ -670,5 +710,104 @@ describe('auto-restart after Download now and dismissal/cancel/failure guards', 
     assert.equal(updater.update.stage.kind, 'ready')
     assert.equal(installCalls, 1)
     assert.equal(downloads.listed().completed[0]?.state, 'completed')
+  })
+})
+
+describe('launch and hourly automatic update checks', () => {
+  it('checks on every launch (even if recently checked) and every hour thereafter', async () => {
+    let nowMs = 1_700_000_000_000
+    let checkCalls = 0
+    let nextTimerId = 1
+    const timers = new Map<number, { at: number; fn: () => void }>()
+
+    const setTimer = (fn: () => void, ms: number) => {
+      const id = nextTimerId++
+      timers.set(id, { at: nowMs + ms, fn })
+      return id
+    }
+    const clearTimer = (id: unknown) => {
+      if (typeof id === 'number') timers.delete(id)
+    }
+    const advanceBy = async (ms: number) => {
+      const target = nowMs + ms
+      while (true) {
+        let nextId: number | null = null
+        let nextAt = Infinity
+        for (const [id, t] of timers) {
+          if (t.at <= target && t.at < nextAt) {
+            nextAt = t.at
+            nextId = id
+          }
+        }
+        if (nextId === null) break
+        const entry = timers.get(nextId)!
+        timers.delete(nextId)
+        nowMs = entry.at
+        entry.fn()
+        await new Promise(r => setImmediate(r))
+      }
+      nowMs = target
+    }
+
+    const source: Source = {
+      async check() {
+        checkCalls++
+        return null
+      },
+      async download() {},
+      install() {},
+    }
+
+    const HOUR = 60 * 60 * 1000
+    // Even if prefs already has a recent update.checked from a previous session, launch still checks.
+    const prefs: Record<string, unknown> = { 'update.checked': nowMs - 60_000 }
+    const updater = createUpdater({
+      source,
+      portable: false,
+      store: false,
+      probe: false,
+      getPref: <T>(key: string) => prefs[key] as T | undefined,
+      setKey: (key: string, value: unknown) => { prefs[key] = value },
+      tellPages: () => {},
+      markAllSettings: () => {},
+      onShowPopup: () => {},
+      onHidePopup: () => {},
+      said: () => {},
+      fetchUrl: async () => new Response('[]', { status: 200 }),
+      now: () => nowMs,
+      setTimer,
+      clearTimer,
+    })
+
+    updater.startSchedule({ launchDelayMs: 8000, intervalMs: HOUR })
+    assert.equal(checkCalls, 0)
+
+    // Launch check runs after launchDelayMs
+    await advanceBy(8000)
+    assert.equal(checkCalls, 1)
+
+    // Next check runs 1 hour after the launch check
+    await advanceBy(HOUR - 1)
+    assert.equal(checkCalls, 1)
+    await advanceBy(1)
+    assert.equal(checkCalls, 2)
+
+    // And again 1 hour later
+    await advanceBy(HOUR)
+    assert.equal(checkCalls, 3)
+
+    // Manual check resets the 1-hour countdown so it checks 1 hour after the manual check
+    await advanceBy(20 * 60 * 1000)
+    await updater.check(true)
+    assert.equal(checkCalls, 4)
+
+    await advanceBy(40 * 60 * 1000)
+    assert.equal(checkCalls, 4)
+    await advanceBy(20 * 60 * 1000)
+    assert.equal(checkCalls, 5)
+
+    updater.stopSchedule()
+    await advanceBy(2 * HOUR)
+    assert.equal(checkCalls, 5)
   })
 })

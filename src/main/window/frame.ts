@@ -14,6 +14,7 @@
 // (SEARCH_CHROME=windows), and without user32, they are done by hand.
 
 import { screen, type BaseWindowConstructorOptions, type Rectangle } from 'electron'
+import { brand } from '../../shared/brand'
 import type { Edge, FrameView, Insets } from '../../shared/modules/window'
 import { model } from '../model/model'
 import { DWMWA, WS, win32, type Placement } from '../win/user32'
@@ -77,7 +78,7 @@ export function windowOptions(kind: FrameKind, dark: boolean): BaseWindowConstru
   // Not Electron's full screen on Windows: Oriel covers the screen itself
   // (cover), and Electron's moved the window under a page going full screen
   // before Oriel heard of it (pagefull.ts).
-  const common = { title: 'Oriel', show: false, minimizable: true, maximizable: true, fullscreenable: process.platform !== 'win32', ...iconOption() }
+  const common = { title: brand.name, show: false, minimizable: true, maximizable: true, fullscreenable: process.platform !== 'win32', ...iconOption() }
   if (kind === 'drawn') {
     return {
       ...common,

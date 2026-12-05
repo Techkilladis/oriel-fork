@@ -38,7 +38,7 @@
 
 /* a tab: 28 in the band of 30; air 11, mark 15, 6, title, 6, spring ≥ 2, 6, slot 15, air 7 */
 .strip-tab { position: relative; flex: none; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 7px 0 11px; border-radius: var(--row-radius); }
-.strip-tab .ground { position: absolute; inset: 0; border-radius: var(--row-radius); overflow: hidden; }
+.strip-tab .ground { position: absolute; inset: 0; border-radius: var(--row-radius); overflow: hidden; transition: background-color var(--dur-quick) var(--ease-quick); }
 .strip-tab:hover .ground { background: var(--g-hover); }
 .strip-tab:not(.titled) .ground { background: var(--g-tile); }
 .strip-tab.live .ground { background: var(--g-wash); }
@@ -47,7 +47,7 @@
 .strip-tab:not(.titled) { justify-content: center; padding: 0; }
 .strip-tab > * { position: relative; }
 .strip-title { flex: 1; min-width: 0; display: grid; margin-right: 8px; }
-.strip-title .title, .strip-title .rest { grid-area: 1 / 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-tab); color: var(--g-muted); }
+.strip-title .title, .strip-title .rest { grid-area: 1 / 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-tab); color: var(--g-muted); transition: opacity var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick); }
 .strip-tab:hover .title { color: var(--ink-hover-text); }
 .strip-tab.live .title { color: var(--ink); opacity: 0; }
 .strip-tab.live:not(:has(.rest)) .title { opacity: 1; }
@@ -63,9 +63,9 @@
 .strip-tab.loading:hover .strip-slot { opacity: 0; }
 .strip-tab .speaker { flex: none; }
 .strip-tab:hover .speaker { margin-right: 8px; }
-.strip-x { position: absolute !important; right: 0; top: 0; width: 30px; height: 28px; display: none; place-items: center; }
-.strip-tab.titled:hover .strip-x { display: grid; }
-.strip-tab:not(.titled).live:hover .strip-x { display: grid; right: auto; left: 50%; transform: translateX(-50%); }
+.strip-x { position: absolute !important; right: 0; top: 0; width: 30px; height: 28px; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity var(--dur-quick) var(--ease-quick); }
+.strip-tab.titled:hover .strip-x { opacity: 1; pointer-events: auto; }
+.strip-tab:not(.titled).live:hover .strip-x { opacity: 1; pointer-events: auto; right: auto; left: 50%; transform: translateX(-50%); }
 .strip-tab:not(.titled).live:hover .mark { opacity: 0; }
 .strip-x .disc { width: var(--close); height: var(--close); border-radius: 50%; display: grid; place-items: center; background: var(--ink-close-disc); color: var(--muted); }
 
@@ -103,7 +103,7 @@
 
 /* a pin: a square of 30, its letter 12 medium, its icon 16 */
 .strip-pin { position: relative; flex: none; width: var(--tab-pin); height: 28px; display: grid; place-items: center; }
-.strip-pin .ground { position: absolute; inset: 0; border-radius: var(--row-radius); background: var(--g-tile); }
+.strip-pin .ground { position: absolute; inset: 0; border-radius: var(--row-radius); background: var(--g-tile); transition: background-color var(--dur-quick) var(--ease-quick); }
 .strip-pin:hover .ground { background: var(--g-hover); }
 .strip-pin.live .ground { background: var(--g-pin-live); }
 .strip-pin.gliding .ground { background: var(--g-tile); }
@@ -121,9 +121,10 @@
 
 /* + right after the last tab: 15 with 7 each side, radius 9, there with the pointer in the strip */
 .strip-plus { flex: none; width: 29px; height: 27px; border-radius: var(--row-radius); display: grid; place-items: center; color: var(--muted);
-  opacity: 0; transform: scale(.7); transform-origin: left center; pointer-events: none;
+  opacity: 0; transform: scale(.9); transform-origin: left center; pointer-events: none;
   transition: opacity var(--dur-settle) var(--ease-settle), transform var(--dur-settle) var(--ease-settle), background-color var(--dur-quick) var(--ease-quick); }
 .strip-plus.shown { opacity: 1; transform: none; pointer-events: auto; }
+.strip-plus:active { transform: scale(.95); }
 /* under the pointer the tabs' own grey, so it sits on the theme as the tabs do */
 .strip-plus:hover { background: var(--g-hover); }
 

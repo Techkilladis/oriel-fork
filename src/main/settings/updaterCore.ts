@@ -52,17 +52,23 @@ function decodeHtmlEntities(text: string): string {
     .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
 }
 
+function isPlaceholderNotes(text: string): boolean {
+  return /^building(?:\.{3}|…)?$/i.test(text.trim())
+}
+
 function htmlToReleaseLines(html: string): string {
-  return decodeHtmlEntities(html)
+  const text = decodeHtmlEntities(html)
     .replace(/<h[1-6][^>]*>/gi, '\n# ')
     .replace(/<\/h[1-6]>/gi, '\n')
     .replace(/<li[^>]*>/gi, '\n- ')
-    .replace(/<\/li>/gi, '')
+    .replace(/<\/li>/gi, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<p[^>]*>/gi, '\n')
     .replace(/<\/p>/gi, '\n')
     .replace(/<[^>]+>/g, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+  return isPlaceholderNotes(text) ? '' : text
 }
 
 /** Parses GitHub's releases.atom XML feed into ReleaseNotes entries. */
@@ -144,7 +150,8 @@ export function plainNotes(notes: unknown): string | undefined {
       ? notes
       : ''
   const flat = text.replace(/<[^>]+>/g, ' ').replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim()
-  return flat ? (flat.length > 140 ? flat.slice(0, 139).trimEnd() + '…' : flat) : undefined
+  if (!flat || isPlaceholderNotes(flat)) return undefined
+  return flat.length > 140 ? flat.slice(0, 139).trimEnd() + '…' : flat
 }
 
 export interface UpdateDownloadsCoordinator {
@@ -172,6 +179,8 @@ export interface UpdaterDeps {
   writeNotesCache?: (cache: NotesCache) => void
   downloads?: UpdateDownloadsCoordinator
   now?: () => number
+  setTimer?: (fn: () => void, ms: number) => unknown
+  clearTimer?: (id: unknown) => void
 }
 
 function popupFrom(s: Stage): UpdatePopup | null {
@@ -194,6 +203,12 @@ function popupFrom(s: Stage): UpdatePopup | null {
 /** Creates the updater state machine with injected platform/UI dependencies. */
 export function createUpdater(deps: UpdaterDeps) {
   const now = deps.now ?? Date.now
+  const setTimer = deps.setTimer ?? ((fn: () => void, ms: number) => {
+    const t = setTimeout(fn, ms)
+    t.unref?.()
+    return t
+  })
+  const clearTimer = deps.clearTimer ?? ((id: unknown) => clearTimeout(id as ReturnType<typeof setTimeout>))
   const { source, portable, store } = deps
 
   const update = {
@@ -215,6 +230,37 @@ export function createUpdater(deps: UpdaterDeps) {
   let downloadCancelled = false
   let downloadAttempt = 0
   let activeAbort: AbortController | null = null
+  let scheduleTimer: unknown = null
+  let scheduleActive = false
+  let scheduleIntervalMs = 60 * 60 * 1000
+
+  function scheduleNext(delayMs: number, atLaunch = false): void {
+    if (scheduleTimer !== null) {
+      clearTimer(scheduleTimer)
+      scheduleTimer = null
+    }
+    if (!scheduleActive || !source) return
+    scheduleTimer = setTimer(() => {
+      scheduleTimer = null
+      void check(false, atLaunch)
+    }, delayMs)
+  }
+
+  function startSchedule(opts: { launchDelayMs?: number; intervalMs?: number } = {}): void {
+    stopSchedule()
+    if (!source) return
+    scheduleActive = true
+    scheduleIntervalMs = opts.intervalMs ?? 60 * 60 * 1000
+    scheduleNext(opts.launchDelayMs ?? 8000, true)
+  }
+
+  function stopSchedule(): void {
+    scheduleActive = false
+    if (scheduleTimer !== null) {
+      clearTimer(scheduleTimer)
+      scheduleTimer = null
+    }
+  }
 
   function updateFacts() {
     const s = update.stage
@@ -337,7 +383,10 @@ export function createUpdater(deps: UpdaterDeps) {
    * background and prompts to restart once ready. */
   async function check(byHand = false, _atLaunch = false): Promise<string | null> {
     if (!source || update.checking) return null
-    if (update.stage.kind === 'fetching' || update.stage.kind === 'ready') return null
+    if (update.stage.kind === 'fetching' || update.stage.kind === 'ready') {
+      if (scheduleActive) scheduleNext(scheduleIntervalMs)
+      return null
+    }
     update.checking = true
     changed()
     let found: Found | null = null
@@ -348,6 +397,7 @@ export function createUpdater(deps: UpdaterDeps) {
     }
     update.checking = false
     deps.setKey('update.checked', now())
+    if (scheduleActive) scheduleNext(scheduleIntervalMs)
     if (!found) {
       update.stage = { kind: 'none' }
       changed()
@@ -379,7 +429,13 @@ export function createUpdater(deps: UpdaterDeps) {
     if (deps.probe && !deps.notesFeed) return { list: fakeNotes, error: null }
     if (!cacheLoaded) {
       cacheLoaded = true
-      notesCache = deps.readNotesCache?.() ?? null
+      const cached = deps.readNotesCache?.() ?? null
+      notesCache = cached
+        ? {
+            at: cached.at,
+            list: cached.list.map(x => ({ ...x, body: isPlaceholderNotes(x.body) ? '' : x.body })),
+          }
+        : null
     }
     if (notesCache && now() - notesCache.at < 10 * 60 * 1000) return { list: notesCache.list, error: null }
     const url = deps.notesFeed ?? DEFAULT_RELEASE_NOTES_URL
@@ -405,12 +461,15 @@ export function createUpdater(deps: UpdaterDeps) {
         }[]
         list = raw
           .filter(x => !x.draft && !x.prerelease)
-          .map(x => ({
-            version: x.tag_name.replace(/^v/, ''),
-            name: x.name ?? '',
-            date: x.published_at,
-            body: x.body ?? '',
-          }))
+          .map(x => {
+            const body = x.body ?? ''
+            return {
+              version: x.tag_name.replace(/^v/, ''),
+              name: x.name ?? '',
+              date: x.published_at,
+              body: isPlaceholderNotes(body) ? '' : body,
+            }
+          })
       } else {
         list = parseAtomReleases(text)
       }
@@ -438,6 +497,8 @@ export function createUpdater(deps: UpdaterDeps) {
     install,
     relaunch,
     cancelDownload,
+    startSchedule,
+    stopSchedule,
     fetchReleaseNotes,
     getPopup: () => popup,
     getPopupView: () => popupFrom(update.stage),

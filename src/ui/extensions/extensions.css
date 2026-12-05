@@ -19,21 +19,23 @@
 .ext-puzzle.hidden { width: 0 !important; min-width: 0; padding: 0; margin: 0; opacity: 0; pointer-events: none; overflow: hidden; }
 .ext-region { position: fixed; inset: 0; outline: none; }
 .ext-card { position: absolute; box-sizing: border-box; background: var(--ground); border-radius: var(--menu-radius);
-  box-shadow: 0 0 0 .5px var(--card-edge), 0 6px 20px rgba(0,0,0,.14); overflow: hidden; animation: ext-in .12s ease-out; }
+  box-shadow: 0 0 0 .5px var(--card-edge), 0 6px 20px rgba(0,0,0,.14); overflow: hidden; animation: ext-card-in var(--dur-quick) var(--ease-quick); }
 .ext-arrow { position: absolute; width: 14px; height: 14px; background: var(--ground); transform: rotate(45deg); border-radius: 2px;
-  box-shadow: 0 0 0 .5px var(--card-edge), 0 2px 8px rgba(0,0,0,.1); animation: ext-in .12s ease-out; }
+  box-shadow: 0 0 0 .5px var(--card-edge), 0 2px 8px rgba(0,0,0,.1); animation: ext-in var(--dur-quick) var(--ease-quick); }
 @keyframes ext-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ext-card-in { from { opacity: 0; transform: scale(.97) translateY(-3px); } }
 .ext-pop { background: #FFFFFF; }
 
 /* the puzzle's list: 280 wide, padding 6, rows 30, 12.5, icon 16, corner 8 */
 .ext-list { display: flex; flex-direction: column; padding: 6px; }
 .ext-rows { flex: 1 1 auto; max-height: 360px; overflow-y: auto; }
-.ext-row { height: 30px; display: flex; align-items: center; gap: 9px; padding: 0 6px 0 7px; border-radius: 8px; font-size: 12.5px; color: var(--ink); }
+.ext-row { height: 30px; display: flex; align-items: center; gap: 9px; padding: 0 6px 0 7px; border-radius: 8px; font-size: 12.5px; color: var(--ink); transition: background-color var(--dur-quick) var(--ease-quick); }
 .ext-row:hover { background: var(--wash); }
 .ext-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ext-tool { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); visibility: hidden; }
+.ext-tool { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); opacity: 0; pointer-events: none; transition: opacity var(--dur-quick) var(--ease-quick), background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
 .ext-tool:hover { background: var(--g-hover); color: var(--ink); }
-.ext-row:hover .ext-tool, .ext-row.pinned .ext-pin { visibility: visible; }
+.ext-tool:active { transform: scale(.94); }
+.ext-row:hover .ext-tool, .ext-row.pinned .ext-pin { opacity: 1; pointer-events: auto; }
 .ext-empty { margin: 0; padding: 14px; font-size: 12.5px; color: var(--muted); }
 .ext-foot { border-top: 1px solid var(--hairline); margin-top: 6px; padding-top: 6px; display: flex; flex-direction: column; }
 .ext-foot-item { height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 8px; font-size: 12.5px; color: var(--ink); text-align: left; }
@@ -64,15 +66,16 @@
 .ext-line-problem { font-size: 11.5px; color: var(--unsafe); user-select: text; }
 .ext-more { flex: none; }
 
-.ext-pill { flex: none; font: inherit; font-size: 12px; padding: 4px 11px; border-radius: 999px; background: var(--wash); color: var(--ink); }
+.ext-pill { flex: none; font: inherit; font-size: 12px; padding: 4px 11px; border-radius: 999px; background: var(--wash); color: var(--ink); transition: background-color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
 .ext-pill:hover:not(:disabled) { background: var(--g-hover); }
+.ext-pill:active:not(:disabled) { transform: scale(.97); }
 .ext-pill.full { background: var(--ink); color: var(--ground); }
 .ext-pill:disabled { opacity: .4; }
 .ext-spin { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--faint); border-top-color: var(--ink); animation: ext-spin .8s linear infinite; }
 @keyframes ext-spin { to { transform: rotate(360deg) } }
 
-.ext-switch { flex: none; width: 30px; height: 18px; border-radius: 9px; background: var(--faint); position: relative; transition: background var(--dur-quick) var(--ease-quick); }
-.ext-switch span { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform var(--dur-quick) var(--ease-quick); }
+.ext-switch { flex: none; width: 30px; height: 18px; border-radius: 9px; background: var(--faint); position: relative; transition: background var(--dur-settle) var(--ease-settle); }
+.ext-switch span { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform var(--dur-settle) var(--ease-settle); }
 .ext-switch.on { background: var(--ink); }
 .ext-switch.on span { transform: translateX(12px); background: var(--ground); }
 
@@ -90,8 +93,9 @@
 .ext-store-name { font-size: 12.5px; color: var(--ink); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ext-store-state { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .ext-store-button { flex: none; height: 26px; padding: 0 11px; border-radius: 13px; font: inherit; font-size: 12px; line-height: 26px;
-  background: var(--ink); color: var(--ground); white-space: nowrap; transition: opacity var(--dur-quick) var(--ease-quick); }
+  background: var(--ink); color: var(--ground); white-space: nowrap; transition: opacity var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
 .ext-store-button:hover { opacity: .86; }
+.ext-store-button:active { transform: scale(.97); }
 /* Not `.quiet`: sidebar.css's global .quiet (a row, 100% wide) stretched Remove out of the capsule. */
 .ext-store-button.ext-store-remove { background: var(--wash); color: var(--ink); }
 .ext-store-ring { width: 10px; height: 10px; margin-right: 8px; }

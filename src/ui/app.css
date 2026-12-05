@@ -114,7 +114,8 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
   --close-soft: rgba(196, 43, 28, .12); --close-ink: #C42B1C; }
 :root[data-look="dark"] .caption-buttons { --close-soft: rgba(232, 72, 56, .20); --close-ink: #FF6B5A; }
 .caption-buttons button { position: relative; display: grid; place-items: center; color: var(--muted);
-  transition: color var(--dur-quick) var(--ease-quick), opacity var(--dur-quick) var(--ease-quick); }
+  transition: color var(--dur-quick) var(--ease-quick), opacity var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
+.caption-buttons button:active { transform: scale(.95); }
 .caption-buttons .hl { position: absolute; border-radius: 8px; background: transparent; transition: background-color var(--dur-quick) var(--ease-quick); }
 .caption-buttons svg { position: relative; display: block; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 /* Inline: three doors like the column's, 10 from the right edge, on the band's middle (26 of 52) */

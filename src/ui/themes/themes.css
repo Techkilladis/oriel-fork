@@ -17,9 +17,10 @@
 .blank-door {
   position: absolute; right: 14px; bottom: 14px; width: var(--door); height: var(--door); border-radius: var(--door-radius);
   display: grid; place-items: center; color: var(--muted); -webkit-app-region: no-drag;
-  transition: background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), box-shadow var(--dur-quick) var(--ease-quick);
+  transition: background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), box-shadow var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick);
 }
 .blank-door:hover { background: var(--g-hover); color: var(--ink-hover-text); }
+.blank-door:active { transform: scale(.95); }
 /* over a theme: on the ground with a hairline, as the field stands there */
 .blank-door.themed { background: var(--ground); box-shadow: inset 0 0 0 1px var(--hairline); }
 .blank-door.themed:hover { background: var(--hover); }
@@ -52,7 +53,8 @@
    600 column: here they give way, never cut, keeping 160 × 100's shape) */
 .th-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 166px)); gap: 14px; justify-content: start; align-items: start; align-self: stretch; }
 .th-card { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.th-ring { display: block; width: 100%; padding: 3px; border-radius: 13px; box-shadow: inset 0 0 0 2.5px transparent; }
+.th-ring { display: block; width: 100%; padding: 3px; border-radius: 13px; box-shadow: inset 0 0 0 2.5px transparent; transition: box-shadow var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
+.th-card:active .th-ring { transform: scale(.98); }
 .th-card.on .th-ring { box-shadow: inset 0 0 0 2.5px var(--th-accent, #007AFF); }
 .th-thumb { position: relative; display: block; width: 100%; aspect-ratio: 160 / 100; border-radius: 10px; overflow: hidden; background: var(--ground); }
 .th-thumb::after { content: ""; position: absolute; inset: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--hairline); pointer-events: none; }
@@ -61,7 +63,8 @@
 
 /* solid: six discs of 24, 10 apart, edged 1.5 in hairline (ink when chosen) */
 .th-solid { display: flex; align-items: center; gap: 10px; }
-.th-swatch { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--hairline); flex: none; }
+.th-swatch { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--hairline); flex: none; transition: box-shadow var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
+.th-swatch:active { transform: scale(.93); }
 .th-swatch.on { box-shadow: inset 0 0 0 1.5px var(--ink); }
 
 /* ColorPicker: label, then the well */

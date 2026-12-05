@@ -76,8 +76,9 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
 .st-sw.on .st-sw-knob { transform: translateX(12px); }
 .st-sw:disabled { opacity: .4; }
 
-.pill-st { font-size: 11.5px; line-height: 13.7px; padding: 5px 10px; border-radius: 999px; background: var(--ground); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hairline); white-space: nowrap; transition: background var(--dur-quick) var(--ease-quick); }
+.pill-st { font-size: 11.5px; line-height: 13.7px; padding: 5px 10px; border-radius: 999px; background: var(--ground); color: var(--ink); box-shadow: inset 0 0 0 1px var(--hairline); white-space: nowrap; transition: background var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
 .pill-st:hover:not(:disabled):not(.filled) { background: var(--hover); }
+.pill-st:active:not(:disabled) { transform: scale(.97); }
 .pill-st.filled { background: var(--ink); color: var(--ground); box-shadow: none; }
 .pill-st.red { color: rgb(229 72 77 / .9); }
 .pill-st:disabled { opacity: .4; }
@@ -101,16 +102,18 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
 
 .st-ticks { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 9px; background: var(--wash); }
 .st-tick { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 7px; border-radius: 7px; font-size: 11.5px; line-height: 13.7px; color: var(--muted); white-space: nowrap;
-  transition: background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), box-shadow var(--dur-quick) var(--ease-quick); }
+  transition: background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), box-shadow var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
 .st-tick:hover:not(.on) { color: var(--ink-hover-text, var(--ink)); }
+.st-tick:active { transform: scale(.97); }
 .st-tick.on { background: var(--ground); color: var(--ink); font-weight: 500; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
 .st-tick-box { flex: none; width: 13px; height: 13px; border-radius: 4px; display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--faint); color: transparent;
   transition: background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), box-shadow var(--dur-quick) var(--ease-quick); }
 .st-tick.on .st-tick-box { background: var(--ink); box-shadow: none; color: var(--ground); }
 
 .st-steps { display: inline-flex; align-items: center; height: 24px; padding: 0 2px; border-radius: 999px; background: var(--ground); box-shadow: inset 0 0 0 1px var(--hairline); }
-.st-step { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); transition: background var(--dur-quick) var(--ease-quick); }
+.st-step { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); transition: background var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
 .st-step:hover:not(:disabled) { background: var(--hover); }
+.st-step:active:not(:disabled) { transform: scale(.93); }
 .st-step:disabled { color: var(--faint); opacity: 1; }
 .st-steps-value { min-width: 36px; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--ink); }
 
@@ -124,7 +127,8 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
 .st-line-detail { font-size: 11.5px; line-height: 13.7px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .st-line-control { flex: none; display: flex; gap: 4px; align-items: center; }
 .st-caption { font-size: 11.5px; font-weight: 500; color: var(--muted); padding-left: 2px; }
-.st-quick { font-size: 11.5px; line-height: 13.7px; padding: 4px 8px; border-radius: 999px; background: var(--wash); color: var(--ink); white-space: nowrap; }
+.st-quick { font-size: 11.5px; line-height: 13.7px; padding: 4px 8px; border-radius: 999px; background: var(--wash); color: var(--ink); white-space: nowrap; transition: background-color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
+.st-quick:active { transform: scale(.97); }
 .st-quick.red { color: rgb(229 72 77 / .75); }
 .st-hunt { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--wash); color: var(--muted); flex: 1; }
 .st-hunt input { flex: 1; min-width: 0; font-size: 13px; color: var(--ink); user-select: text; }
@@ -260,8 +264,9 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
 .dl-actions { display: flex; align-items: center; gap: 2px; flex: none; }
 .dl-row.live .dl-actions { margin-right: -4px; }
 .dl-row.live .dl-act { width: 24px; height: 24px; }
-.dl-act { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; color: rgb(var(--ink-rgb) / .62); transition: background var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick); }
+.dl-act { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; color: rgb(var(--ink-rgb) / .62); transition: background var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
 .dl-act:hover { background: var(--wash); color: var(--ink); }
+.dl-act:active { transform: scale(.94); }
 .dl-act:focus-visible { outline: 2px solid rgb(var(--ink-rgb) / .35); outline-offset: 1px; }
 .dl-act.red:hover { color: var(--unread); }
 .dl-row.kept .dl-actions { opacity: 0; transition: opacity var(--dur-quick) var(--ease-quick); }
@@ -306,9 +311,10 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
 .pq-ask svg { color: var(--muted); }
 .pq-text { font-size: 12.5px; line-height: 14.9px; }
 .pq-actions { display: flex; align-items: center; gap: 12px; flex: none; }
-.pq-allow { background: var(--ink); color: var(--ground); padding: 5px 11px; border-radius: 999px; }
-.pq-always { color: var(--ink); }
-.pq-deny { color: var(--muted); }
+.pq-allow { background: var(--ink); color: var(--ground); padding: 5px 11px; border-radius: 999px; transition: opacity var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
+.pq-always { color: var(--ink); transition: opacity var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
+.pq-deny { color: var(--muted); transition: color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
+.pq-actions button:active { transform: scale(.97); }
 @keyframes st-up { from { opacity: 0; transform: translateY(14px); } }
 
 /* the ring while an update comes in (Settings.swift Ring(size: 12)) */

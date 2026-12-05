@@ -1,51 +1,177 @@
 /* The tabs module's pieces of the interface (Settings' area B). */
 
-/* HomeGrid: 4 columns, 8 apart, icon + title tiles under the search field. */
+/* HomeGrid: 4 columns, coordinate-indexed drafting tiles under the search field. */
 .home-grid {
-  position: absolute; top: calc(50% + 14px); left: 50%; transform: translateX(-50%);
+  position: absolute;
+  top: calc(50% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
   width: min(var(--field-width), calc(100% - 28px));
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
   z-index: 2;
 }
 .home-tile-wrap { position: relative; min-width: 0; }
 .home-tile {
-  width: 100%; height: 46px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--hairline); background: transparent;
-  display: flex; align-items: center; gap: 8px; text-align: left;
-  font: inherit; font-size: 12px; color: var(--ink); cursor: pointer;
+  width: 100%;
+  height: 62px;
+  padding-inline: 12px 28px;
+  border-radius: 4px;
+  border: 1px solid var(--vellum-rule, var(--hairline));
+  background: var(--vellum-surface, transparent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  font: inherit;
+  color: var(--vellum-ink, var(--ink));
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-quick), border-color 140ms var(--ease-quick), transform 140ms var(--ease-quick);
 }
-.home-tile:hover { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  .home-tile:hover {
+    background: var(--vellum-card, var(--hover));
+    border-color: var(--vellum-rule-strong, var(--hairline));
+  }
+}
+.home-tile:not(:disabled):active {
+  transform: scale(0.96);
+}
+.home-tile:focus-visible {
+  outline: 2px solid var(--vellum-accent, currentColor);
+  outline-offset: 2px;
+}
+.home-tile-coord {
+  flex: none;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--vellum-accent-text, var(--muted));
+  letter-spacing: 0.02em;
+}
 .home-tile-icon {
-  flex: none; width: 22px; height: 22px; border-radius: 6px;
-  display: grid; place-items: center; background: var(--wash); overflow: hidden;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  background: var(--vellum-ground, var(--wash));
+  border: 1px solid var(--vellum-rule, transparent);
+  overflow: hidden;
 }
-.home-tile-icon img { width: 16px; height: 16px; display: block; object-fit: contain; }
-.home-tile-letter { font-size: 11px; font-weight: 650; color: var(--muted); line-height: 1; }
-.home-tile-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-tile-icon img { width: 15px; height: 15px; display: block; object-fit: contain; }
+.home-tile-letter { font-size: 11px; font-weight: 700; color: var(--vellum-ink, var(--muted)); line-height: 1; }
+.home-tile-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.home-tile-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-tile-host {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--vellum-muted, var(--muted));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .home-tile-more {
-  position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
-  width: 22px; height: 22px; border: 0; border-radius: 6px; background: var(--ground); color: var(--muted);
-  display: grid; place-items: center; font-size: 12px; line-height: 1; cursor: pointer;
-  opacity: 0; pointer-events: none; transition: opacity 120ms ease;
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 4px;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--vellum-muted, var(--muted));
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms var(--ease-quick), background-color 120ms var(--ease-quick), transform 120ms var(--ease-quick);
 }
 .home-tile-wrap:hover .home-tile-more,
 .home-tile-wrap:focus-within .home-tile-more { opacity: 1; pointer-events: auto; }
-.home-tile-more:hover { background: var(--wash); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .home-tile-more:hover {
+    background: var(--vellum-ground, var(--wash));
+    border-color: var(--vellum-rule, transparent);
+    color: var(--vellum-ink, var(--ink));
+  }
+}
+.home-tile-more:active { transform: translateY(-50%) scale(.94); }
+.home-tile-more:focus-visible {
+  outline: 2px solid var(--vellum-accent, currentColor);
+  outline-offset: 2px;
+}
 .home-tile-menu {
-  position: absolute; top: calc(100% + 4px); right: 0; z-index: 10; min-width: 148px; padding: 4px;
-  border-radius: 10px; border: 1px solid var(--hairline); background: var(--ground);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .24); display: grid; gap: 2px;
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 10;
+  min-width: 156px;
+  padding: 4px;
+  border-radius: 4px;
+  border: 1px solid var(--vellum-rule-strong, var(--hairline));
+  background: var(--vellum-card, var(--ground));
+  box-shadow: 0 10px 24px rgba(10, 18, 30, 0.22);
+  display: grid;
+  gap: 2px;
+  transform-origin: top right;
+  animation: tile-menu-in var(--dur-quick) var(--ease-quick);
 }
+@keyframes tile-menu-in { from { opacity: 0; transform: scale(.96) translateY(-2px); } }
 .home-tile-menu button {
-  width: 100%; padding: 6px 10px; border: 0; border-radius: 7px; background: transparent;
-  font: inherit; font-size: 12px; color: var(--ink); text-align: left; cursor: pointer;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--vellum-ink, var(--ink));
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-quick), transform 120ms var(--ease-quick);
 }
-.home-tile-menu button:hover { background: var(--hover); }
-.home-tile-menu button.danger { color: #e57373; }
+@media (hover: hover) and (pointer: fine) {
+  .home-tile-menu button:hover { background: var(--vellum-surface, var(--hover)); }
+}
+.home-tile-menu button:active { transform: scale(.98); }
+.home-tile-menu button:focus-visible {
+  outline: 2px solid var(--vellum-accent, currentColor);
+  outline-offset: 1px;
+}
+.home-tile-menu button.danger { color: var(--vellum-danger, #b91c1c); }
+
+@media (max-width: 640px) {
+  .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 /* LinkChooserPanel.swift: 360 wide, padding 6, radius 14, hairline, shadow .16 r24 y8. */
 .ask-panel {
   position: absolute; inset: 16px; width: 360px; max-height: calc(100% - 32px); box-sizing: border-box; padding: 6px; display: flex; flex-direction: column;
   background: var(--ground); border: 1px solid var(--hairline); border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .16); outline: none;
+  animation: ask-in var(--dur-quick) var(--ease-quick);
+}
+@keyframes ask-in { from { opacity: 0; transform: scale(.97); } }
+@media (prefers-reduced-motion: reduce) {
+  .home-tile, .home-tile-more, .home-tile-menu, .home-tile-menu button, .ask-panel { transition: none; animation: none; }
 }
 .ask-head { padding: 8px 12px 6px; }
 .ask-title { font-size: 13px; font-weight: 600; color: var(--ink); }

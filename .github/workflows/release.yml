@@ -5,7 +5,7 @@ name: release
 # file Oriel's updater reads (electron-updater). Nothing is published unless
 # the base tests pass on Windows first (studio/09 §5).
 # The release's text: release-notes/v<version>.md when it exists (What's New
-# shows it), "Building…" otherwise.
+# shows it), or GitHub's generated release notes otherwise.
 
 on:
   pull_request:
@@ -86,12 +86,24 @@ jobs:
             echo "The tag $GITHUB_REF_NAME isn't the version in package.json ($tag)"; exit 1
           fi
           notes="release-notes/$tag.md"
+          target_args=()
+          if [[ "$GITHUB_REF" != refs/tags/* ]]; then
+            target_args=(--target "$(git rev-parse HEAD)")
+          fi
           if gh release view "$tag" >/dev/null 2>&1; then
-            if [ -f "$notes" ]; then gh release edit "$tag" --notes-file "$notes"; fi
+            if [ -f "$notes" ]; then
+              gh release edit "$tag" --notes-file "$notes"
+            else
+              current_body="$(gh release view "$tag" --json body --jq .body)"
+              if [ -z "$current_body" ] || [[ "$current_body" =~ ^[Bb]uilding(\.\.\.|…)?$ ]]; then
+                generated="$(gh api "repos/${{ github.repository }}/releases/generate-notes" -f "tag_name=$tag" --jq .body)"
+                gh release edit "$tag" --notes "$generated"
+              fi
+            fi
           elif [ -f "$notes" ]; then
-            gh release create "$tag" --title "Pane $version" --notes-file "$notes"
+            gh release create "$tag" --title "Pane $version" --notes-file "$notes" "${target_args[@]}"
           else
-            gh release create "$tag" --title "Pane $version" --notes "Building…"
+            gh release create "$tag" --title "Pane $version" --generate-notes "${target_args[@]}"
           fi
       - name: Build and publish (Windows x64 NSIS on PR merge into main)
         if: ${{ github.event_name == 'pull_request' }}

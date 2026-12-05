@@ -106,9 +106,10 @@
 .find-field::selection { background: var(--ink-selection); color: var(--ink); }
 .find-status { flex: none; font-size: 10px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .find-pill.missed .find-status { color: var(--missed-text); }
-.find-button { width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--muted); border-radius: 6px; }
+.find-button { width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--muted); border-radius: 6px; transition: color var(--dur-quick) var(--ease-quick), background-color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
 .find-button.on { color: var(--ink); }
 .find-button:hover { color: var(--ink); }
+.find-button:active { transform: scale(.94); }
 
 /* the address in the tab itself: 12.5 in the row's 16, the selection at 11%
    of ink (TabBar.swift:1630-1690) */
