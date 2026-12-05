@@ -15,6 +15,7 @@
     "build": "node scripts/build.mjs",
     "start": "node scripts/build.mjs && electron .",
     "typecheck": "tsc -p .",
+    "lint": "oxlint .",
     "dist": "node scripts/build.mjs --release && electron-builder --win --x64",
     "licenses": "node scripts/licenses.mjs",
     "icon": "node scripts/make-icon.mjs"
@@ -35,10 +36,13 @@
     "tldts": "7.5.5"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.2.0",
     "@types/node": "26.6.6",
     "electron": "45.4.1",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
+    "oxlint": "^1.96.0",
+    "tsrs": "^7.1.0-beta.tsrs9",
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vite-plugin-solid": "2.11.17"
