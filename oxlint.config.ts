@@ -68,7 +68,6 @@ export default defineConfig({
     'unicorn/no-hex-escape': 'off',
     'unicorn/no-useless-spread': 'off',
     'unicorn/numeric-separators-style': 'off',
-    'unicorn/prefer-array-some': 'off',
     'unicorn/prefer-at': 'off',
     'unicorn/prefer-dom-node-append': 'off',
     'unicorn/prefer-import-meta-properties': 'off',
