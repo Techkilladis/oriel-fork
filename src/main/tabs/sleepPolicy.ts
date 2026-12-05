@@ -89,8 +89,10 @@ export function selectTabsToSleep(
   return { idleDue, remaining, lruOverflow }
 }
 
-/** Runs one sleep pass: sleeps idle-due tabs first, then enforces the LRU cap
- * on remaining non-exempt awake background tabs. */
+const SLEEP_PROBE_CONCURRENCY = 4
+
+/** Runs one sleep pass: sleeps idle-due tabs first (with bounded concurrency),
+ * then enforces the LRU cap on remaining non-exempt awake background tabs. */
 export async function executeSleepPass(
   tabs: readonly SleepCandidate[],
   opts: { now: number; withinSeconds: number; maxAwakeBackground?: number },
@@ -100,8 +102,10 @@ export async function executeSleepPass(
   const { idleDue, remaining } = selectTabsToSleep(tabs, opts)
   const slept: string[] = []
 
-  for (const t of idleDue) {
-    if (await trySleep(t.id, 'idle')) slept.push(t.id)
+  for (let i = 0; i < idleDue.length; i += SLEEP_PROBE_CONCURRENCY) {
+    const batch = idleDue.slice(i, i + SLEEP_PROBE_CONCURRENCY)
+    const results = await Promise.all(batch.map(async t => ((await trySleep(t.id, 'idle')) ? t.id : null)))
+    for (const id of results) if (id) slept.push(id)
   }
 
   let stillAwake = 0

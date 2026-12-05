@@ -266,9 +266,22 @@ export class WindowController {
     return BUILT_IN[key]?.(this)
   }
 
+  private overlayReplayWired = false
+
   sendOverlay(layer: OverlayLayer): void {
     this.overlayLayer = layer
-    if (!this.overlay.webContents.isDestroyed()) this.overlay.webContents.send(IPC.overlay, layer)
+    if (!this.overlay.webContents.isDestroyed()) {
+      this.overlay.webContents.send(IPC.overlay, layer)
+      if (layer.kind !== 'none' && this.overlay.webContents.isLoading() && !this.overlayReplayWired) {
+        this.overlayReplayWired = true
+        this.overlay.webContents.once('did-finish-load', () => {
+          this.overlayReplayWired = false
+          if (this.overlay.webContents.isDestroyed() || this.overlayLayer.kind === 'none') return
+          this.overlay.webContents.send(IPC.overlay, this.overlayLayer)
+          if (this.overlayRect) this.overlay.setBounds(this.overlayRect)
+        })
+      }
+    }
     if (layer.kind === 'none') { this.setOverlayRegion(null); return }
     // The field covers the page it is over.
     if (layer.kind === 'field') {

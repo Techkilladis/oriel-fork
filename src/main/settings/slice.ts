@@ -18,16 +18,10 @@ registerSlice('settings', (c): SettingsState => Object.assign(
 export function markSettings(c: WindowController | null | undefined): void { c?.mark('settings') }
 export function markAllSettings(): void { for (const c of allControllers()) c.mark('settings') }
 
-/** A panel of ours over the page, in `region` (window coordinates). The
- * overlay's page may still be loading just after a window opens: it is told
- * again once it has loaded, if the panel is still the one wanted. */
+/** A panel of ours over the page, in `region` (window coordinates). */
 export function showPanel(c: WindowController, name: string, region: Rect, data?: unknown): void {
   c.sendOverlay({ kind: 'panel', name, data })
   c.setOverlayRegion(region, false)
-  const wc = c.overlay.webContents
-  if (wc.isLoading()) wc.once('did-finish-load', () => {
-    if (c.overlayLayer.kind === 'panel' && c.overlayLayer.name === name) { c.sendOverlay({ kind: 'panel', name, data }); c.setOverlayRegion(region, false) }
-  })
 }
 
 export function hidePanel(c: WindowController, name: string): void {

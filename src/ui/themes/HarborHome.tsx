@@ -3,111 +3,15 @@ import { cmd, state } from '../lib/store'
 import { Field } from '../field/Field'
 import { themePrefs } from './model'
 import { HarborTimer } from './HarborTimer'
-import { canopyAudio, type CanopyWeather } from './canopyAudio'
-import morningBg from './assets/bg_morning.jpg'
-import afternoonBg from './assets/bg_afternoon.jpg'
-import eveningBg from './assets/bg_evening.jpg'
-import nightBg from './assets/bg_night.jpg'
+import {
+  detectTimeOfDay,
+  SCENES,
+  TIME_THEMES,
+  WEATHER_OPTIONS,
+  type TimeTheme,
+} from './newTabStore'
+import { newTabStore, useNewTabRev } from './newTabInstance'
 import './harbor.css'
-
-type TimeTheme = 'morning' | 'afternoon' | 'evening' | 'night'
-type TimePref = 'auto' | TimeTheme
-
-const TIME_THEMES: { id: TimePref; label: string }[] = [
-  { id: 'auto', label: 'Auto' },
-  { id: 'morning', label: 'Morning' },
-  { id: 'afternoon', label: 'Afternoon' },
-  { id: 'evening', label: 'Evening' },
-  { id: 'night', label: 'Night' },
-]
-
-const WEATHER_OPTIONS: { id: CanopyWeather; label: string; temp: string; shortLabel: string; ambientLabel: string }[] = [
-  { id: 'clear', label: 'Clear', temp: '62°F', shortLabel: 'Clear', ambientLabel: 'Warm Breeze' },
-  { id: 'rain', label: 'Rain', temp: '54°F', shortLabel: 'Rain', ambientLabel: 'Soft Rain' },
-  { id: 'fog', label: 'Fog', temp: '51°F', shortLabel: 'Coastal Fog', ambientLabel: 'Coastal Mist' },
-  { id: 'starlight', label: 'Stars', temp: '48°F', shortLabel: 'Starlight', ambientLabel: 'Night Air' },
-]
-
-const SCENES: Record<TimeTheme, { img: string; greeting: string; title: string; location: string; quote: string }> = {
-  morning: {
-    img: morningBg,
-    greeting: 'Good morning.',
-    title: 'Sunrise cliffs',
-    location: 'Mendocino Coast',
-    quote: '“Begin with calm intention.”',
-  },
-  afternoon: {
-    img: afternoonBg,
-    greeting: 'Good afternoon.',
-    title: 'Harbor rain',
-    location: 'Pacific Northwest',
-    quote: '“Stillness is where clarity begins.”',
-  },
-  evening: {
-    img: eveningBg,
-    greeting: 'Good evening.',
-    title: 'Coastal twilight',
-    location: 'Cliffs of Moher',
-    quote: '“Breathe out the noise of the day.”',
-  },
-  night: {
-    img: nightBg,
-    greeting: 'Quiet night.',
-    title: 'Starlit alpine lake',
-    location: 'Cascade Ridge',
-    quote: '“Rest is part of the craft.”',
-  },
-}
-
-const RAIN_DROPS = [
-  { left: '6%', dur: '1.1s', delay: '-0.2s' },
-  { left: '13%', dur: '1.4s', delay: '-0.9s' },
-  { left: '21%', dur: '1.05s', delay: '-0.4s' },
-  { left: '29%', dur: '1.35s', delay: '-1.1s' },
-  { left: '36%', dur: '1.2s', delay: '-0.6s' },
-  { left: '44%', dur: '1.45s', delay: '-0.3s' },
-  { left: '52%', dur: '1.15s', delay: '-0.8s' },
-  { left: '60%', dur: '1.3s', delay: '-0.1s' },
-  { left: '68%', dur: '1.08s', delay: '-0.7s' },
-  { left: '75%', dur: '1.42s', delay: '-0.5s' },
-  { left: '83%', dur: '1.22s', delay: '-1.0s' },
-  { left: '91%', dur: '1.12s', delay: '-0.35s' },
-]
-
-const STARS = [
-  { left: '12%', top: '14%', dur: '3.6s', delay: '-0.5s' },
-  { left: '24%', top: '22%', dur: '4.4s', delay: '-1.8s' },
-  { left: '33%', top: '10%', dur: '3.2s', delay: '-0.9s' },
-  { left: '45%', top: '18%', dur: '4.8s', delay: '-2.1s' },
-  { left: '58%', top: '12%', dur: '3.9s', delay: '-0.3s' },
-  { left: '69%', top: '24%', dur: '4.2s', delay: '-1.4s' },
-  { left: '79%', top: '15%', dur: '3.5s', delay: '-2.4s' },
-  { left: '88%', top: '20%', dur: '4.6s', delay: '-0.7s' },
-]
-
-const STORAGE_KEYS = {
-  timePref: 'canopy.timePref',
-  weather: 'canopy.weather',
-  location: 'canopy.location',
-  use24h: 'canopy.use24h',
-  particles: 'canopy.particles',
-} as const
-
-function readStorage(key: string, fallback: string): string {
-  try { return localStorage.getItem(key) ?? fallback } catch { return fallback }
-}
-
-function writeStorage(key: string, value: string): void {
-  try { localStorage.setItem(key, value) } catch { /* ignore */ }
-}
-
-function detectTimeOfDay(date: Date): TimeTheme {
-  const h = date.getHours()
-  if (h >= 5 && h < 12) return 'morning'
-  if (h >= 12 && h < 17) return 'afternoon'
-  if (h >= 17 && h < 21) return 'evening'
-  return 'night'
-}
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
 
@@ -132,19 +36,17 @@ export function HarborIcon(p: { name: keyof typeof paths }) {
 }
 
 export function HarborHome() {
-  const [view, setView] = createSignal<'overview' | 'focus'>('overview')
+  const rev = useNewTabRev()
   const [now, setNow] = createSignal(new Date())
-  const [timePref, setTimePref] = createSignal<TimePref>(
-    (TIME_THEMES.find(t => t.id === readStorage(STORAGE_KEYS.timePref, 'auto'))?.id ?? 'auto')
-  )
-  const [weather, setWeather] = createSignal<CanopyWeather>(
-    (WEATHER_OPTIONS.find(w => w.id === readStorage(STORAGE_KEYS.weather, 'rain'))?.id ?? 'rain')
-  )
-  const [location, setLocation] = createSignal(readStorage(STORAGE_KEYS.location, 'Seattle'))
-  const [use24h, setUse24h] = createSignal(readStorage(STORAGE_KEYS.use24h, 'true') !== 'false')
-  const [particles, setParticles] = createSignal(readStorage(STORAGE_KEYS.particles, 'true') !== 'false')
-  const [ambientOn, setAmbientOn] = createSignal(false)
-  const [timerStatus, setTimerStatus] = createSignal({ running: false, digits: '25:00' })
+
+  const view = () => { rev(); return newTabStore.getView() }
+  const timePref = () => { rev(); return newTabStore.getTimePref() }
+  const weather = () => { rev(); return newTabStore.getWeather() }
+  const location = () => { rev(); return newTabStore.getLocation() }
+  const use24h = () => { rev(); return newTabStore.getUse24h() }
+  const particles = () => { rev(); return newTabStore.getParticles() }
+  const ambientOn = () => { rev(); return newTabStore.isAmbientOn() }
+  const timerStatus = () => { rev(); return newTabStore.timerStatus() }
 
   const defaultWall = () => themePrefs(state.prefs).theme === 'off'
   let overview!: HTMLDivElement
@@ -152,22 +54,15 @@ export function HarborHome() {
 
   onMount(() => {
     const interval = setInterval(() => setNow(new Date()), 15_000)
-    onCleanup(() => {
-      clearInterval(interval)
-      canopyAudio.dispose()
-    })
+    onCleanup(() => clearInterval(interval))
   })
 
   // Ctrl+L and Ctrl+K go through the existing native field, even from Focus.
   createEffect(on(() => state.field.focus, () => {
     if (view() !== 'focus') return
-    setView('overview')
+    newTabStore.setView('overview')
     queueMicrotask(() => overview.querySelector('input')?.focus())
   }, { defer: true }))
-
-  createEffect(() => {
-    if (ambientOn()) canopyAudio.updateWeather(weather())
-  })
 
   const activeTime = createMemo<TimeTheme>(() => {
     const pref = timePref()
@@ -201,126 +96,109 @@ export function HarborHome() {
   }
 
   const toggleAmbient = () => {
-    const next = !ambientOn()
-    setAmbientOn(next)
-    if (next) canopyAudio.start(weather())
-    else canopyAudio.stop()
+    newTabStore.toggleAmbient()
   }
 
   return (
-    <div class="canopy-stage" data-time-theme={activeTime()}>
-      <Show when={defaultWall()}>
-        <div
-          class="harbor-wall canopy-wall"
-          style={{ 'background-image': `url(${scene().img})` }}
-          aria-hidden="true"
-        />
+    <div
+      class="canopy-stage vellum-stage"
+      data-time-theme={activeTime()}
+      data-polarity={activeTime() === 'evening' || activeTime() === 'night' ? 'cyanotype' : 'vellum'}
+      data-custom-wall={!defaultWall() ? 'true' : 'false'}
+      data-grid={particles() ? 'on' : 'off'}
+    >
+      <Show when={!defaultWall()}>
+        <div class="vellum-wall-scrim" aria-hidden="true" />
       </Show>
-      <div class="harbor-shade" aria-hidden="true" />
 
-      {/* Lightweight GPU-composited weather layers */}
-      <Show when={defaultWall() && particles()}>
-        <div class="canopy-weather-layer" aria-hidden="true">
-          <Show when={weather() === 'clear'}>
-            <div class="canopy-sunbeam" />
+      <header class="harbor-top vellum-rail">
+        <div class="vellum-rail-group">
+          <Show when={!state.prefs?.['sidebar.hides']}>
+            <button
+              class="harbor-icon"
+              classList={{ 'harbor-flip': state.sidebar.layout === 'side' && state.sidebar.side === 'right' }}
+              type="button"
+              aria-label={state.sidebar.folded ? 'Show sidebar' : 'Hide sidebar'}
+              title={state.sidebar.folded ? 'Show sidebar' : 'Hide sidebar'}
+              onClick={() => void cmd({ do: 'sidebar.toggle' })}
+            >
+              <HarborIcon name="panel" />
+            </button>
           </Show>
-          <Show when={weather() === 'fog' || weather() === 'rain'}>
-            <div class="canopy-fog-bank canopy-fog-1" />
-            <div class="canopy-fog-bank canopy-fog-2" />
-            <div class="canopy-fog-bank canopy-fog-3" />
-          </Show>
-          <Show when={weather() === 'rain'}>
-            <For each={RAIN_DROPS}>{drop => (
-              <span class="canopy-rain-drop" style={{ left: drop.left, '--dur': drop.dur, '--delay': drop.delay }} />
-            )}</For>
-          </Show>
-          <Show when={weather() === 'starlight'}>
-            <For each={STARS}>{star => (
-              <span class="canopy-star" style={{ left: star.left, top: star.top, '--dur': star.dur, '--delay': star.delay }} />
-            )}</For>
-          </Show>
+          <span class="vellum-sheet-tag">PANE · {scene().sheet}</span>
         </div>
-      </Show>
 
-      <div class="harbor-top">
-        <Show when={!state.prefs?.['sidebar.hides']}>
-          <button
-            class="harbor-icon"
-            classList={{ 'harbor-flip': state.sidebar.layout === 'side' && state.sidebar.side === 'right' }}
-            type="button"
-            aria-label={state.sidebar.folded ? 'Show sidebar' : 'Hide sidebar'}
-            title={state.sidebar.folded ? 'Show sidebar' : 'Hide sidebar'}
-            onClick={() => void cmd({ do: 'sidebar.toggle' })}
-          >
-            <HarborIcon name="panel" />
-          </button>
-        </Show>
-
-        <Show when={defaultWall()}>
+        <div class="vellum-rail-group">
           <button
             type="button"
-            class="canopy-weather-pill"
+            class="canopy-weather-pill vellum-chip"
             popovertarget="canopy-atmosphere"
-            aria-label="Atmosphere and weather controls"
+            aria-label="Atmosphere and weather"
           >
             <HarborIcon name={weatherIconName()} />
             <span>{weatherReadout()}</span>
           </button>
-        </Show>
 
-        <div class="canopy-top-right">
-          <p class="canopy-quote">{scene().quote}</p>
+          <button
+            type="button"
+            class="canopy-ambient-btn vellum-chip"
+            aria-pressed={ambientOn()}
+            onClick={toggleAmbient}
+          >
+            <HarborIcon name="audio" />
+            <span>{ambientOn() ? weatherMeta().ambientLabel : 'Audio off'}</span>
+          </button>
+
           <button
             class="harbor-icon harbor-expand"
             type="button"
-            title={state.fullScreen ? 'Exit full screen' : 'Full screen'}
+            title={state.fullScreen ? 'Exit full screen' : 'Enter full screen'}
             aria-label={state.fullScreen ? 'Exit full screen' : 'Enter full screen'}
             onClick={() => void cmd({ do: 'window.fullScreen', on: !state.fullScreen })}
           >
             <HarborIcon name={state.fullScreen ? 'collapse' : 'expand'} />
           </button>
         </div>
-      </div>
+      </header>
 
-      <div ref={overview} class="harbor-center harbor-overview" hidden={view() !== 'overview'}>
-        <header class="harbor-greeting">
-          <p class="canopy-date">{dateFormat.format(now())}</p>
-          <time class="canopy-clock" dateTime={now().toISOString()}>{formattedTime()}</time>
-          <h1>{scene().greeting}</h1>
-        </header>
-        <Field place="page" home />
-      </div>
-
-      <HarborTimer
-        visible={view() === 'focus'}
-        resetIcon={<HarborIcon name="reset" />}
-        onStatusChange={setTimerStatus}
-      />
-
-      <footer class="harbor-footer">
-        <div class="canopy-footer-left">
-          <Show when={defaultWall()}>
-            <div class="harbor-scene">
-              <strong>{scene().title}</strong>
-              <span>{scene().location}</span>
+      <main class="vellum-workspace">
+        <div ref={overview} class="harbor-center harbor-overview" hidden={view() !== 'overview'}>
+          <header class="harbor-greeting vellum-header">
+            <div class="vellum-greeting-col">
+              <h1>{scene().greeting}</h1>
+              <p class="canopy-date">{dateFormat.format(now())}</p>
             </div>
-          </Show>
+            <time class="canopy-clock" dateTime={now().toISOString()}>{formattedTime()}</time>
+          </header>
+          <div class="vellum-field-frame">
+            <Field place="page" home />
+          </div>
+        </div>
+
+        <HarborTimer
+          visible={view() === 'focus'}
+          resetIcon={<HarborIcon name="reset" />}
+        />
+      </main>
+
+      <footer class="harbor-footer vellum-deck">
+        <div class="canopy-footer-left">
           <button
             type="button"
-            class="canopy-ambient-btn"
-            aria-pressed={ambientOn()}
-            onClick={toggleAmbient}
+            class="vellum-timer-status"
+            onClick={() => newTabStore.setView('focus')}
+            title="Open Focus timer"
           >
-            <HarborIcon name="audio" />
-            <span>{ambientOn() ? `${weatherMeta().ambientLabel} On` : 'Ambient Off'}</span>
+            <span class="vellum-timer-digits">{timerStatus().digits}</span>
+            <span class="vellum-timer-state">{timerStatus().running ? 'Focusing' : 'Focus ready'}</span>
           </button>
         </div>
 
         <nav class="harbor-dock" aria-label="New tab tools">
-          <button type="button" aria-pressed={view() === 'overview'} onClick={() => setView('overview')}>
+          <button type="button" aria-pressed={view() === 'overview'} onClick={() => newTabStore.setView('overview')}>
             <HarborIcon name="overview" />Overview
           </button>
-          <button type="button" aria-pressed={view() === 'focus'} onClick={() => setView('focus')}>
+          <button type="button" aria-pressed={view() === 'focus'} onClick={() => newTabStore.setView('focus')}>
             <HarborIcon name="focus" />
             <span>Focus</span>
             <Show when={timerStatus().running}>
@@ -340,13 +218,17 @@ export function HarborHome() {
           </button>
         </nav>
 
-        <Show when={defaultWall()}>
+        <div class="vellum-footer-right">
+          <div class="harbor-scene">
+            <strong>{scene().title}</strong>
+            <span>{scene().location}</span>
+          </div>
           <button
             class="harbor-icon harbor-appearance"
             type="button"
             popovertarget="canopy-atmosphere"
             aria-label="Atmosphere and weather"
-            title="Atmosphere & weather"
+            title="Atmosphere and weather"
           >
             <HarborIcon name="image" />
           </button>
@@ -354,7 +236,7 @@ export function HarborHome() {
           <div ref={menu} class="harbor-looks canopy-atmosphere-popover" id="canopy-atmosphere" popover="auto" role="dialog" aria-label="Atmosphere controls">
             <div class="canopy-popover-head">
               <strong>Atmosphere</strong>
-              <span>Time-of-day &amp; weather layers</span>
+              <span>Sheet polarity and ambient weather</span>
             </div>
 
             <div class="canopy-popover-group">
@@ -364,7 +246,7 @@ export function HarborHome() {
                   <button
                     type="button"
                     aria-pressed={timePref() === t.id}
-                    onClick={() => { setTimePref(t.id); writeStorage(STORAGE_KEYS.timePref, t.id) }}
+                    onClick={() => newTabStore.setTimePref(t.id)}
                   >{t.label}</button>
                 )}</For>
               </div>
@@ -377,7 +259,7 @@ export function HarborHome() {
                   <button
                     type="button"
                     aria-pressed={weather() === w.id}
-                    onClick={() => { setWeather(w.id); writeStorage(STORAGE_KEYS.weather, w.id) }}
+                    onClick={() => newTabStore.setWeather(w.id)}
                   >{w.label}</button>
                 )}</For>
               </div>
@@ -392,7 +274,7 @@ export function HarborHome() {
                 maxLength={28}
                 value={location()}
                 placeholder="Seattle"
-                onInput={e => { setLocation(e.currentTarget.value); writeStorage(STORAGE_KEYS.location, e.currentTarget.value) }}
+                onInput={e => newTabStore.setLocation(e.currentTarget.value)}
               />
             </div>
 
@@ -400,7 +282,7 @@ export function HarborHome() {
               <button
                 type="button"
                 aria-pressed={use24h()}
-                onClick={() => { const v = !use24h(); setUse24h(v); writeStorage(STORAGE_KEYS.use24h, String(v)) }}
+                onClick={() => newTabStore.setUse24h(!use24h())}
               >
                 <span>24-hour clock</span>
                 <span>{use24h() ? 'On' : 'Off'}</span>
@@ -408,14 +290,14 @@ export function HarborHome() {
               <button
                 type="button"
                 aria-pressed={particles()}
-                onClick={() => { const v = !particles(); setParticles(v); writeStorage(STORAGE_KEYS.particles, String(v)) }}
+                onClick={() => newTabStore.setParticles(!particles())}
               >
-                <span>Weather effects</span>
+                <span>Grid texture</span>
                 <span>{particles() ? 'On' : 'Off'}</span>
               </button>
             </div>
           </div>
-        </Show>
+        </div>
       </footer>
     </div>
   )
