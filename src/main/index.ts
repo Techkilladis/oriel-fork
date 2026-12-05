@@ -178,9 +178,10 @@ app.whenReady().then(async () => {
   model.load()
 
   hooks.created = (tab, contents) => {
-    const win = model.windowOf(tab.id)
-    const c = win && controllerFor(win.id)
-    if (c) wireKeys(c, contents, true)
+    wireKeys(() => {
+      const win = model.windowOf(tab.id)
+      return win ? controllerFor(win.id) : undefined
+    }, contents, true)
   }
   hooks.open = (opener, url, disposition) => {
     const win = model.windowOf(opener.id)

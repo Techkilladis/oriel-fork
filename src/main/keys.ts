@@ -432,8 +432,22 @@ export function onLeftover(c: WindowController, k: Chord): void {
   if (name) perform(c, name, ['later'], { fromPage: true, repeat: false })
 }
 
-export function wireKeys(c: WindowController, wc: WebContents, fromPage: boolean): void {
-  wc.on('before-input-event', (event, input) => { if (onInput(c, input, fromPage, wc)) event.preventDefault() })
+const wiredDevTools = new WeakSet<WebContents>()
+
+export function wireKeys(target: WindowController | (() => WindowController | undefined), wc: WebContents, fromPage: boolean): void {
+  const resolve = typeof target === 'function' ? target : () => target
+  wc.on('before-input-event', (event, input) => {
+    const c = resolve()
+    if (c && !c.base.isDestroyed() && onInput(c, input, fromPage, wc)) event.preventDefault()
+  })
+  if (fromPage) {
+    wc.on('devtools-opened', () => {
+      const dt = wc.devToolsWebContents
+      if (!dt || dt.isDestroyed() || wiredDevTools.has(dt)) return
+      wiredDevTools.add(dt)
+      wireKeys(resolve, dt, true)
+    })
+  }
 }
 
 export { fieldShowing }

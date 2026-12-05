@@ -12,6 +12,7 @@ import { WebContentsView, type Session } from 'electron'
 import { WindowController, allControllers, controllerFor } from '../views/window'
 import { runtimes } from '../views/tabs'
 import { model } from '../model/model'
+import { wireKeys } from '../keys'
 
 export const PANEL = { min: 300, max: 640, start: 380, gap: 8, radius: 10 }
 const clampWidth = (width: number) => Math.max(PANEL.min, Math.min(PANEL.max, Math.round(width)))
@@ -74,6 +75,7 @@ export function openPanel(c: WindowController, id: string): void {
   if (current?.id === id && current.path === url) return
   closePanel(c)
   const view = new WebContentsView({ webPreferences: { session: profile, sandbox: true, contextIsolation: true, backgroundThrottling: false } })
+  wireKeys(c, view.webContents, true)
   view.setBackgroundColor('#FFFFFF')
   view.setBorderRadius(PANEL.radius)
   // Above the pages, under the overlay.
