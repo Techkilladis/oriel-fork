@@ -27,7 +27,11 @@ export function PasswordsPage() {
     const q = query().trim().toLowerCase()
     const shown = logins().filter(k => !q || k.host.includes(q) || k.user.toLowerCase().includes(q))
     const by = new Map<string, KeptLogin[]>()
-    for (const k of shown) by.set(k.host, [...(by.get(k.host) ?? []), k])
+    for (const k of shown) {
+      const arr = by.get(k.host)
+      if (arr) arr.push(k)
+      else by.set(k.host, [k])
+    }
     return [...by.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([host, list]) => ({ host, logins: list }))
   })
   const shownCount = () => sites().reduce((n, s) => n + s.logins.length, 0)
