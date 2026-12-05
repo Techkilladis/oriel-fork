@@ -49,7 +49,6 @@ export default defineConfig({
     'typescript/no-empty-object-type': 'off',
     'typescript/no-explicit-any': 'off',
     'typescript/no-floating-promises': 'off',
-    'typescript/no-import-type-side-effects': 'off',
     'typescript/no-misused-promises': 'off',
     'typescript/no-misused-spread': 'off',
     'typescript/no-non-null-assertion': 'off',
