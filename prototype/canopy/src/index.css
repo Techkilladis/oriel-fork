@@ -1,0 +1,366 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Commissioner", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Gelasio", Georgia, serif;
+  --font-mono: "Source Code Pro", ui-monospace, monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: #121413;
+  --foreground: #e3e2e0;
+  --card: rgba(30, 32, 31, 0.74);
+  --card-foreground: #e3e2e0;
+  --popover: rgba(26, 28, 27, 0.92);
+  --popover-foreground: #e3e2e0;
+  --primary: #e4efc2;
+  --primary-foreground: #19362b;
+  --secondary: rgba(41, 42, 41, 0.76);
+  --secondary-foreground: #e3e2e0;
+  --muted: rgba(41, 42, 41, 0.65);
+  --muted-foreground: #c1c8c3;
+  --accent: #e4efc2;
+  --accent-foreground: #19362b;
+  --destructive: #ffb4ab;
+  --border: rgba(173, 206, 190, 0.24);
+  --input: rgba(173, 206, 190, 0.28);
+  --ring: #e4efc2;
+  --chart-1: #adcebe;
+  --chart-2: #e4efc2;
+  --chart-3: #bce7fd;
+  --chart-4: #f7c59f;
+  --chart-5: #d3c9ff;
+  --sidebar: #1a1c1b;
+  --sidebar-foreground: #e3e2e0;
+  --sidebar-primary: #adcebe;
+  --sidebar-primary-foreground: #19362b;
+  --sidebar-accent: #292a29;
+  --sidebar-accent-foreground: #e3e2e0;
+  --sidebar-border: rgba(173, 206, 190, 0.24);
+  --sidebar-ring: #e4efc2;
+
+  --canopy-glass: rgba(28, 34, 31, 0.68);
+  --canopy-glass-hover: rgba(41, 48, 44, 0.82);
+  --canopy-border: rgba(173, 206, 190, 0.28);
+  --canopy-accent: #e4efc2;
+  --canopy-on-accent: #19362b;
+  --canopy-primary: #adcebe;
+}
+
+/* Dynamic time-of-day semantic tokens */
+[data-time-theme="morning"] {
+  --primary: #bce7fd;
+  --primary-foreground: #0f293a;
+  --accent: #bce7fd;
+  --accent-foreground: #0f293a;
+  --ring: #bce7fd;
+  --border: rgba(152, 174, 199, 0.34);
+  --input: rgba(152, 174, 199, 0.34);
+  --card: rgba(24, 36, 48, 0.72);
+  --popover: rgba(20, 30, 41, 0.92);
+  --canopy-glass: rgba(24, 36, 48, 0.68);
+  --canopy-glass-hover: rgba(34, 50, 66, 0.82);
+  --canopy-border: rgba(152, 174, 199, 0.34);
+  --canopy-accent: #bce7fd;
+  --canopy-on-accent: #0f293a;
+  --canopy-primary: #b2c9e3;
+}
+
+[data-time-theme="afternoon"] {
+  --primary: #e4efc2;
+  --primary-foreground: #19362b;
+  --accent: #e4efc2;
+  --accent-foreground: #19362b;
+  --ring: #e4efc2;
+  --border: rgba(173, 206, 190, 0.28);
+  --input: rgba(173, 206, 190, 0.28);
+  --card: rgba(28, 34, 31, 0.72);
+  --popover: rgba(24, 29, 27, 0.92);
+  --canopy-glass: rgba(28, 34, 31, 0.68);
+  --canopy-glass-hover: rgba(41, 48, 44, 0.82);
+  --canopy-border: rgba(173, 206, 190, 0.28);
+  --canopy-accent: #e4efc2;
+  --canopy-on-accent: #19362b;
+  --canopy-primary: #adcebe;
+}
+
+[data-time-theme="evening"] {
+  --primary: #f7c59f;
+  --primary-foreground: #3b1c11;
+  --accent: #f7c59f;
+  --accent-foreground: #3b1c11;
+  --ring: #f7c59f;
+  --border: rgba(216, 194, 187, 0.32);
+  --input: rgba(216, 194, 187, 0.32);
+  --card: rgba(38, 25, 21, 0.74);
+  --popover: rgba(32, 21, 18, 0.92);
+  --canopy-glass: rgba(38, 25, 21, 0.72);
+  --canopy-glass-hover: rgba(56, 37, 31, 0.85);
+  --canopy-border: rgba(216, 194, 187, 0.32);
+  --canopy-accent: #f7c59f;
+  --canopy-on-accent: #3b1c11;
+  --canopy-primary: #ffb599;
+}
+
+[data-time-theme="night"] {
+  --primary: #d3c9ff;
+  --primary-foreground: #1d1b3a;
+  --accent: #d3c9ff;
+  --accent-foreground: #1d1b3a;
+  --ring: #d3c9ff;
+  --border: rgba(148, 152, 195, 0.32);
+  --input: rgba(148, 152, 195, 0.32);
+  --card: rgba(22, 23, 38, 0.76);
+  --popover: rgba(18, 19, 32, 0.92);
+  --canopy-glass: rgba(22, 23, 38, 0.74);
+  --canopy-glass-hover: rgba(34, 36, 58, 0.86);
+  --canopy-border: rgba(148, 152, 195, 0.32);
+  --canopy-accent: #d3c9ff;
+  --canopy-on-accent: #1d1b3a;
+  --canopy-primary: #bfc4f0;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    caret-color: var(--canopy-accent);
+  }
+  ::selection {
+    background-color: var(--canopy-accent);
+    color: var(--canopy-on-accent);
+  }
+}
+
+.canopy-glass {
+  background-color: var(--canopy-glass);
+  border-color: var(--canopy-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    background-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.canopy-glass:hover {
+  background-color: var(--canopy-glass-hover);
+}
+
+/* Ultra-lightweight GPU-composited animations */
+@keyframes canopyEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes canopyMistDrift {
+  0% {
+    opacity: 0.45;
+    transform: translate3d(-12%, 0, 0) scale(1.04);
+  }
+  50% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0.48;
+    transform: translate3d(12%, -2%, 0) scale(1.08);
+  }
+}
+
+@keyframes canopyMistDriftReverse {
+  0% {
+    opacity: 0.35;
+    transform: translate3d(10%, 1%, 0) scale(1.06);
+  }
+  50% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0.38;
+    transform: translate3d(-10%, -1%, 0) scale(1.02);
+  }
+}
+
+@keyframes canopyDropFall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -15vh, 0);
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-24px, 105vh, 0);
+  }
+}
+
+@keyframes canopySunbeam {
+  0% {
+    opacity: 0.14;
+    transform: translate3d(-2%, -2%, 0) scale(1);
+  }
+  100% {
+    opacity: 0.28;
+    transform: translate3d(2%, 1%, 0) scale(1.06);
+  }
+}
+
+@keyframes canopyTwinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.25);
+  }
+}
+
+.animate-canopy-enter {
+  animation: canopyEnter 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.animate-delay-1 {
+  animation-delay: 60ms;
+}
+.animate-delay-2 {
+  animation-delay: 120ms;
+}
+
+.fog-bank-1 {
+  position: absolute;
+  inset: -10% -25%;
+  background: radial-gradient(
+    ellipse 65% 45% at 30% 68%,
+    rgba(217, 230, 221, 0.24) 0%,
+    rgba(173, 206, 190, 0.1) 45%,
+    transparent 75%
+  );
+  animation: canopyMistDrift 15s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.fog-bank-2 {
+  position: absolute;
+  inset: -10% -25%;
+  background: radial-gradient(
+    ellipse 70% 42% at 72% 55%,
+    rgba(227, 226, 224, 0.2) 0%,
+    rgba(173, 206, 190, 0.08) 50%,
+    transparent 78%
+  );
+  animation: canopyMistDriftReverse 21s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.fog-bank-3 {
+  position: absolute;
+  inset: -5% -20%;
+  background: radial-gradient(
+    ellipse 80% 35% at 50% 82%,
+    rgba(217, 230, 221, 0.26) 0%,
+    transparent 72%
+  );
+  animation: canopyMistDrift 26s ease-in-out -6s infinite alternate;
+  will-change: transform, opacity;
+}
+
+.animate-sunbeam {
+  animation: canopySunbeam 12s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.rain-drop {
+  position: absolute;
+  top: 0;
+  width: 1.5px;
+  height: 54px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(228, 239, 194, 0.52)
+  );
+  animation: canopyDropFall var(--dur, 1.3s) linear var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.star-twinkle {
+  position: absolute;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 9999px;
+  background-color: #e4efc2;
+  animation: canopyTwinkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-canopy-enter,
+  .fog-bank-1,
+  .fog-bank-2,
+  .fog-bank-3,
+  .animate-sunbeam,
+  .rain-drop,
+  .star-twinkle {
+    animation: none !important;
+  }
+}
