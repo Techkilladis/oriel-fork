@@ -16,8 +16,8 @@
 .pw-user.none { color: var(--faint); }
 .pw-secret { font-family: var(--font-mono); font-size: 10px; color: var(--muted); user-select: text; }
 .pw-secret.shown { font-size: 12.5px; color: var(--ink); }
-.pw-actions { display: flex; gap: 4px; visibility: hidden; }
-.pw-account:hover .pw-actions, .pw-account.shown .pw-actions { visibility: visible; }
+.pw-actions { display: flex; gap: 4px; opacity: 0; pointer-events: none; transition: opacity var(--dur-quick) var(--ease-quick); }
+.pw-account:hover .pw-actions, .pw-account.shown .pw-actions { opacity: 1; pointer-events: auto; }
 .pw-add { display: flex; flex-direction: column; gap: 8px; padding: 14px; }
 /* One account open for changes, in its row's place (fields 9px + 8px in). */
 .pw-edit { display: flex; flex-direction: column; gap: 8px; margin: 2px 0; padding: 8px; border-radius: 17px; background: color-mix(in srgb, var(--wash) 60%, transparent); }

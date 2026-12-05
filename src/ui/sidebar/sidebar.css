@@ -29,9 +29,10 @@
 .door {
   width: var(--door); height: var(--door); border-radius: var(--door-radius); flex: none;
   display: grid; place-items: center; color: var(--muted); -webkit-app-region: no-drag;
-  transition: background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick);
+  transition: background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick);
 }
 .door:not(:disabled):hover { background: var(--g-hover); color: var(--ink-hover-text); }
+.door:not(:disabled):active { transform: scale(.95); }
 /* Nowhere to go: dimmed to half, still plainly there (Search 1.0.22, TabBar.swift Helm.dimmed). */
 .door:disabled { opacity: .5; }
 .door.on { background: var(--g-wash); color: var(--ink); }
@@ -54,7 +55,7 @@
   transition: translate var(--dur-settle) var(--ease-settle), width var(--dur-settle) var(--ease-settle), height var(--dur-settle) var(--ease-settle);
 }
 .pins.still .square, .square.carried { transition: none; }
-.square .ground { position: absolute; inset: 0; border-radius: var(--r); background: var(--g-tile); }
+.square .ground { position: absolute; inset: 0; border-radius: var(--r); background: var(--g-tile); transition: background-color var(--dur-quick) var(--ease-quick); }
 .square:hover .ground { background: var(--g-hover); }
 .square.picked .ground { background: var(--g-wash); box-shadow: inset 0 0 0 1px var(--ink-picked-outline); }
 .square.live .ground { background: var(--g-pin-live); transition: background-color var(--dur-quick) var(--ease-quick); }
@@ -95,7 +96,7 @@
 
 /* a tab's row (Side.swift SideRow) */
 .row { position: relative; height: 100%; display: flex; align-items: center; border-radius: var(--row-radius); }
-.row .ground { position: absolute; inset: 0; border-radius: var(--row-radius); overflow: hidden; }
+.row .ground { position: absolute; inset: 0; border-radius: var(--row-radius); overflow: hidden; transition: background-color var(--dur-quick) var(--ease-quick); }
 .row:hover .ground { background: var(--g-hover); }
 .row.picked .ground { background: var(--g-wash); box-shadow: inset 0 0 0 1px var(--ink-picked-outline); }
 .row.live .ground { background: var(--g-wash); transition: background-color var(--dur-quick) var(--ease-quick); }
@@ -133,7 +134,7 @@
   mask-image: linear-gradient(to right, #000 calc(100% - 42px), transparent calc(100% - 26px));
 }
 .titles { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
-.title, .rest { grid-area: 1 / 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--title); }
+.title, .rest { grid-area: 1 / 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--title); transition: opacity var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick); }
 .title { color: var(--g-muted); }
 .row:hover .title { color: var(--ink-hover-text); }
 .row.live .title { color: var(--ink); }
@@ -167,15 +168,15 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 .speaker { width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); transition: background-color var(--dur-quick) var(--ease-quick); }
 .speaker:hover { background: var(--ink-close-disc); }
-.row .x { position: absolute; right: -0.5px; top: 0; bottom: 0; width: 30px; display: none; place-items: center; }
-.row:hover .x { display: grid; }
+.row .x { position: absolute; right: -0.5px; top: 0; bottom: 0; width: 30px; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity var(--dur-quick) var(--ease-quick); }
+.row:hover .x { opacity: 1; pointer-events: auto; }
 .x .disc { width: var(--close); height: var(--close); border-radius: 50%; display: grid; place-items: center; background: var(--ink-close-disc); color: var(--muted); }
 .carrying .row .x, .carrying .row:hover .ground { display: none; }
 .rename { flex: 1; min-width: 0; height: 16px; font-size: var(--title); color: var(--ink); caret-color: var(--ink); }
 
 /* a group's heading (TabGroups.swift GroupHeading): 24, its name 12.5 medium */
 .group-heading { height: 100%; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: var(--row-radius);
-  font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  font-size: 12.5px; font-weight: 500; color: var(--muted); transition: background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick); }
 .group-heading .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .group-heading:hover { background: var(--g-hover); }
 .group-heading.target { background: var(--g-wash); }
@@ -190,7 +191,7 @@
 .group-wash { position: absolute; inset: 0; border-radius: var(--row-radius); }
 
 /* a pin folder's heading (PinFolderViews.swift) */
-.folder-heading { height: 100%; display: flex; align-items: center; gap: 6px; padding-right: 10px; border-radius: var(--row-radius); color: var(--muted); }
+.folder-heading { height: 100%; display: flex; align-items: center; gap: 6px; padding-right: 10px; border-radius: var(--row-radius); color: var(--muted); transition: background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick); }
 .folder-heading:hover { background: var(--g-hover); }
 .folder-heading.target { background: var(--g-wash); }
 .folder-heading .chevron { width: 10px; flex: none; display: grid; place-items: center; transform: rotate(90deg); transition: transform var(--dur-glide) var(--ease-glide); }
@@ -240,15 +241,16 @@
 .band .foot.up { height: auto; padding: 0 10px 0 0; margin-left: auto; z-index: auto; }
 /* the player, above the foot: a row high, a card's hairline (Player.swift) */
 .player { flex: none; height: var(--row-h); margin: 0 10px 6px; padding: 0 7px 0 10px; display: flex; align-items: center; gap: 8px;
-  border-radius: 9px; box-shadow: inset 0 0 0 1px var(--hairline); }
-.player-title { flex: 1; min-width: 0; font-size: var(--title); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  border-radius: 9px; box-shadow: inset 0 0 0 1px var(--hairline); transition: background-color var(--dur-quick) var(--ease-quick); }
+.player-title { flex: 1; min-width: 0; font-size: var(--title); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--dur-quick) var(--ease-quick); }
 .player:hover .player-title { color: var(--ink-hover-text); }
 /* Under the pointer, the hover grey; paused from here, a cross to put it away (Player.swift) */
 .player:hover { background: var(--g-hover); }
 .player-x { display: none; }
 .player.stilled:hover .player-x { display: grid; animation: wash-in var(--dur-quick) var(--ease-quick); }
-.player-button { flex: none; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); }
+.player-button { flex: none; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); transition: background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
 .player-button:hover { background: var(--g-hover); color: var(--ink); }
+.player-button:active { transform: scale(.94); }
 .foot.vertical { height: auto; flex-direction: column; padding: 0 0 8px; }
 .space-dot { position: relative; }
 .space-dot .dot-clip { position: absolute; inset: 0; overflow: hidden; display: grid; border-radius: var(--door-radius); }
@@ -288,7 +290,7 @@
 /* the column of icons (SideIcons.swift) */
 .tiles { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; scrollbar-width: none; min-height: 0; }
 .tile { position: relative; width: 32px; height: 32px; flex: none; display: grid; place-items: center; }
-.tile .ground { position: absolute; inset: 0; border-radius: 9px; }
+.tile .ground { position: absolute; inset: 0; border-radius: 9px; transition: background-color var(--dur-quick) var(--ease-quick); }
 .tile:hover .ground { background: var(--g-hover); }
 .tile.live .ground { background: var(--g-pin-live); }
 .tile.picked .ground { background: var(--g-wash); box-shadow: inset 0 0 0 1px var(--ink-picked-outline); }

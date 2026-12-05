@@ -249,12 +249,8 @@ model.on('window-changed', (_id: string, slices: string[]) => {
 const HOUR = 60 * 60 * 1000
 app.whenReady().then(() => {
   installWas = !!model.pref<boolean>('update.install')
-  if (!source) return
-  setTimeout(() => void check(false, true), probe ? 1500 : 8000).unref?.()
-  setInterval(() => {
-    const last = update.checked
-    if (!last || Date.now() - last > (50 / 60) * HOUR) void check()
-  }, probe && testEnv('ORIEL_UPDATE_EVERY') ? Number(testEnv('ORIEL_UPDATE_EVERY')) : HOUR).unref?.()
+  const every = probe && testEnv('ORIEL_UPDATE_EVERY') ? Number(testEnv('ORIEL_UPDATE_EVERY')) : HOUR
+  core.startSchedule({ launchDelayMs: probe ? 1500 : 8000, intervalMs: every })
 })
 
 handle('update.check', () => check(true))

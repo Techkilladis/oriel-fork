@@ -3,6 +3,7 @@
 // GitHub Releases. Opened once after an update, and from Settings › About.
 
 import { createResource, For, Show } from 'solid-js'
+import { brand } from '../../shared/brand'
 import { call } from '../settings/bridge'
 import { Card, Nothing, PlatePage } from '../settings/controls'
 
@@ -21,6 +22,11 @@ export function lines(body: string): Line[] {
 
 const day = (iso: string) => { try { return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) } catch { return '' } }
 
+const isRedundantTitle = (name: string, version: string) => {
+  const trimmed = name.trim().replace(/^v/, '')
+  return !trimmed || trimmed === version || trimmed === `${brand.name} ${version}` || trimmed === `Oriel ${version}`
+}
+
 export function ReleaseNotesPage() {
   document.title = "What's New"
   const [data] = createResource(() => call<{ list: Release[]; error: string | null }>({ do: 'update.notes' }))
@@ -29,17 +35,22 @@ export function ReleaseNotesPage() {
       <Show when={data()}>{d => (
         <Show when={d().list.length} fallback={<Card><Nothing text={d().error ?? 'No notes yet.'} /></Card>}>
           <div class="rn">
-            <For each={d().list}>{r => (
-              <section class="rn-version" data-version={r.version}>
-                <div class="rn-head"><span class="rn-name">Oriel {r.version}</span><span class="rn-date">{day(r.date)}</span></div>
-                <Show when={r.name && r.name.replace(/^v/, '') !== r.version}><div class="rn-title">{r.name}</div></Show>
-                <For each={lines(r.body)}>{l => (
-                  l.kind === 'section' ? <div class="rn-section">{l.text}</div>
-                    : l.kind === 'item' ? <div class="rn-item"><span class="rn-dot">•</span><span>{l.text}</span></div>
-                      : <div class="rn-text">{l.text}</div>
-                )}</For>
-              </section>
-            )}</For>
+            <For each={d().list}>{r => {
+              const parsedLines = lines(r.body)
+              return (
+                <section class="rn-version" data-version={r.version}>
+                  <div class="rn-head"><span class="rn-name">{brand.name} {r.version}</span><span class="rn-date">{day(r.date)}</span></div>
+                  <Show when={!isRedundantTitle(r.name, r.version)}><div class="rn-title">{r.name}</div></Show>
+                  <Show when={parsedLines.length} fallback={<div class="rn-section">No release notes for this version.</div>}>
+                    <For each={parsedLines}>{l => (
+                      l.kind === 'section' ? <div class="rn-section">{l.text}</div>
+                        : l.kind === 'item' ? <div class="rn-item"><span class="rn-dot">•</span><span>{l.text}</span></div>
+                          : <div class="rn-text">{l.text}</div>
+                    )}</For>
+                  </Show>
+                </section>
+              )
+            }}</For>
           </div>
         </Show>
       )}</Show>

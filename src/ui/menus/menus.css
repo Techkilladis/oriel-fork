@@ -34,8 +34,11 @@
   box-shadow: 0 0 0 .5px var(--menu-edge), var(--menu-shadow);
   font-size: 13px; line-height: 16px; white-space: nowrap; cursor: default;
   font-feature-settings: "cv11", "ss01";
+  transform-origin: top left;
+  animation: menu-in var(--dur-quick) var(--ease-quick);
 }
-.menu.leaving { transition: opacity 150ms ease-out; opacity: 0; }
+@keyframes menu-in { from { opacity: 0; transform: scale(.97) translateY(-2px); } }
+.menu.leaving { transition: opacity 140ms var(--ease-quick), transform 140ms var(--ease-quick); opacity: 0; transform: scale(.98); }
 .menu-item {
   position: relative; height: 24px; display: flex; align-items: center; padding: 0 17px;
   margin: 0 5px; padding-left: 12px; padding-right: 12px; border-radius: 7px; /* 12 − 5: concentric with the menu */
@@ -59,9 +62,11 @@
   position: fixed; padding: 16px; border-radius: 12px; background: var(--ground);
   box-shadow: 0 0 0 1px var(--hairline), 0 8px 32px rgba(0, 0, 0, .14);
   color: var(--ink);
+  animation: menu-in var(--dur-quick) var(--ease-quick);
 }
 .swatches { display: flex; gap: 10px; }
-.swatch { width: 22px; height: 22px; border-radius: 50%; position: relative; }
+.swatch { width: 22px; height: 22px; border-radius: 50%; position: relative; transition: transform 120ms var(--ease-quick); }
+.swatch:active { transform: scale(.93); }
 .swatch.chosen::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgb(var(--ink-rgb) / .75); }
 .swatch.none { box-shadow: inset 0 0 0 1px var(--faint); overflow: hidden; }
 .swatch.none::before { content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 1px; background: var(--faint); transform: translate(-50%, -50%) rotate(-45deg); }
@@ -72,10 +77,12 @@
 .ask input { height: 30px; padding: 0 10px; border-radius: 8px; background: var(--wash); font-size: 13px; }
 .ask input::placeholder { color: var(--ink-placeholder); }
 .ask .buttons { display: flex; justify-content: flex-end; gap: 8px; }
-.ask .pill-button { padding: 5px 10px; border-radius: 999px; font-size: 11.5px; background: var(--ground); box-shadow: 0 0 0 1px var(--hairline); }
+.ask .pill-button { padding: 5px 10px; border-radius: 999px; font-size: 11.5px; background: var(--ground); box-shadow: 0 0 0 1px var(--hairline); transition: background-color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
 .ask .pill-button:hover { background: var(--hover); }
+.ask .pill-button:active { transform: scale(.97); }
 .ask .pill-button.full { background: var(--ink); color: var(--ground); box-shadow: none; }
 .icon-grid { display: grid; grid-template-columns: repeat(6, 28px); gap: 4px; }
-.icon-cell { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--muted); }
+.icon-cell { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--muted); transition: background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
 .icon-cell.chosen { color: var(--ink); background: var(--wash); }
 .icon-cell:hover { color: var(--ink); }
+.icon-cell:active { transform: scale(.94); }
