@@ -4,6 +4,7 @@
 
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js'
 import type { KeptLogin } from '../../shared/modules/data'
+import { brand } from '../../shared/brand'
 import { announce, call, said } from '../settings/bridge'
 import { Card, Hunt, Nothing, Pill, PlatePage, Quick } from '../settings/controls'
 import { Symbol } from '../settings/symbols'
@@ -50,7 +51,7 @@ export function PasswordsPage() {
           </Show>
           <span>{logins().length === 1 ? '1 password' : `${logins().length} passwords`}</span>
         </div>
-        <div class="pw-note">Windows asks before a browser's passwords are read. Nothing is changed there; everything lands in Oriel's own vault, kept by Windows.</div>
+        <div class="pw-note">{`Windows asks before a browser's passwords are read. Nothing is changed there; everything lands in ${brand.name}'s own vault, kept by Windows.`}</div>
       </div>
     }>
       <div class="pw">

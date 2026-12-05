@@ -4,6 +4,7 @@
 // launch (index.ts), or the first one opens with it.
 
 import { app } from 'electron'
+import { brand } from '../shared/brand'
 import { run } from './router'
 import { allControllers, type WindowController } from './views/window'
 import { openWindow } from './context'
@@ -40,7 +41,7 @@ export function setupJumpList(): void {
   const base = { program, iconPath: program, iconIndex: 0 }
   try {
     app.setUserTasks([
-      { ...base, arguments: '--new-window', title: 'New Window', description: 'Open a new Oriel window' },
+      { ...base, arguments: '--new-window', title: 'New Window', description: `Open a new ${brand.name} window` },
       { ...base, arguments: '--private-tab', title: 'New Private Tab', description: 'A tab that keeps nothing' },
     ])
   } catch (error) { console.warn('[jump list]', (error as Error).message) }
