@@ -21,6 +21,7 @@
 
 import type { WebContents } from 'electron'
 import { handled, run } from './router'
+import { brand } from '../shared/brand'
 import type { Command } from '../shared/commands'
 import type { WindowController } from './views/window'
 import { model } from './model/model'
@@ -127,7 +128,7 @@ export const bindings: Binding[] = [
   // ⌥⌘L: Ctrl+Alt+L is AltGr+L (ł in Polish); Ctrl+Shift+L is the password managers'.
   b('app.passwords', 'Passwords…', 'Search', '⌥⌘L', ['Alt+Shift+L'], later('app.passwords')),
   // ⌘Q is the Mac's own; Ctrl+Shift+Q as Firefox, never Ctrl+Q beside Ctrl+W and Ctrl+A.
-  b('app.quit', 'Quit Oriel', 'Search', '⌘Q', ['Ctrl+Shift+Q'], first({ ...later('app.quit'), fixed: true })),
+  b('app.quit', `Quit ${brand.name}`, 'Search', '⌘Q', ['Ctrl+Shift+Q'], first({ ...later('app.quit'), fixed: true })),
   // File
   b('file.newWindow', 'New Window', 'File', '⌘N', ['Ctrl+N'], first({ action: () => ({ do: 'window.new' }) })),
   // With New tab in a floating field on, over a page: the field, no tab yet (studio/01 §3.5).
@@ -432,8 +433,22 @@ export function onLeftover(c: WindowController, k: Chord): void {
   if (name) perform(c, name, ['later'], { fromPage: true, repeat: false })
 }
 
-export function wireKeys(c: WindowController, wc: WebContents, fromPage: boolean): void {
-  wc.on('before-input-event', (event, input) => { if (onInput(c, input, fromPage, wc)) event.preventDefault() })
+const wiredDevTools = new WeakSet<WebContents>()
+
+export function wireKeys(target: WindowController | (() => WindowController | undefined), wc: WebContents, fromPage: boolean): void {
+  const resolve = typeof target === 'function' ? target : () => target
+  wc.on('before-input-event', (event, input) => {
+    const c = resolve()
+    if (c && !c.base.isDestroyed() && onInput(c, input, fromPage, wc)) event.preventDefault()
+  })
+  if (fromPage) {
+    wc.on('devtools-opened', () => {
+      const dt = wc.devToolsWebContents
+      if (!dt || dt.isDestroyed() || wiredDevTools.has(dt)) return
+      wiredDevTools.add(dt)
+      wireKeys(resolve, dt, true)
+    })
+  }
 }
 
 export { fieldShowing }
