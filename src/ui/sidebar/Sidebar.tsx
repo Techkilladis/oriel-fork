@@ -77,19 +77,19 @@ function Helm(p: { vertical?: boolean }) {
   return (
     <div class="helm" classList={{ vertical: !!p.vertical }} style={{ 'padding-left': p.vertical ? undefined : `${10 + lights()}px` }}>
       <Show when={P.foldButton() && !p.vertical}>
-        <button class="door fold-door" title="Hide Sidebar   Ctrl+S" onClick={() => void cmd({ do: 'sidebar.fold', folded: true })}>
+        <button class="door fold-door" title="Hide Sidebar   Ctrl+S" aria-label="Hide Sidebar" onClick={() => void cmd({ do: 'sidebar.fold', folded: true })}>
           <G.sidebarLeft pt={11} weight="medium" />
         </button>
       </Show>
       {/* Only what Settings › Appearance › Tabs › Back, forward and reload leaves ticked (studio/01 §5.6). */}
       <Show when={!pref('helm.back.hidden', false)}>
-        <button class="door" disabled={!back()} title="Back   Ctrl+Backspace" onClick={() => void cmd({ do: 'tab.back' })}><G.chevronLeft pt={11} weight="medium" /></button>
+        <button class="door" disabled={!back()} title="Back   Ctrl+Backspace" aria-label="Back" onClick={() => void cmd({ do: 'tab.back' })}><G.chevronLeft pt={11} weight="medium" /></button>
       </Show>
       <Show when={!pref('helm.forward.hidden', false)}>
-        <button class="door" disabled={!forward()} title="Forward   Ctrl+Shift+Backspace" onClick={() => void cmd({ do: 'tab.forward' })}><G.chevronRight pt={11} weight="medium" /></button>
+        <button class="door" disabled={!forward()} title="Forward   Ctrl+Shift+Backspace" aria-label="Forward" onClick={() => void cmd({ do: 'tab.forward' })}><G.chevronRight pt={11} weight="medium" /></button>
       </Show>
       <Show when={!pref('helm.reload.hidden', false)}>
-        <button class="door" disabled={!web()} title={tab()?.loading ? 'Stop   Esc' : 'Reload   Ctrl+R'}
+        <button class="door" disabled={!web()} title={tab()?.loading ? 'Stop   Esc' : 'Reload   Ctrl+R'} aria-label={tab()?.loading ? 'Stop' : 'Reload'}
           onClick={() => void cmd({ do: tab()?.loading ? 'tab.stop' : 'tab.reload' })}>
           {tab()?.loading ? <G.xmark pt={11} weight="medium" /> : <G.reload pt={11} weight="medium" />}
         </button>
