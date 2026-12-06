@@ -326,9 +326,9 @@ export function DownloadsFloat(p: { layer?: OverlayLayer }) {
   let timer: ReturnType<typeof setTimeout> | undefined
   let held = false
   const arm = (ms: number) => { clearTimeout(timer); if (peek() && !held) timer = setTimeout(() => void cmd({ do: 'downloads.hide' }), ms) }
-  onMount(() => arm(6000))
+  onMount(() => arm(5000))
   // Another download starting while it shows by itself: it stays for it too.
-  createEffect(on(() => state.settings?.downloadsPeek ?? 0, () => arm(6000), { defer: true }))
+  createEffect(on(() => state.settings?.downloadsPeek ?? 0, () => arm(5000), { defer: true }))
   onCleanup(() => clearTimeout(timer))
   return (
     <div class="dlf" role="dialog" aria-label="Downloads"

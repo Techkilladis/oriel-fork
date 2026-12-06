@@ -123,7 +123,7 @@ function electronUpdater(feed?: string): Source {
         fake.installs++
         return
       }
-      ensure().quitAndInstall(true, true)
+      setImmediate(() => ensure().quitAndInstall(true, true))
     },
   }
 }
@@ -236,19 +236,9 @@ export const relaunch = core.relaunch
 
 settingsPart(c => ({ update: core.getPopup() && popupWindow === c.record.id ? core.getPopupView() : null }))
 
-// Turned back on with an update waiting, it is fetched at once (06 §1.12).
-let installWas = !!model.pref<boolean>('update.install')
-model.on('window-changed', (_id: string, slices: string[]) => {
-  if (!slices.includes('prefs')) return
-  const now = !!model.pref<boolean>('update.install')
-  if (now && !installWas && update.stage.kind === 'waiting') void install()
-  installWas = now
-})
-
 // At launch, then every hour (Updater.swift:133).
 const HOUR = 60 * 60 * 1000
 app.whenReady().then(() => {
-  installWas = !!model.pref<boolean>('update.install')
   const every = probe && testEnv('ORIEL_UPDATE_EVERY') ? Number(testEnv('ORIEL_UPDATE_EVERY')) : HOUR
   core.startSchedule({ launchDelayMs: probe ? 1500 : 8000, intervalMs: every })
 })

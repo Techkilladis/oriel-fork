@@ -285,7 +285,8 @@ export function createUpdater(deps: UpdaterDeps) {
     }
   }
 
-  function showPopup(): void {
+  function showPopup(force = false): void {
+    if (force) dismissedVersion = null
     const p = popupFrom(update.stage)
     if (!p || (dismissedVersion && !newer(p.version, dismissedVersion))) return
     popup = p
@@ -339,7 +340,7 @@ export function createUpdater(deps: UpdaterDeps) {
       deps.downloads?.complete()
       changed()
       if (promptWhenReady) {
-        showPopup()
+        showPopup(true)
       }
       return
     } catch (error) {
@@ -353,19 +354,18 @@ export function createUpdater(deps: UpdaterDeps) {
     changed()
   }
 
-  /** Download now and restart: fetched, then applied and restarted unless dismissed while downloading. */
+  /** Download on consent, or restart and install when ready. */
   async function updateNow(): Promise<void> {
     if (update.stage.kind === 'waiting') {
-      const targetVersion = update.stage.version
-      if (dismissedVersion === targetVersion) {
-        dismissedVersion = null
+      if (popup) {
+        popup = null
+        deps.onHidePopup()
+        deps.markAllSettings()
       }
-      await fetchIt(update.stage, false)
-      // If the user clicked "Later" (dismissed) while downloading, wait for them to restart from Settings.
-      if ((update.stage as Stage).kind === 'ready' && dismissedVersion === targetVersion) {
-        changed()
-        return
-      }
+      dismissedVersion = null
+      await fetchIt(update.stage, true)
+      changed()
+      return
     }
     if ((update.stage as Stage).kind === 'ready') {
       if (popup) {
@@ -379,10 +379,13 @@ export function createUpdater(deps: UpdaterDeps) {
   }
 
   /** Checks the feed; `byHand` says "This is the latest one" when nothing's new;
-   * when automatic updates (`update.install`) are enabled, downloads quietly in the
-   * background and prompts to restart once ready. */
+   * never auto-downloads — always prompts with Download / Later when an update is found. */
   async function check(byHand = false, _atLaunch = false): Promise<string | null> {
-    if (!source || update.checking) return null
+    if (!source) return null
+    if (update.checking) {
+      if (scheduleActive) scheduleNext(scheduleIntervalMs)
+      return null
+    }
     if (update.stage.kind === 'fetching' || update.stage.kind === 'ready') {
       if (scheduleActive) scheduleNext(scheduleIntervalMs)
       return null
@@ -409,9 +412,7 @@ export function createUpdater(deps: UpdaterDeps) {
     }
     update.stage = { kind: 'waiting', version: found.version, notes: found.notes }
     changed()
-    if (deps.getPref<boolean>('update.install') !== false) {
-      await fetchIt(found, true)
-    }
+    showPopup(true)
     return null
   }
 

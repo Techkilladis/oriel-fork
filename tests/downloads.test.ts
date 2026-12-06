@@ -194,4 +194,63 @@ describe('synthetic update download entry', () => {
     assert.equal(core.listed().completed.length, 0)
     assert.equal(cancelled, 1)
   })
+
+  it('surfaces Downloads peek on startUpdateDownload and automatically minimizes it after 5 seconds without interrupting the download', () => {
+    let nowMs = 1_700_000_000_000
+    let nextTimerId = 1
+    const timers = new Map<number, { at: number; fn: () => void }>()
+    const hiddenWindows: string[] = []
+
+    const setTimer = (fn: () => void, ms: number) => {
+      const id = nextTimerId++
+      timers.set(id, { at: nowMs + ms, fn })
+      return id
+    }
+    const clearTimer = (id: unknown) => {
+      if (typeof id === 'number') timers.delete(id)
+    }
+    const advanceBy = (ms: number) => {
+      const target = nowMs + ms
+      while (true) {
+        let nextId: number | null = null
+        let nextAt = Infinity
+        for (const [id, t] of timers) {
+          if (t.at <= target && t.at < nextAt) {
+            nextAt = t.at
+            nextId = id
+          }
+        }
+        if (nextId === null) break
+        const entry = timers.get(nextId)!
+        timers.delete(nextId)
+        nowMs = entry.at
+        entry.fn()
+      }
+      nowMs = target
+    }
+
+    const { core } = makeDeps({
+      now: () => nowMs,
+      setTimer,
+      clearTimer,
+      onHidePeek: (winId) => { hiddenWindows.push(winId) },
+    })
+
+    core.startUpdateDownload('0.1.50')
+    assert.equal(core.isPeekOpen('win-1'), true)
+    assert.equal(hiddenWindows.length, 0)
+    assert.equal(core.listed().current.length, 1)
+
+    // Still open just before 5 seconds
+    advanceBy(4999)
+    assert.equal(core.isPeekOpen('win-1'), true)
+    assert.equal(hiddenWindows.length, 0)
+
+    // Automatically minimizes/closes at 5 seconds without interrupting the active download
+    advanceBy(1)
+    assert.equal(core.isPeekOpen('win-1'), false)
+    assert.deepEqual(hiddenWindows, ['win-1'])
+    assert.equal(core.listed().current.length, 1)
+    assert.equal(core.listed().current[0].state, 'downloading')
+  })
 })

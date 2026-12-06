@@ -87,7 +87,7 @@ export function UpdatePopup() {
                 ? (percent() !== null
                   ? (Math.round(percent()!) >= 100 ? 'Applying update…' : `Downloading ${Math.round(percent()!)}%`)
                   : 'Downloading…')
-                : v().ready ? 'Restart now' : 'Download now'}
+                : v().ready ? 'Restart now' : 'Download'}
             </button>
           </div>
         </div>

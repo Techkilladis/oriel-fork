@@ -80,6 +80,12 @@ const core = createDownloadsCore({
   },
   said: say,
   flashFrame: flash,
+  onHidePeek: (winId) => {
+    if (!open.has(winId)) return
+    open.delete(winId)
+    const c = allControllers().find(w => w.record.id === winId)
+    if (c) { hidePanel(c, 'settings.downloads'); markSettings(c) }
+  },
   getKeptEntries: () => keptList().map((k): DownloadEntry => {
     const seen = k.path ? lookAt(k.path) : { there: false }
     return {
@@ -495,6 +501,7 @@ handle('downloads.show', async ({ toggle, peek }, ctx) => {
   }
   const on = peek ? true : toggle ? !open.has(c.record.id) : true
   if (on) {
+    if (!peek) core.holdPeek(c.record.id)
     open.add(c.record.id)
     watchCards()
     const b = c.base.getContentBounds()
@@ -531,6 +538,7 @@ handle('downloads.fit', ({ height }, ctx) => {
 /** The card put away (a peek's time up, or its close button). */
 handle('downloads.hide', (_args, ctx) => {
   const c = need(ctx)
+  core.closePeek(c.record.id)
   if (!open.has(c.record.id)) return
   open.delete(c.record.id)
   hidePanel(c, 'settings.downloads')

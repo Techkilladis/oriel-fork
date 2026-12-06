@@ -14,6 +14,9 @@ export interface DownloadsCoreDeps {
   setTaskbarProgress(value: number, mode: 'none' | 'normal' | 'indeterminate' | 'paused'): void
   said(message: string): void
   now?: () => number
+  setTimer?: (fn: () => void, ms: number) => unknown
+  clearTimer?: (id: unknown) => void
+  onHidePeek?: (winId: ID) => void
   onUpdateDownloadCancelled?: () => void
   flashFrame?: () => void
   getKeptEntries?: () => DownloadEntry[]
@@ -31,6 +34,7 @@ export interface LiveRecord {
 }
 
 export const UPDATE_DOWNLOAD_ID = 'update-download'
+export const PEEK_AUTO_HIDE_MS = 5000
 const LINGER = 5000
 
 export function createSyntheticUpdateEntry(version: string, date: number): DownloadEntry {
@@ -120,9 +124,17 @@ export function computeTaskbar(entries: readonly DownloadEntry[]): {
 
 export function createDownloadsCore(deps: DownloadsCoreDeps) {
   const now = deps.now ?? Date.now
+  const setTimer = deps.setTimer ?? ((fn: () => void, ms: number) => {
+    const t = setTimeout(fn, ms)
+    t.unref?.()
+    return t
+  })
+  const clearTimer = deps.clearTimer ?? ((id: unknown) => clearTimeout(id as ReturnType<typeof setTimeout>))
   const live = new Map<ID, LiveRecord>()
   const syntheticCompleted: DownloadEntry[] = []
   const peeks = new Map<ID, number>()
+  const peekOpen = new Set<ID>()
+  const peekTimers = new Map<ID, unknown>()
   let updateCancelHandler: (() => void) | null = null
   let started = 0
   let doneUntil = 0
@@ -173,11 +185,33 @@ export function createDownloadsCore(deps: DownloadsCoreDeps) {
     tellTimer.unref?.()
   }
 
+  function holdPeek(winId: ID): void {
+    const existing = peekTimers.get(winId)
+    if (existing !== undefined) {
+      clearTimer(existing)
+      peekTimers.delete(winId)
+    }
+  }
+
+  function closePeek(winId: ID): void {
+    holdPeek(winId)
+    peekOpen.delete(winId)
+  }
+
   function triggerPeek(winId: ID | null): void {
     if (deps.getPref<boolean>('downloads.peek') === false) return
-    if (winId) peeks.set(winId, (peeks.get(winId) ?? 0) + 1)
+    if (winId) {
+      peeks.set(winId, (peeks.get(winId) ?? 0) + 1)
+      peekOpen.add(winId)
+      holdPeek(winId)
+      const timerId = setTimer(() => {
+        peekTimers.delete(winId)
+        if (peekOpen.delete(winId)) deps.onHidePeek?.(winId)
+      }, PEEK_AUTO_HIDE_MS)
+      peekTimers.set(winId, timerId)
+    }
     const ids = new Set(deps.getWindowIds())
-    for (const k of peeks.keys()) if (!ids.has(k)) peeks.delete(k)
+    for (const k of peeks.keys()) if (!ids.has(k)) { peeks.delete(k); closePeek(k) }
   }
 
   function startUpdateDownload(version: string): ID {
@@ -400,6 +434,9 @@ export function createDownloadsCore(deps: DownloadsCoreDeps) {
     getSyntheticCompleted,
     settingsPart,
     flushNotifications,
+    isPeekOpen: (winId: ID) => peekOpen.has(winId),
+    holdPeek,
+    closePeek,
     progressSaid,
   }
 }
