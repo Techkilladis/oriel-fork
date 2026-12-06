@@ -56,14 +56,15 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Bump patch version on PR merge into main
+      - name: Bump patch version and promote release notes on PR merge into main
         if: ${{ github.event_name == 'pull_request' }}
         shell: bash
         run: |
           version="$(node scripts/release-helpers.mjs bump package.json)"
+          node scripts/release-helpers.mjs promote-notes "$version" release-notes
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json
+          git add package.json release-notes/
           git commit -m "chore: bump version to v$version [skip ci]"
           git push origin HEAD:main
       # koffi's prebuilt binary for the other architecture too (npm only
