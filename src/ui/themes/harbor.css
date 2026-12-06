@@ -40,21 +40,6 @@
   transition: background-color 280ms ease, color 280ms ease;
 }
 
-.vellum-stage[data-polarity="cyanotype"] {
-  --vellum-ground: #0e1a2b;
-  --vellum-surface: #142338;
-  --vellum-card: #182b45;
-  --vellum-ink: #eff4fb;
-  --vellum-muted: #94a3b8;
-  --vellum-accent: #60a5fa;
-  --vellum-accent-text: #60a5fa;
-  --vellum-accent-ink: #0e1a2b;
-  --vellum-danger: #f87171;
-  --vellum-rule: rgba(239, 244, 251, 0.16);
-  --vellum-rule-strong: rgba(239, 244, 251, 0.44);
-  --vellum-grid: rgba(239, 244, 251, 0.04);
-}
-
 .vellum-stage[data-custom-wall="true"],
 .vellum-stage[data-grid="off"] {
   background-image: none;
@@ -71,10 +56,6 @@
   pointer-events: none;
   background: rgba(244, 241, 234, 0.72);
   backdrop-filter: blur(8px);
-}
-
-.vellum-stage[data-polarity="cyanotype"] .vellum-wall-scrim {
-  background: rgba(14, 26, 43, 0.76);
 }
 
 .harbor-home [hidden] {
@@ -191,10 +172,7 @@
 .harbor-modes button:focus-visible,
 .harbor-primary:focus-visible,
 .harbor-home .blank-door:focus-visible,
-.canopy-focus-input:focus-visible,
-.canopy-popover-grid button:focus-visible,
-.canopy-popover-toggles button:focus-visible,
-.canopy-popover-input:focus-visible {
+.canopy-focus-input:focus-visible {
   outline: 2px solid var(--vellum-accent);
   outline-offset: 2px;
 }
@@ -367,6 +345,7 @@
 .harbor-home .blank-door {
   bottom: 84px;
   right: 16px;
+  z-index: 4;
 }
 
 /* Focus sheet */
@@ -663,136 +642,6 @@
   color: var(--vellum-muted);
 }
 
-/* Atmosphere popover */
-.canopy-atmosphere-popover {
-  position: fixed;
-  inset: auto 28px 82px auto;
-  margin: 0;
-  width: min(288px, calc(100vw - 24px));
-  max-height: calc(100vh - 104px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 14px;
-  border-radius: 4px;
-  border: 1.5px solid var(--vellum-rule-strong);
-  background: var(--vellum-card);
-  color: var(--vellum-ink);
-  box-shadow: 0 16px 40px rgba(10, 18, 30, 0.24);
-  display: grid;
-  gap: 12px;
-  transform-origin: bottom right;
-  opacity: 0;
-  transform: scale(.96) translateY(4px);
-  transition: opacity 160ms var(--ease-quick), transform 160ms var(--ease-quick), display 160ms allow-discrete, overlay 160ms allow-discrete;
-}
-
-.canopy-atmosphere-popover:popover-open {
-  opacity: 1;
-  transform: none;
-}
-
-@starting-style {
-  .canopy-atmosphere-popover:popover-open {
-    opacity: 0;
-    transform: scale(.96) translateY(4px);
-  }
-}
-
-.canopy-atmosphere-popover:not(:popover-open) {
-  display: none;
-}
-
-.canopy-popover-head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--vellum-rule);
-}
-
-.canopy-popover-head strong {
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.canopy-popover-head span {
-  font-size: 11.5px;
-  color: var(--vellum-muted);
-}
-
-.canopy-popover-group {
-  display: grid;
-  gap: 6px;
-}
-
-.canopy-popover-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--vellum-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.canopy-popover-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
-}
-
-.canopy-grid-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.canopy-popover-grid button,
-.canopy-popover-toggles button {
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 3px;
-  border: 1px solid var(--vellum-rule);
-  background: var(--vellum-surface);
-  color: var(--vellum-ink);
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 120ms var(--ease-quick), border-color 120ms var(--ease-quick), color 120ms var(--ease-quick), transform 120ms var(--ease-quick);
-}
-.canopy-popover-grid button:active,
-.canopy-popover-toggles button:active {
-  transform: scale(.96);
-}
-
-.canopy-popover-grid button[aria-pressed="true"],
-.canopy-popover-toggles button[aria-pressed="true"] {
-  background: var(--vellum-accent);
-  border-color: var(--vellum-accent);
-  color: var(--vellum-accent-ink);
-  font-weight: 600;
-}
-
-.canopy-popover-input {
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 3px;
-  border: 1px solid var(--vellum-rule-strong);
-  background: var(--vellum-ground);
-  color: var(--vellum-ink);
-  font: inherit;
-  font-size: 12.5px;
-}
-
-.canopy-popover-toggles {
-  display: grid;
-  gap: 6px;
-}
-
-.canopy-popover-toggles button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 10px;
-}
-
 .harbor-sr-only {
   position: absolute;
   width: 1px;
@@ -818,15 +667,6 @@
   .vellum-rail-group {
     min-width: 0;
     gap: 6px;
-  }
-  .canopy-weather-pill {
-    min-width: 0;
-    max-width: 120px;
-  }
-  .canopy-weather-pill span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .canopy-ambient-btn span {
     display: none;
@@ -854,9 +694,6 @@
   .vellum-footer-right {
     gap: 6px;
   }
-  .canopy-atmosphere-popover {
-    inset-inline-end: 12px;
-  }
 }
 
 @container (max-height: 560px) {
@@ -879,9 +716,6 @@
   .harbor-dock button,
   .home-tile,
   .vellum-progress-fill,
-  .canopy-atmosphere-popover,
-  .canopy-popover-grid button,
-  .canopy-popover-toggles button,
   .harbor-home .harbor-submit {
     transition: none;
   }

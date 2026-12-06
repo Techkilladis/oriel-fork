@@ -1,6 +1,14 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { createNewTabStore, detectTimeOfDay, FOCUS_DURATIONS } from '../src/ui/themes/newTabStore.ts'
+import { readFileSync } from 'node:fs'
+import {
+  CANOPY_PREF_KEYS,
+  createNewTabStore,
+  FOCUS_DURATIONS,
+  NEW_TAB_DOCK_TABS,
+  VELLUM_SCENE,
+} from '../src/ui/themes/newTabStore.ts'
+import * as newTabStoreModule from '../src/ui/themes/newTabStore.ts'
 
 function makeStore() {
   const prefsMap = new Map<string, unknown>()
@@ -32,13 +40,22 @@ function makeStore() {
   }
 }
 
-describe('Canopy NewTabStore', () => {
-  it('stores Canopy preferences in prefs rather than localStorage and updates active ambient weather', () => {
-    const { store, prefsMap, audioCalls } = makeStore()
+describe('Vellum NewTabStore', () => {
+  it('uses Vellum-only static scene and removes time-of-day and weather state', () => {
+    const { store, audioCalls } = makeStore()
 
-    assert.equal(store.getTimePref(), 'auto')
-    assert.equal(store.getWeather(), 'rain')
-    assert.equal(store.getLocation(), 'Seattle')
+    assert.equal(VELLUM_SCENE.sheet, 'VELLUM')
+    assert.deepEqual(NEW_TAB_DOCK_TABS, ['overview', 'focus'])
+    assert.equal('timePref' in CANOPY_PREF_KEYS, false)
+    assert.equal('weather' in CANOPY_PREF_KEYS, false)
+    assert.equal('location' in CANOPY_PREF_KEYS, false)
+    assert.equal('detectTimeOfDay' in newTabStoreModule, false)
+    assert.equal('TIME_THEMES' in newTabStoreModule, false)
+    assert.equal('WEATHER_OPTIONS' in newTabStoreModule, false)
+    assert.equal('getTimePref' in store, false)
+    assert.equal('getWeather' in store, false)
+    assert.equal('getLocation' in store, false)
+
     assert.equal(store.getUse24h(), true)
     assert.equal(store.getParticles(), true)
 
@@ -46,16 +63,12 @@ describe('Canopy NewTabStore', () => {
     assert.equal(store.isAmbientOn(), true)
     assert.deepEqual(audioCalls, ['start:rain'])
 
-    store.setWeather('fog')
-    assert.equal(prefsMap.get('canopy.weather'), 'fog')
-    assert.deepEqual(audioCalls, ['start:rain', 'weather:fog'])
+    store.toggleAmbient()
+    assert.equal(store.isAmbientOn(), false)
+    assert.deepEqual(audioCalls, ['start:rain', 'stop'])
 
-    store.setTimePref('evening')
-    store.setLocation('Portland')
     store.setUse24h(false)
     store.setParticles(false)
-    assert.equal(store.getTimePref(), 'evening')
-    assert.equal(store.getLocation(), 'Portland')
     assert.equal(store.getUse24h(), false)
     assert.equal(store.getParticles(), false)
   })
@@ -88,10 +101,31 @@ describe('Canopy NewTabStore', () => {
     assert.deepEqual(store.timerStatus(), { running: false, digits: '05:00' })
   })
 
-  it('detects time of day buckets accurately', () => {
-    assert.equal(detectTimeOfDay(new Date(2026, 0, 1, 8, 0)), 'morning')
-    assert.equal(detectTimeOfDay(new Date(2026, 0, 1, 14, 0)), 'afternoon')
-    assert.equal(detectTimeOfDay(new Date(2026, 0, 1, 19, 0)), 'evening')
-    assert.equal(detectTimeOfDay(new Date(2026, 0, 1, 23, 0)), 'night')
+  it('switches New Tab Dock views between overview and focus only', () => {
+    const { store } = makeStore()
+    assert.equal(store.getView(), 'overview')
+    store.setView('focus')
+    assert.equal(store.getView(), 'focus')
+    store.setView('overview')
+    assert.equal(store.getView(), 'overview')
+  })
+})
+
+describe('Vellum New Tab UI and Settings Door contract', () => {
+  it('removes cyanotype, weather widget, atmosphere popover, and dock bookmarks from HarborHome and CSS', () => {
+    const home = readFileSync(new URL('../src/ui/themes/HarborHome.tsx', import.meta.url), 'utf8')
+    const css = readFileSync(new URL('../src/ui/themes/harbor.css', import.meta.url), 'utf8')
+    const blank = readFileSync(new URL('../src/ui/themes/Blank.tsx', import.meta.url), 'utf8')
+
+    assert.equal(/cyanotype/i.test(home), false)
+    assert.equal(/cyanotype/i.test(css), false)
+    assert.equal(/canopy-atmosphere/i.test(home), false)
+    assert.equal(/canopy-weather-pill/i.test(home), false)
+    assert.equal(/canopy-atmosphere-popover/i.test(css), false)
+    assert.equal(/bookmark\.popover/i.test(home), false)
+    assert.match(home, /data-polarity="vellum"/)
+    assert.match(home, /Overview/)
+    assert.match(home, /Focus/)
+    assert.match(blank, /cmd\(\{\s*do:\s*'app\.settings'\s*\}\)/)
   })
 })

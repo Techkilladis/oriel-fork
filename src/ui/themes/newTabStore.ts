@@ -1,8 +1,7 @@
 import type { CanopyWeather } from './canopyAudio'
 
-export type TimeTheme = 'morning' | 'afternoon' | 'evening' | 'night'
-export type TimePref = 'auto' | TimeTheme
 export type NewTabView = 'overview' | 'focus'
+export const NEW_TAB_DOCK_TABS = ['overview', 'focus'] as const
 export type FocusMode = 'focus15' | 'focus25' | 'focus45' | 'break'
 
 export const FOCUS_DURATIONS: Record<FocusMode, number> = {
@@ -13,9 +12,6 @@ export const FOCUS_DURATIONS: Record<FocusMode, number> = {
 }
 
 export const CANOPY_PREF_KEYS = {
-  timePref: 'canopy.timePref',
-  weather: 'canopy.weather',
-  location: 'canopy.location',
   use24h: 'canopy.use24h',
   particles: 'canopy.particles',
 } as const
@@ -27,54 +23,11 @@ export interface CanopyScene {
   sheet: string
 }
 
-export const SCENES: Record<TimeTheme, CanopyScene> = {
-  morning: {
-    greeting: 'Good morning.',
-    title: 'Sunrise cliffs',
-    location: 'Mendocino Coast',
-    sheet: 'VELLUM · AM',
-  },
-  afternoon: {
-    greeting: 'Good afternoon.',
-    title: 'Harbor rain',
-    location: 'Pacific Northwest',
-    sheet: 'VELLUM · PM',
-  },
-  evening: {
-    greeting: 'Good evening.',
-    title: 'Coastal twilight',
-    location: 'Cliffs of Moher',
-    sheet: 'CYANOTYPE · DUSK',
-  },
-  night: {
-    greeting: 'Quiet night.',
-    title: 'Starlit alpine lake',
-    location: 'Cascade Ridge',
-    sheet: 'CYANOTYPE · NIGHT',
-  },
-}
-
-export const TIME_THEMES: { id: TimePref; label: string }[] = [
-  { id: 'auto', label: 'Auto' },
-  { id: 'morning', label: 'Morning' },
-  { id: 'afternoon', label: 'Afternoon' },
-  { id: 'evening', label: 'Evening' },
-  { id: 'night', label: 'Night' },
-]
-
-export const WEATHER_OPTIONS: { id: CanopyWeather; label: string; temp: string; shortLabel: string; ambientLabel: string }[] = [
-  { id: 'clear', label: 'Clear', temp: '62°F', shortLabel: 'Clear', ambientLabel: 'Warm Breeze' },
-  { id: 'rain', label: 'Rain', temp: '54°F', shortLabel: 'Rain', ambientLabel: 'Soft Rain' },
-  { id: 'fog', label: 'Fog', temp: '51°F', shortLabel: 'Coastal Fog', ambientLabel: 'Coastal Mist' },
-  { id: 'starlight', label: 'Stars', temp: '48°F', shortLabel: 'Starlight', ambientLabel: 'Night Air' },
-]
-
-export function detectTimeOfDay(date: Date): TimeTheme {
-  const h = date.getHours()
-  if (h >= 5 && h < 12) return 'morning'
-  if (h >= 12 && h < 17) return 'afternoon'
-  if (h >= 17 && h < 21) return 'evening'
-  return 'night'
+export const VELLUM_SCENE: CanopyScene = {
+  greeting: 'Good day.',
+  title: 'Sunrise cliffs',
+  location: 'Mendocino Coast',
+  sheet: 'VELLUM',
 }
 
 export interface AudioPort {
@@ -117,37 +70,6 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
 
   const emit = () => deps.onChange?.()
 
-  function getTimePref(): TimePref {
-    const raw = deps.prefs.get<string>(CANOPY_PREF_KEYS.timePref)
-    return TIME_THEMES.find(t => t.id === raw)?.id ?? 'auto'
-  }
-
-  function setTimePref(pref: TimePref): void {
-    deps.prefs.set(CANOPY_PREF_KEYS.timePref, pref)
-    emit()
-  }
-
-  function getWeather(): CanopyWeather {
-    const raw = deps.prefs.get<string>(CANOPY_PREF_KEYS.weather)
-    return WEATHER_OPTIONS.find(w => w.id === raw)?.id ?? 'rain'
-  }
-
-  function setWeather(weather: CanopyWeather): void {
-    deps.prefs.set(CANOPY_PREF_KEYS.weather, weather)
-    if (ambientOn) deps.audio.updateWeather(weather)
-    emit()
-  }
-
-  function getLocation(): string {
-    const raw = deps.prefs.get<string>(CANOPY_PREF_KEYS.location)
-    return typeof raw === 'string' ? raw : 'Seattle'
-  }
-
-  function setLocation(location: string): void {
-    deps.prefs.set(CANOPY_PREF_KEYS.location, location)
-    emit()
-  }
-
   function getUse24h(): boolean {
     const raw = deps.prefs.get<boolean | string>(CANOPY_PREF_KEYS.use24h)
     if (typeof raw === 'boolean') return raw
@@ -188,7 +110,7 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
 
   function toggleAmbient(): boolean {
     ambientOn = !ambientOn
-    if (ambientOn) deps.audio.start(getWeather())
+    if (ambientOn) deps.audio.start('rain')
     else deps.audio.stop()
     emit()
     return ambientOn
@@ -261,12 +183,6 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   }
 
   return {
-    getTimePref,
-    setTimePref,
-    getWeather,
-    setWeather,
-    getLocation,
-    setLocation,
     getUse24h,
     setUse24h,
     getParticles,
