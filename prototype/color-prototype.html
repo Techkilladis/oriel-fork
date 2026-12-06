@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pane — Vellum Accent Color Prototype</title>
+  <style>
+    :root {
+      /* Daylight Vellum base tokens (src/shared/tokens.css) */
+      --ground: #F4F1EA;
+      --ground-elevated: #FFFFFF;
+      --frame: #EAE5DA;
+      --ink: #14213D;
+      --ink-rgb: 20 33 61;
+      --muted: #475569;
+      --faint: #94A3B8;
+      --hairline: rgba(20, 33, 61, 0.16);
+      --wash: rgba(20, 33, 61, 0.08);
+      --hover: rgba(20, 33, 61, 0.045);
+      --card-edge: rgba(20, 33, 61, 0.14);
+      --card-shadow: 0 1px 12px rgba(20, 33, 61, 0.07);
+      --field-shadow: 0 8px 36px rgba(20, 33, 61, 0.07);
+      --plate-shadow: 0 12px 48px rgba(20, 33, 61, 0.16);
+      --g-tile: rgba(20, 33, 61, 0.038);
+      --g-wash: rgba(20, 33, 61, 0.075);
+
+      /* Active Accent Tokens (updated live by switcher) */
+      --accent: #14213D;
+      --accent-hover: #0F172A;
+      --accent-text: #14213D;
+      --accent-ink: #FFFFFF;
+      --accent-wash: rgba(20, 33, 61, 0.10);
+      --accent-ring: rgba(20, 33, 61, 0.24);
+
+      /* Semantic tokens */
+      --danger: #B91C1C;
+      --safe: #15803D;
+      --unsafe: #B45309;
+
+      /* Geometry & Typography (DESIGN.md & tokens.css) */
+      --radius-sm: 3px;
+      --radius-md: 4px;
+      --font-ui: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --dur-quick: 150ms;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root { --dur-quick: 0ms; }
+      * { transition: none !important; animation: none !important; }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Sticky Prototype Control Header */
+    .proto-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(244, 241, 234, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--hairline);
+      padding: 12px 24px;
+    }
+
+    .proto-header-top {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .proto-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .proto-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 12px;
+      transition: background-color var(--dur-quick) var(--ease-out);
+    }
+
+    .proto-title {
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      margin: 0;
+    }
+
+    .proto-subtitle {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .palette-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .palette-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--ground-elevated);
+      border: 1px solid var(--card-edge);
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      font-weight: 500;
+      transition: border-color var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out);
+    }
+
+    .palette-btn:hover {
+      background: var(--hover);
+      border-color: rgba(20, 33, 61, 0.32);
+    }
+
+    .palette-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+      background: var(--ground-elevated);
+      font-weight: 600;
+    }
+
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      border: 1px solid rgba(0, 0, 0, 0.14);
+    }
+
+    .palette-hex {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Token & Contrast Comparison Strip */
+    .spec-strip {
+      max-width: 1440px;
+      margin: 10px auto 0;
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .token-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .token-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      background: var(--frame);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+    }
+
+    .token-chip {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid rgba(20, 33, 61, 0.2);
+    }
+
+    .token-role {
+      font-family: var(--font-mono);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .token-val {
+      font-family: var(--font-mono);
+      color: var(--muted);
+    }
+
+    .contrast-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .contrast-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      background: var(--ground-elevated);
+      border: 1px solid var(--card-edge);
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+    }
+
+    .wcag-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 2px;
+      letter-spacing: 0.04em;
+    }
+
+    .wcag-pass {
+      background: rgba(21, 128, 61, 0.12);
+      color: #15803D;
+    }
+
+    .wcag-warn {
+      background: rgba(180, 83, 9, 0.14);
+      color: #92400E;
+    }
+
+    /* Screen View Filter */
+    .view-bar {
+      max-width: 1440px;
+      margin: 16px auto 0;
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .view-tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--frame);
+      padding: 3px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline);
+    }
+
+    .view-tab {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .view-tab[aria-pressed="true"] {
+      background: var(--ground-elevated);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(20, 33, 61, 0.08);
+    }
+
+    .palette-notes {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Screens Grid */
+    .screens-grid {
+      max-width: 1440px;
+      margin: 16px auto 48px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .screens-grid.single-view {
+      grid-template-columns: minmax(0, 1080px);
+      justify-content: center;
+    }
+
+    @media (max-width: 1060px) {
+      .screens-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .screen-card {
+      background: var(--ground-elevated);
+      border: 1px solid var(--card-edge);
+      border-radius: var(--radius-md);
+      box-shadow: var(--card-shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen-card.is-hidden {
+      display: none;
+    }
+
+    .screen-card-head {
+      padding: 10px 14px;
+      background: var(--frame);
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .screen-card-title {
+      font-size: 12.5px;
+      font-weight: 650;
+      margin: 0;
+    }
+
+    .screen-card-meta {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    .screen-stage {
+      background: var(--ground);
+      padding: 18px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* =========================================================
+       SCREEN 1: New Tab (Vellum)
+       ========================================================= */
+    .newtab-surface {
+      background: var(--ground);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      padding: 18px 22px 16px;
+      min-height: 410px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      background-image:
+        linear-gradient(to right, rgba(20, 33, 61, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 33, 61, 0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    .newtab-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .newtab-date {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .icon-door {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--hairline);
+      background: var(--ground-elevated);
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+    }
+
+    .icon-door:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .newtab-center {
+      max-width: 500px;
+      width: 100%;
+      margin: 14px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .newtab-clock-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .newtab-clock {
+      font-family: var(--font-mono);
+      font-size: 30px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .newtab-focus-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-wash);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .newtab-search {
+      height: 46px;
+      background: var(--ground-elevated);
+      border: 1.5px solid var(--accent);
+      box-shadow: var(--field-shadow), 0 0 0 3px var(--accent-ring);
+      border-radius: var(--radius-md);
+      padding: 0 8px 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .newtab-search-text {
+      flex: 1;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 6px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: background-color var(--dur-quick) var(--ease-out);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--ground-elevated);
+      color: var(--ink);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .btn-secondary:hover {
+      background: var(--hover);
+    }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .home-tile {
+      height: 54px;
+      background: var(--frame);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .home-tile:hover {
+      border-color: var(--accent);
+    }
+
+    .home-tile-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-sm);
+      background: var(--ground-elevated);
+      border: 1px solid var(--card-edge);
+      display: grid;
+      place-items: center;
+      color: var(--accent-text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .home-tile-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .newtab-dock-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    .newtab-dock {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--ground-elevated);
+      border: 1px solid var(--card-edge);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .dock-pill {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dock-pill.is-active {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--hairline);
+      margin: 0 2px;
+    }
+
+    /* =========================================================
+       SCREEN 2: Browser Chrome + Sidebar + Tab Bar
+       ========================================================= */
+    .browser-window {
+      background: var(--frame);
+      border: 1px solid rgba(20, 33, 61, 0.22);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: var(--plate-shadow);
+      display: flex;
+      flex-direction: column;
+      min-height: 410px;
+    }
+
+    .top-loading-bar {
+      height: 4px;
+      width: 100%;
+      background: var(--hairline);
+      position: relative;
+    }
+
+    .top-loading-fill {
+      height: 100%;
+      width: 64%;
+      background: var(--accent);
+      transition: background-color var(--dur-quick) var(--ease-out);
+    }
+
+    .tab-strip {
+      height: 36px;
+      padding: 4px 8px 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .tab-list {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tab-item {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--muted);
+      max-width: 165px;
+      flex: 1;
+    }
+
+    .tab-item.is-active {
+      background: var(--ground-elevated);
+      color: var(--ink);
+      font-weight: 600;
+      border-top: 2px solid var(--accent);
+    }
+
+    .tab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .tab-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .caption-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 6px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .nav-bar {
+      height: 38px;
+      background: var(--ground-elevated);
+      border-bottom: 1px solid var(--hairline);
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+    }
+
+    .nav-btn:hover {
+      background: var(--hover);
+      color: var(--ink);
+    }
+
+    .address-pill {
+      flex: 1;
+      height: 26px;
+      background: var(--ground);
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-ring);
+      border-radius: var(--radius-sm);
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .address-host {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .address-path {
+      color: var(--muted);
+    }
+
+    .browser-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 192px;
+      gap: 6px;
+      padding: 6px;
+      background: var(--frame);
+    }
+
+    .page-card {
+      background: var(--ground-elevated);
+      border: 1px solid var(--card-edge);
+      border-radius: 6px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .page-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--accent-text);
+      text-transform: uppercase;
+    }
+
+    .page-h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .page-p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    .page-link {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      font-weight: 600;
+    }
+
+    .page-selection {
+      background: var(--accent-wash);
+      color: var(--ink);
+      padding: 1px 3px;
+      border-radius: 2px;
+    }
+
+    .sidebar-pane {
+      background: var(--frame);
+      border-left: 1px solid var(--hairline);
+      padding: 6px 6px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-space {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .sidebar-space-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    .sidebar-pins {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .sidebar-pin {
+      height: 28px;
+      border-radius: var(--radius-sm);
+      background: var(--g-tile);
+      border: 1px solid var(--hairline);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .sidebar-pin.is-active {
+      border-color: var(--accent);
+      background: var(--accent-wash);
+      color: var(--accent-text);
+    }
+
+    .sidebar-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sidebar-row {
+      height: 28px;
+      padding: 0 8px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .sidebar-row.is-active {
+      background: var(--accent-wash);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .sidebar-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 6px;
+      border-top: 1px solid var(--hairline);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* =========================================================
+       SCREEN 3: Settings
+       ========================================================= */
+    .settings-shell {
+      background: var(--ground);
+      border: 1px solid var(--card-edge);
+      border-radius: var(--radius-md);
+      display: grid;
+      grid-template-columns: 164px 1fr;
+      min-height: 410px;
+      overflow: hidden;
+    }
+
+    .settings-rail {
+      background: var(--frame);
+      border-right: 1px solid var(--hairline);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .settings-rail-title {
+      font-size: 14px;
+      font-weight: 700;
+      padding: 0 8px 10px;
+      margin: 0;
+    }
+
+    .rail-item {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      border: none;
+      background: transparent;
+      text-align: left;
+    }
+
+    .rail-item.is-active {
+      background: var(--accent-wash);
+      color: var(--accent-text);
+      font-weight: 650;
+      box-shadow: inset 2.5px 0 0 var(--accent);
+    }
+
+    .settings-content {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .settings-group {
+      background: var(--ground-elevated);
+      border: 1px solid var(--card-edge);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .settings-row {
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .settings-row:last-child {
+      border-bottom: none;
+    }
+
+    .settings-label {
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .settings-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .toggle-switch {
+      width: 34px;
+      height: 19px;
+      border-radius: 999px;
+      background: var(--accent);
+      position: relative;
+      flex-shrink: 0;
+      border: none;
+    }
+
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      top: 2.5px;
+      right: 2.5px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent-ink);
+    }
+
+    .radio-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--accent);
+      background: var(--accent-wash);
+      color: var(--accent-text);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .radio-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .text-link {
+      color: var(--accent-text);
+      font-weight: 600;
+      font-size: 12px;
+      background: none;
+      border: none;
+      padding: 0;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* =========================================================
+       SCREEN 4: Update / Downloads Dialog
+       ========================================================= */
+    .dialogs-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 410px;
+      justify-content: center;
+    }
+
+    .modal-plate {
+      background: var(--ground-elevated);
+      border: 1px solid var(--card-edge);
+      border-radius: var(--radius-md);
+      box-shadow: var(--plate-shadow);
+      padding: 16px 18px;
+    }
+
+    .dialog-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dialog-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .version-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-wash);
+      color: var(--accent-text);
+    }
+
+    .dialog-copy {
+      margin: 6px 0 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .dialog-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .downloads-peek {
+      background: var(--ground-elevated);
+      border: 1px solid var(--card-edge);
+      border-radius: var(--radius-md);
+      box-shadow: var(--card-shadow);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .peek-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .download-entry {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--ground);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+    }
+
+    .download-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .download-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .download-stats {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      height: 5px;
+      width: 100%;
+      background: var(--wash);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 68%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: background-color var(--dur-quick) var(--ease-out);
+    }
+  </style>
+</head>
+<body>
+  <header class="proto-header">
+    <div class="proto-header-top">
+      <div class="proto-brand">
+        <div class="proto-mark" aria-hidden="true">P</div>
+        <div>
+          <h1 class="proto-title">Pane — Vellum Accent Color Prototype</h1>
+          <p class="proto-subtitle">Compare 5 candidate accents on Daylight Vellum (<span class="mono">#F4F1EA</span>) across 4 representative screens</p>
+        </div>
+      </div>
+
+      <div class="palette-bar" role="group" aria-label="Accent palette switcher">
+        <!-- Populated by script -->
+      </div>
+    </div>
+
+    <div class="spec-strip">
+      <div class="token-pills" id="token-pills">
+        <!-- Populated by script -->
+      </div>
+      <div class="contrast-pills" id="contrast-pills">
+        <!-- Populated by script -->
+      </div>
+    </div>
+  </header>
+
+  <div class="view-bar">
+    <div class="view-tabs" role="group" aria-label="Screen filter">
+      <button class="view-tab" type="button" data-view="all" aria-pressed="true">All 4 Screens</button>
+      <button class="view-tab" type="button" data-view="newtab" aria-pressed="false">1. New Tab</button>
+      <button class="view-tab" type="button" data-view="chrome" aria-pressed="false">2. Browser Chrome</button>
+      <button class="view-tab" type="button" data-view="settings" aria-pressed="false">3. Settings</button>
+      <button class="view-tab" type="button" data-view="updater" aria-pressed="false">4. Update / Downloads</button>
+    </div>
+    <div class="palette-notes" id="palette-notes"></div>
+  </div>
+
+  <main class="screens-grid" id="screens-grid">
+    <!-- SCREEN 1: New Tab (Vellum) -->
+    <section class="screen-card" data-screen="newtab" aria-label="New Tab (Vellum)">
+      <div class="screen-card-head">
+        <h2 class="screen-card-title">1. New Tab (Vellum)</h2>
+        <span class="screen-card-meta">--ground #F4F1EA · --accent focus &amp; dock</span>
+      </div>
+      <div class="screen-stage">
+        <div class="newtab-surface">
+          <div class="newtab-top">
+            <span class="newtab-date">Sunday · Dec 6</span>
+            <button class="icon-door" type="button" title="Settings" aria-label="Open Settings">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="newtab-center">
+            <div class="newtab-clock-row">
+              <div class="newtab-clock tabular">09:42</div>
+              <span class="newtab-focus-badge tabular">Focus · 25:00</span>
+            </div>
+
+            <div class="newtab-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-text)">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <span class="newtab-search-text">Search with DuckDuckGo or enter address</span>
+              <button class="btn-primary" type="button">Search</button>
+            </div>
+
+            <div class="home-grid">
+              <button class="home-tile" type="button">
+                <span class="home-tile-icon">GH</span>
+                <span class="home-tile-label">GitHub</span>
+              </button>
+              <button class="home-tile" type="button">
+                <span class="home-tile-icon">MD</span>
+                <span class="home-tile-label">MDN Docs</span>
+              </button>
+              <button class="home-tile" type="button">
+                <span class="home-tile-icon">LI</span>
+                <span class="home-tile-label">Linear</span>
+              </button>
+              <button class="home-tile" type="button">
+                <span class="home-tile-icon">FG</span>
+                <span class="home-tile-label">Figma</span>
+              </button>
+              <button class="home-tile" type="button">
+                <span class="home-tile-icon">NP</span>
+                <span class="home-tile-label">npm</span>
+              </button>
+              <button class="home-tile" type="button">
+                <span class="home-tile-icon">HN</span>
+                <span class="home-tile-label">Hacker News</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="newtab-dock-wrap">
+            <div class="newtab-dock" role="group" aria-label="New Tab Dock">
+              <button class="dock-pill is-active" type="button">Overview</button>
+              <button class="dock-pill" type="button">Focus</button>
+              <span class="dock-divider" aria-hidden="true"></span>
+              <button class="dock-pill" type="button">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                Audio
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: Browser Chrome + Sidebar + Tab Bar -->
+    <section class="screen-card" data-screen="chrome" aria-label="Browser Chrome, Sidebar, and Tab Bar">
+      <div class="screen-card-head">
+        <h2 class="screen-card-title">2. Browser Chrome + Sidebar + Tab Bar</h2>
+        <span class="screen-card-meta">--frame #EAE5DA · Top-Border Loading Bar</span>
+      </div>
+      <div class="screen-stage">
+        <div class="browser-window">
+          <div class="top-loading-bar" aria-label="Top-Border Loading Bar">
+            <div class="top-loading-fill"></div>
+          </div>
+
+          <div class="tab-strip">
+            <div class="tab-list">
+              <div class="tab-item is-active">
+                <span class="tab-dot"></span>
+                <span class="tab-title">Vellum Design Tokens</span>
+              </div>
+              <div class="tab-item">
+                <span class="tab-title">Release Notes · Pane</span>
+              </div>
+              <div class="tab-item">
+                <span class="tab-title">New Tab</span>
+              </div>
+            </div>
+            <div class="caption-btns mono" aria-hidden="true">
+              <span>─</span><span>□</span><span>×</span>
+            </div>
+          </div>
+
+          <div class="nav-bar">
+            <button class="nav-btn" type="button" aria-label="Back">←</button>
+            <button class="nav-btn" type="button" aria-label="Forward">→</button>
+            <button class="nav-btn" type="button" aria-label="Reload">↻</button>
+            <div class="address-pill">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--accent-text)">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <span class="address-host">pane.app</span><span class="address-path">/docs/vellum-tokens</span>
+            </div>
+            <button class="nav-btn" type="button" aria-label="Downloads" style="color: var(--accent-text)">↓</button>
+          </div>
+
+          <div class="browser-body">
+            <article class="page-card">
+              <span class="page-kicker">Architecture · Daylight Vellum</span>
+              <h3 class="page-h1">Warm drafting paper, crisp ink</h3>
+              <p class="page-p">
+                Pane pairs a warm <span class="mono">#F4F1EA</span> ground with deep navy ink and a single
+                <span class="page-selection">focused accent token</span> for active controls, links, and progress indicators.
+              </p>
+              <p class="page-p">
+                Read the <a class="page-link" href="#spec" onclick="return false">token specification</a> or inspect contrast ratios in the strip above.
+              </p>
+              <div>
+                <button class="btn-primary" type="button">Apply Accent Token</button>
+              </div>
+            </article>
+
+            <aside class="sidebar-pane" aria-label="Right Sidebar">
+              <div>
+                <div class="sidebar-space">
+                  <span>Work</span>
+                  <span class="sidebar-space-dot"></span>
+                </div>
+                <div class="sidebar-pins">
+                  <div class="sidebar-pin is-active">GH</div>
+                  <div class="sidebar-pin">DOC</div>
+                  <div class="sidebar-pin">CI</div>
+                </div>
+                <div class="sidebar-rows" style="margin-top: 8px">
+                  <div class="sidebar-row is-active">Vellum Tokens</div>
+                  <div class="sidebar-row">PR #34 Review</div>
+                  <div class="sidebar-row">Updater Spec</div>
+                </div>
+              </div>
+              <div class="sidebar-foot">
+                <span>4 tabs</span>
+                <span class="mono" style="color: var(--accent-text)">Settings</span>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: Settings -->
+    <section class="screen-card" data-screen="settings" aria-label="Pane Settings">
+      <div class="screen-card-head">
+        <h2 class="screen-card-title">3. Settings</h2>
+        <span class="screen-card-meta">--settings-rail · active state &amp; switches</span>
+      </div>
+      <div class="screen-stage">
+        <div class="settings-shell">
+          <nav class="settings-rail" aria-label="Settings sections">
+            <h3 class="settings-rail-title">Settings</h3>
+            <button class="rail-item" type="button">General</button>
+            <button class="rail-item" type="button">Appearance</button>
+            <button class="rail-item" type="button">Privacy</button>
+            <button class="rail-item" type="button">Search</button>
+            <button class="rail-item is-active" type="button">Updates</button>
+          </nav>
+
+          <div class="settings-content">
+            <div class="settings-group">
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Pane Desktop · v0.1.49</div>
+                  <div class="settings-desc">Differential updates enabled over HTTPS</div>
+                </div>
+                <button class="btn-primary" type="button">Check for updates</button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Ask before downloading updates</div>
+                  <div class="settings-desc">Prompt with Download / Later instead of silent fetch</div>
+                </div>
+                <button class="toggle-switch" type="button" aria-label="Ask before downloading updates"></button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Release notes</div>
+                  <div class="settings-desc">Inspect versioned changes in What's New</div>
+                </div>
+                <button class="text-link" type="button">View What's New</button>
+              </div>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Default search engine</div>
+                  <div class="settings-desc">Suggestions disabled by default</div>
+                </div>
+                <span class="radio-pill">
+                  <span class="radio-dot"></span>
+                  DuckDuckGo
+                </span>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Block trackers &amp; background pings</div>
+                  <div class="settings-desc">Built-in content filter active</div>
+                </div>
+                <button class="toggle-switch" type="button" aria-label="Block trackers"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: Update / Downloads Dialog -->
+    <section class="screen-card" data-screen="updater" aria-label="Update and Downloads Dialog">
+      <div class="screen-card-head">
+        <h2 class="screen-card-title">4. Update / Downloads Dialog</h2>
+        <span class="screen-card-meta">Consent prompt + Update Download Entry</span>
+      </div>
+      <div class="screen-stage">
+        <div class="dialogs-stage">
+          <!-- Consent-first update prompt -->
+          <div class="modal-plate" role="dialog" aria-label="Update available prompt">
+            <div class="dialog-head">
+              <h3 class="dialog-title">Pane 0.1.50 is available</h3>
+              <span class="version-badge">v0.1.50</span>
+            </div>
+            <p class="dialog-copy">
+              Includes Vellum-only New Tab, consent-first update checks, and filtered What's New release notes.
+            </p>
+            <div class="dialog-actions">
+              <button class="btn-secondary" type="button">Later</button>
+              <button class="btn-primary" type="button">Download</button>
+            </div>
+          </div>
+
+          <!-- Downloads Peek with Update Download Entry -->
+          <div class="downloads-peek" aria-label="Downloads popover">
+            <div class="peek-head">
+              <span>Downloads</span>
+              <span class="mono">Auto-minimizes in 5s</span>
+            </div>
+            <div class="download-entry">
+              <div class="download-row">
+                <span class="download-name">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--accent-text)">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  Downloading update
+                </span>
+                <span class="download-stats tabular">68% · 14.2 / 20.8 MB</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuenow="68" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="dialog-actions" style="justify-content: space-between; padding-top: 2px;">
+              <span style="font-size: 12px; color: var(--muted)">When ready: <strong style="color: var(--ink)">Pane 0.1.50 is ready</strong></span>
+              <div style="display: flex; gap: 6px;">
+                <button class="btn-secondary" type="button">Later</button>
+                <button class="btn-primary" type="button">Restart now</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PALETTES = [
+      {
+        id: 'navy',
+        name: 'Deep Navy Ink',
+        hex: '#14213D',
+        hover: '#0B1326',
+        text: '#14213D',
+        ink: '#FFFFFF',
+        rgb: '20, 33, 61',
+        note: 'Monochrome architectural ink — highest contrast, zero chromatic distraction.'
+      },
+      {
+        id: 'terracotta',
+        name: 'Burnt Terracotta',
+        hex: '#C2410C',
+        hover: '#9A3412',
+        text: '#C2410C',
+        ink: '#FFFFFF',
+        rgb: '194, 65, 12',
+        note: 'Warm drafting-clay accent — pairs naturally with warm #F4F1EA Vellum.'
+      },
+      {
+        id: 'pine',
+        name: 'Forest Pine',
+        hex: '#15803D',
+        hover: '#166534',
+        text: '#15803D',
+        ink: '#FFFFFF',
+        rgb: '21, 128, 61',
+        note: 'Calm botanical green — grounded and legible on paper surfaces.'
+      },
+      {
+        id: 'brass',
+        name: 'Warm Brass',
+        hex: '#B45309',
+        hover: '#92400E',
+        text: '#92400E',
+        ink: '#FFFFFF',
+        rgb: '180, 83, 9',
+        note: 'Drafting-instrument amber — uses #92400E for --accent-text to keep AA contrast on Vellum.'
+      },
+      {
+        id: 'teal',
+        name: 'Slate Teal',
+        hex: '#0F766E',
+        hover: '#115E59',
+        text: '#0F766E',
+        ink: '#FFFFFF',
+        rgb: '15, 118, 110',
+        note: 'Cool mineral contrast against warm Vellum without harsh neon blue.'
+      }
+    ];
+
+    const VELLUM_GROUND = '#F4F1EA';
+    const VELLUM_CARD = '#FFFFFF';
+
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
+
+    function relativeLuminance(hex) {
+      const [r, g, b] = hexToRgb(hex).map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    function contrastRatio(hexA, hexB) {
+      const l1 = relativeLuminance(hexA);
+      const l2 = relativeLuminance(hexB);
+      const lighter = Math.max(l1, l2);
+      const darker = Math.min(l1, l2);
+      return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    function wcagLevel(ratio) {
+      if (ratio >= 7) return { label: 'AAA', cls: 'wcag-pass' };
+      if (ratio >= 4.5) return { label: 'AA', cls: 'wcag-pass' };
+      return { label: 'AA Large', cls: 'wcag-warn' };
+    }
+
+    const paletteBar = document.querySelector('.palette-bar');
+    const tokenPills = document.getElementById('token-pills');
+    const contrastPills = document.getElementById('contrast-pills');
+    const paletteNotes = document.getElementById('palette-notes');
+    const screensGrid = document.getElementById('screens-grid');
+
+    function applyPalette(paletteId) {
+      const p = PALETTES.find((item) => item.id === paletteId) || PALETTES[0];
+      const root = document.documentElement.style;
+      root.setProperty('--accent', p.hex);
+      root.setProperty('--accent-hover', p.hover);
+      root.setProperty('--accent-text', p.text);
+      root.setProperty('--accent-ink', p.ink);
+      root.setProperty('--accent-wash', `rgba(${p.rgb}, 0.11)`);
+      root.setProperty('--accent-ring', `rgba(${p.rgb}, 0.22)`);
+
+      paletteBar.querySelectorAll('.palette-btn').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.palette === p.id));
+      });
+
+      tokenPills.innerHTML = [
+        ['--accent', p.hex, p.hex],
+        ['--accent-text', p.text, p.text],
+        ['--accent-ink', p.ink, p.ink],
+        ['--ground', VELLUM_GROUND, VELLUM_GROUND],
+        ['--frame', '#EAE5DA', '#EAE5DA']
+      ].map(([role, val, chip]) => `
+        <span class="token-pill">
+          <span class="token-chip" style="background:${chip}"></span>
+          <span class="token-role">${role}</span>
+          <span class="token-val">${val}</span>
+        </span>
+      `).join('');
+
+      const onAccent = contrastRatio(p.ink, p.hex);
+      const onVellum = contrastRatio(p.text, VELLUM_GROUND);
+      const onCard = contrastRatio(p.text, VELLUM_CARD);
+
+      contrastPills.innerHTML = [
+        ['--accent-ink on --accent', onAccent],
+        ['--accent-text on Vellum', onVellum],
+        ['--accent-text on Card', onCard]
+      ].map(([label, ratio]) => {
+        const badge = wcagLevel(ratio);
+        return `
+          <span class="contrast-pill">
+            <span>${label}:</span>
+            <strong class="mono">${ratio.toFixed(2)}:1</strong>
+            <span class="wcag-badge ${badge.cls}">${badge.label}</span>
+          </span>
+        `;
+      }).join('');
+
+      paletteNotes.textContent = `${p.name} (${p.hex}) — ${p.note}`;
+    }
+
+    PALETTES.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'palette-btn';
+      btn.dataset.palette = p.id;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.innerHTML = `
+        <span class="swatch-dot" style="background:${p.hex}"></span>
+        <span>${p.name}</span>
+        <span class="palette-hex">${p.hex}</span>
+      `;
+      btn.addEventListener('click', () => applyPalette(p.id));
+      paletteBar.appendChild(btn);
+    });
+
+    document.querySelectorAll('.view-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const view = tab.dataset.view;
+        document.querySelectorAll('.view-tab').forEach((t) => {
+          t.setAttribute('aria-pressed', String(t === tab));
+        });
+        screensGrid.classList.toggle('single-view', view !== 'all');
+        document.querySelectorAll('.screen-card').forEach((card) => {
+          const visible = view === 'all' || card.dataset.screen === view;
+          card.classList.toggle('is-hidden', !visible);
+        });
+      });
+    });
+
+    applyPalette('terracotta');
+  </script>
+</body>
+</html>
