@@ -7,7 +7,7 @@ colors:
   vellum-card: "#ffffff"
   vellum-ink: "#14213d"
   vellum-muted: "#475569"
-  vellum-accent: "#2563eb"
+  vellum-accent: "#14213d"
   cyanotype-ground: "#0e1a2b"
   cyanotype-surface: "#142338"
   cyanotype-card: "#182b45"
@@ -68,7 +68,7 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Pane New Tab — Architectural Blueprint & Vellum
-Colors: primary: vellum-accent #2563eb; neutral: vellum-ground #f4f1ea; neutral: cyanotype-ground #0e1a2b
+Colors: primary: vellum-accent #14213d; neutral: vellum-ground #f4f1ea; neutral: cyanotype-ground #0e1a2b
 Fonts: Segoe UI (display, body); ui-monospace (clock, label)
 Spacing: rail-pad 28px, grid-gap 10px
 Radius: sm 3px, md 4px

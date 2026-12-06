@@ -128,4 +128,24 @@ describe('Vellum New Tab UI and Settings Door contract', () => {
     assert.match(home, /Focus/)
     assert.match(blank, /cmd\(\{\s*do:\s*'app\.settings'\s*\}\)/)
   })
+
+  it('uses Deep Navy Ink (#14213D) accent tokens across shared tokens, New Tab CSS, and DESIGN.md', () => {
+    const tokens = readFileSync(new URL('../src/shared/tokens.css', import.meta.url), 'utf8')
+    const harborCss = readFileSync(new URL('../src/ui/themes/harbor.css', import.meta.url), 'utf8')
+    const designMd = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8')
+
+    assert.match(tokens, /--accent:\s*#14213D;/i)
+    assert.match(tokens, /--accent-text:\s*#14213D;/i)
+    assert.match(tokens, /--accent-ink:\s*#FFFFFF;/i)
+    assert.equal(/#2563eb|#1d4ed8/i.test(tokens), false)
+
+    assert.match(harborCss, /--vellum-accent:\s*#14213d;/i)
+    assert.match(harborCss, /--vellum-accent-text:\s*#14213d;/i)
+    assert.match(harborCss, /--vellum-accent-ink:\s*#ffffff;/i)
+    assert.equal(/#2563eb|#1d4ed8/i.test(harborCss), false)
+
+    assert.match(designMd, /vellum-accent:\s*"#14213d"/i)
+    assert.match(designMd, /vellum-accent\s+#14213d/i)
+    assert.equal(/#2563eb/i.test(designMd), false)
+  })
 })
