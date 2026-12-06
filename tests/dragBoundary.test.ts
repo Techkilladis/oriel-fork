@@ -1,6 +1,15 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { classifyDragPointer, isDetachEligible, resolveDragRelease, windowRelativePoint } from '../src/ui/lib/dragBoundary.ts'
+import {
+  classifyDragPointer,
+  clampDragPreviewPosition,
+  createDragTargetTracker,
+  dragBadgeLabel,
+  isDetachEligible,
+  resolveDragRelease,
+  windowRelativePoint,
+} from '../src/ui/lib/dragBoundary.ts'
+import type { DragTargetResult } from '../src/shared/modules/tabs.ts'
 
 describe('dragBoundary', () => {
   it('classifies ordinary non-pinned tabs outside window bounds as outside', () => {
@@ -141,5 +150,66 @@ describe('dragBoundary', () => {
       }),
       { kind: 'move', id: 't1', to: 2 },
     )
+  })
+
+  it('maps drag target results to user-facing badge labels', () => {
+    assert.equal(dragBadgeLabel({ kind: 'move', windowId: 'w2' }), 'Move to Window')
+    assert.equal(dragBadgeLabel({ kind: 'new' }), 'New Window')
+    assert.equal(dragBadgeLabel({ kind: 'noop' }), null)
+    assert.equal(dragBadgeLabel(null), null)
+  })
+
+  it('clamps floating drag preview within viewport bounds', () => {
+    assert.deepEqual(
+      clampDragPreviewPosition({ x: -120, y: 950, width: 180, height: 48, viewportWidth: 1000, viewportHeight: 700 }),
+      { x: 6, y: 646 },
+    )
+    assert.deepEqual(
+      clampDragPreviewPosition({ x: 1200, y: -40, width: 180, height: 48, viewportWidth: 1000, viewportHeight: 700 }),
+      { x: 814, y: 6 },
+    )
+    // Folded top strip (52px tall): still clamps safely without negative coordinates
+    assert.deepEqual(
+      clampDragPreviewPosition({ x: 400, y: 80, width: 180, height: 40, viewportWidth: 1000, viewportHeight: 52 }),
+      { x: 400, y: 6 },
+    )
+  })
+
+  it('deduplicates, coalesces, and cancels stale drag target queries', async () => {
+    const calls: Array<{ id: string; x: number; y: number }> = []
+    const resolvers: Array<(r: DragTargetResult) => void> = []
+    const observed: Array<DragTargetResult | null> = []
+
+    const tracker = createDragTargetTracker(
+      (id, x, y) => {
+        calls.push({ id, x, y })
+        return new Promise<DragTargetResult>(resolve => {
+          resolvers.push(resolve)
+        })
+      },
+      target => observed.push(target),
+    )
+
+    // Duplicate rounded coordinates should not trigger a second query
+    tracker.update('t1', 100.2, 200.4)
+    tracker.update('t1', 100.4, 199.8)
+    assert.equal(calls.length, 1)
+
+    // While in-flight, new coordinates coalesce to the latest pending position
+    tracker.update('t1', 150, 220)
+    tracker.update('t1', 300, 400)
+    assert.equal(calls.length, 1)
+
+    resolvers[0]({ kind: 'new' })
+    await Promise.resolve()
+    assert.deepEqual(observed, [{ kind: 'new' }])
+    assert.equal(calls.length, 2)
+    assert.deepEqual(calls[1], { id: 't1', x: 300, y: 400 })
+
+    // Resetting while a query is in flight ignores the stale response and clears state
+    tracker.reset()
+    resolvers[1]({ kind: 'move', windowId: 'w2' })
+    await Promise.resolve()
+    assert.deepEqual(observed, [{ kind: 'new' }, null])
   })
 })
