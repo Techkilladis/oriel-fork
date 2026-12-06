@@ -1,4 +1,6 @@
 <!-- Write user-facing What's New notes for the next release here (e.g. ## New / ## Fixed with bullet points). -->
+**Pane is a fast, quiet browser for Windows.** Installed copies update to this on their own.
+
 ## New
 
 - **Focused Vellum New Tab.** Streamlined the New Tab page to Vellum with a simplified two-tab dock and a direct Settings button.
