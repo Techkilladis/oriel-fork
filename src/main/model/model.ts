@@ -2502,6 +2502,7 @@ export class Model extends EventEmitter {
         loadRow: (w, space) => this.loadRow(w, space),
         touch: (w, slices) => this.touch(w, slices),
         sessionNow: (w, space) => this.sessionNow(w, space),
+        closeWindow: wid => this.emit('close-window', wid),
       },
       win,
       id,

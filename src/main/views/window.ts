@@ -41,6 +41,13 @@ export function isInterfacePage(url: string): boolean {
 interface Slot { insets: { left: number; top: number; right: number; bottom: number }; radius: number }
 
 const controllers = new Map<ID, WindowController>()
+const zOrder: WindowController[] = []
+function raiseController(c: WindowController): void {
+  const idx = zOrder.indexOf(c)
+  if (idx === 0) return
+  if (idx > 0) zOrder.splice(idx, 1)
+  zOrder.unshift(c)
+}
 /** Modules hear of each page the first time it comes on screen (zoom). */
 export const pageAttached: ((id: ID, contents: Electron.WebContents) => void)[] = []
 /** Pages whose focus is already watched (a click in a page of a split gives it the keys). */
@@ -61,6 +68,7 @@ export function overlayFree(layer: OverlayLayer): boolean {
 
 export function controllerFor(id: ID): WindowController | undefined { return controllers.get(id) }
 export function allControllers(): WindowController[] { return [...controllers.values()] }
+export function zOrderedControllers(): WindowController[] { return zOrder.filter(c => !c.base.isDestroyed()) }
 export function focusedController(): WindowController | undefined {
   return allControllers().find(c => c.base.isFocused()) ?? allControllers()[0]
 }
@@ -169,9 +177,9 @@ export class WindowController {
     this.base.on('minimize', () => rest(true))
     this.base.on('hide', () => rest(true))
     this.base.on('restore', () => rest(false))
-    this.base.on('show', () => rest(false))
+    this.base.on('show', () => { rest(false); raiseController(this) })
     this.base.on('maximize', () => rest(false))
-    this.base.on('focus', () => rest(false))
+    this.base.on('focus', () => { rest(false); raiseController(this) })
 
     this.layout()
     // The frame is read again first, so the margin is right before the pages move.
@@ -184,6 +192,8 @@ export class WindowController {
     this.base.on('blur', () => this.mark('window'))
     this.base.on('closed', () => {
       controllers.delete(record.id)
+      const zi = zOrder.indexOf(this)
+      if (zi >= 0) zOrder.splice(zi, 1)
       for (const id of this.shown) runtimes.get(id)?.destroy()
       for (const ids of Object.values(record.tabs)) for (const id of ids) runtimes.get(id)?.destroy()
       model.removeWindow(record.id)
@@ -209,6 +219,7 @@ export class WindowController {
       nativeTheme.off('updated', this.onTheme)
     })
     controllers.set(record.id, this)
+    raiseController(this)
   }
 
   private onTheme = () => {

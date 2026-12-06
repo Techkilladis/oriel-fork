@@ -9,8 +9,9 @@ import { resolveInput } from '../address'
 import { need, openWindow, tabRuntime } from '../context'
 import { ROOM, frameKind } from '../window/frame'
 import { computeDetachedWindowBounds } from '../window/detachBounds'
+import { findCompatibleDropTarget } from '../window/hitTest'
 import { closeField, fieldShowing, launch, openField, putAway, stayUp } from '../field/commands'
-import type { WindowController } from '../views/window'
+import { controllerFor, zOrderedControllers, type WindowController } from '../views/window'
 import { putToSleep } from './sleep'
 import { focusPageSoon } from './focus'
 
@@ -141,7 +142,31 @@ handle('tab.detach', ({ id, screenX, screenY }, ctx) => {
   const src = need(ctx)
   const tab = model.tabs.get(id)
   if (!tab || tab.win !== src.record.id || tab.pinID || tab.letter) return false
-  if (model.spaceTabs(src.record, tab.space).length <= 1) return false
+
+  const hit = findCompatibleDropTarget(
+    zOrderedControllers().map(c => ({
+      id: c.record.id,
+      shy: !!c.record.shy,
+      bounds: c.base.getBounds(),
+      visible: c.base.isVisible(),
+      minimized: c.base.isMinimized(),
+    })),
+    src.record.id,
+    { x: screenX, y: screenY },
+    !!tab.shy,
+  )
+  const targetCtrl = hit ? controllerFor(hit.id) : undefined
+  if (!targetCtrl && model.spaceTabs(src.record, tab.space).length <= 1) return false
+
+  if (targetCtrl) {
+    src.detachView(id)
+    const res = model.detachTab(src.record, id, targetCtrl.record)
+    if (!res) return false
+    if (!src.base.isDestroyed()) src.placePages()
+    targetCtrl.placePages()
+    targetCtrl.base.focus()
+    return true
+  }
 
   const kind = frameKind(src.chrome)
   const margin = kind === 'drawn' ? ROOM : { top: 0, right: 0, bottom: 0, left: 0 }

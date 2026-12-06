@@ -15,6 +15,7 @@ export interface DetachDeps {
   loadRow: (win: WindowRecord, space: ID) => void
   touch: (win: WindowRecord, slices: DetachSlice[]) => void
   sessionNow: (win: WindowRecord, space: ID) => void
+  closeWindow: (id: ID) => void
 }
 
 /** Detach an ordinary (non-pinned) tab from `win` into `target` (or a newly
@@ -30,11 +31,12 @@ export function detachTabCore(
   if (!tab || tab.win !== win.id) return null
   if (tab.pinID || tab.letter) return null
 
+  const compatibleTarget = target && target.id !== win.id && !!tab.shy === !!target.shy ? target : undefined
   const sourceSpace = tab.space
   const sourceRow = deps.spaceTabs(win, sourceSpace)
-  if (sourceRow.length <= 1) return null
+  if (sourceRow.length <= 1 && !compatibleTarget) return null
 
-  const dest = target ?? deps.newWindow({ shy: !!tab.shy, restore: false })
+  const dest = compatibleTarget ?? deps.newWindow({ shy: !!tab.shy, restore: false })
   // Preserve private partition when a shy tab leaves its original window.
   if (tab.shy && !tab.store) tab.store = win.id
 
@@ -45,22 +47,23 @@ export function detachTabCore(
     delete tab.groupID
     deps.removeEmptyGroup(win, sourceSpace, g)
   }
+  const remaining = deps.spaceTabs(win, sourceSpace)
   if (wasActive) {
-    const remaining = deps.spaceTabs(win, sourceSpace)
     const next = remaining[Math.min(index, remaining.length - 1)]
     win.active[sourceSpace] = null
     if (next) deps.selectTab(win, next)
   }
   deps.touch(win, ['tabs', 'activeID', 'groups', 'splits', 'picked'])
   deps.sessionNow(win, sourceSpace)
+  if (remaining.length === 0) deps.closeWindow(win.id)
 
-  if (!tab.shy && deps.spaceExists(sourceSpace) && dest.space !== sourceSpace) {
+  if (!compatibleTarget && !tab.shy && deps.spaceExists(sourceSpace) && dest.space !== sourceSpace) {
     dest.space = sourceSpace
     deps.loadRow(dest, sourceSpace)
   }
   const destSpace = dest.space
   const destRow = deps.spaceTabs(dest, destSpace)
-  if (destRow.length === 1) {
+  if (!compatibleTarget && destRow.length === 1) {
     const initial = deps.getTab(destRow[0])
     if (initial?.empty) {
       destRow.splice(0, 1)
