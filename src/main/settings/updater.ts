@@ -250,28 +250,21 @@ handle('update.state', () => updateFacts())
 handle('update.dismiss', () => dismissPopup())
 handle('update.now', () => updateNow())
 
-// What's New: every version's notes, from the repository's releases.
-handle('update.notes', () => core.fetchReleaseNotes())
+// What's New: every version's notes, or (after, to] post-update.
+handle('update.notes', (args) => core.fetchReleaseNotes(args))
 
 // After an update, What's New once (WhatsNew.swift due): never on a fresh
 // install (this version counts as seen), never twice for one version, and
 // in a test world only when asked (ORIEL_WHATSNEW=1). A tab of its own, as
 // Oriel's pages are, in the first window.
-function whatsNewDue(): boolean {
-  if (probe && !testEnv('ORIEL_WHATSNEW')) return false
-  const now = app.getVersion()
-  const seen = model.pref<string>('whatsnew.seen')
-  if (seen === now) return false
-  setKey('whatsnew.seen', now)
-  return !!seen
-}
-
 app.whenReady().then(() => setTimeout(() => {
-  if (!whatsNewDue()) return
+  const due = core.consumeWhatsNew(app.getVersion(), { force: !!testEnv('ORIEL_WHATSNEW') })
+  if (!due) return
+  const url = `${scheme}://release-notes?after=${encodeURIComponent(due.previousVersion)}&to=${encodeURIComponent(due.currentVersion)}`
   let tries = 0
   const open = () => {
     const c = allControllers()[0]
-    if (c) { void openInternal(c, `${scheme}://release-notes`); return }
+    if (c) { void openInternal(c, url); return }
     if (++tries < 40) setTimeout(open, 500)
   }
   open()

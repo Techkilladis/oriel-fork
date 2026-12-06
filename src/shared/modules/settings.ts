@@ -165,7 +165,7 @@ declare module '../commands' {
     'update.install': None
     'update.relaunch': None
     'update.state': None
-    'update.notes': None
+    'update.notes': { after?: string; to?: string }
     /** The popup's X: not again for this version (updates.dismissed). */
     'update.dismiss': None
     /** Update and Restart: fetched, put in place, opened. */
