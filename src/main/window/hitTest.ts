@@ -1,4 +1,5 @@
 import type { ID, Rect } from '../../shared/state'
+import type { DragTargetResult } from '../../shared/modules/tabs'
 
 export interface WindowHitCandidate {
   id: ID
@@ -32,4 +33,20 @@ export function findCompatibleDropTarget(
   const hit = hitTestWindow(candidates, sourceId, point)
   if (!hit || !!hit.shy !== tabShy) return null
   return hit
+}
+
+/** Classify what releasing a dragged tab at `point` would do: move to a compatible
+ * existing window, open a new window, or no-op (pinned or sole tab over desktop). */
+export function classifyDragTarget(
+  candidates: readonly WindowHitCandidate[],
+  sourceId: ID,
+  point: { x: number; y: number },
+  tab: { win: ID; pinID?: string; letter?: string; shy?: boolean } | null | undefined,
+  spaceTabCount: number,
+): DragTargetResult {
+  if (!tab || tab.win !== sourceId || tab.pinID || tab.letter) return { kind: 'noop' }
+  const hit = findCompatibleDropTarget(candidates, sourceId, point, !!tab.shy)
+  if (hit) return { kind: 'move', windowId: hit.id }
+  if (spaceTabCount <= 1) return { kind: 'noop' }
+  return { kind: 'new' }
 }

@@ -1,4 +1,5 @@
 import type { Rect } from '../../shared/state'
+import type { DragTargetResult } from '../../shared/modules/tabs'
 
 export type DragZone = 'in-window' | 'split' | 'outside'
 
@@ -80,4 +81,102 @@ export function resolveDragRelease(input: DragReleaseInput): DragReleaseAction {
   if (input.detach) return { kind: 'detach', id: input.id, screenX: input.screenX, screenY: input.screenY }
   if (input.to !== null) return { kind: 'move', id: input.id, to: input.to }
   return { kind: 'noop' }
+}
+
+/** User-facing badge label for an outside-window drag target, or null for no-op. */
+export function dragBadgeLabel(target: DragTargetResult | null): 'Move to Window' | 'New Window' | null {
+  if (!target || target.kind === 'noop') return null
+  return target.kind === 'move' ? 'Move to Window' : 'New Window'
+}
+
+/** Clamp a floating drag preview within the visible viewport with a small margin. */
+export function clampDragPreviewPosition(input: {
+  x: number
+  y: number
+  width: number
+  height: number
+  viewportWidth: number
+  viewportHeight: number
+  margin?: number
+}): { x: number; y: number } {
+  const m = input.margin ?? 6
+  const maxX = Math.max(m, input.viewportWidth - input.width - m)
+  const maxY = Math.max(m, input.viewportHeight - input.height - m)
+  return {
+    x: Math.min(Math.max(m, input.x), maxX),
+    y: Math.min(Math.max(m, input.y), maxY),
+  }
+}
+
+function sameDragTarget(a: DragTargetResult | null, b: DragTargetResult | null): boolean {
+  if (a === b) return true
+  if (!a || !b || a.kind !== b.kind) return false
+  return a.kind === 'move' && b.kind === 'move' ? a.windowId === b.windowId : true
+}
+
+/** Deduplicate and coalesce live `tab.dragTarget` queries during pointermove. */
+export function createDragTargetTracker(
+  queryFn: (id: string, screenX: number, screenY: number) => Promise<DragTargetResult>,
+  onChange: (target: DragTargetResult | null) => void,
+): {
+  update: (id: string, screenX: number, screenY: number) => void
+  reset: () => void
+} {
+  let gen = 0
+  let inFlight = false
+  let lastKey: string | null = null
+  let pending: { id: string; x: number; y: number; key: string } | null = null
+  let current: DragTargetResult | null = null
+
+  const run = (id: string, x: number, y: number, key: string) => {
+    const myGen = gen
+    inFlight = true
+    lastKey = key
+    void queryFn(id, x, y).then(
+      res => {
+        if (myGen !== gen) return
+        inFlight = false
+        if (!sameDragTarget(current, res)) {
+          current = res
+          onChange(res)
+        }
+        if (pending && pending.key !== key) {
+          const next = pending
+          pending = null
+          run(next.id, next.x, next.y, next.key)
+        } else {
+          pending = null
+        }
+      },
+      () => {
+        if (myGen !== gen) return
+        inFlight = false
+        pending = null
+      },
+    )
+  }
+
+  return {
+    update(id, screenX, screenY) {
+      const x = Math.round(screenX)
+      const y = Math.round(screenY)
+      const key = `${id}:${x}:${y}`
+      if (inFlight) {
+        pending = { id, x, y, key }
+        return
+      }
+      if (key === lastKey) return
+      run(id, x, y, key)
+    },
+    reset() {
+      gen++
+      inFlight = false
+      lastKey = null
+      pending = null
+      if (current !== null) {
+        current = null
+        onChange(null)
+      }
+    },
+  }
 }

@@ -16,10 +16,12 @@ import type { SplitDropHint } from '../../shared/modules/window'
 import { splitHintAt, canSplitWith } from '../chrome/SplitDrop'
 import { setDropTarget } from '../sidebar/ui'
 import { pref } from '../sidebar/derive'
-import { classifyDragPointer, resolveDragRelease, windowRelativePoint } from '../lib/dragBoundary'
+import { classifyDragPointer, createDragTargetTracker, resolveDragRelease, windowRelativePoint } from '../lib/dragBoundary'
+import type { DragTargetResult } from '../../shared/modules/tabs'
+import { detachPreview, setDetachPreview } from '../chrome/DragDetachPreview'
 
 /** The tab lifted, and how far it hangs from where it stood. */
-export const [lifted, setLifted] = createSignal<{ id: string; dx: number; dy: number; faded: boolean } | null>(null)
+export const [lifted, setLifted] = createSignal<{ id: string; dx: number; dy: number; faded: boolean; outside?: boolean } | null>(null)
 /** The tab the carried one would land beside, and on which side. */
 export const [stripMark, setStripMark] = createSignal<{ id: string; after: boolean } | null>(null)
 
@@ -80,6 +82,14 @@ function onMove(e: PointerEvent): void {
   follow()
 }
 
+const targetTracker = createDragTargetTracker(
+  (id, screenX, screenY) => cmd({ do: 'tab.dragTarget', id, screenX, screenY }) as Promise<DragTargetResult>,
+  target => {
+    if (!held?.detach) return
+    setDetachPreview({ tabId: held.id, x: held.last.x, y: held.last.y, target })
+  },
+)
+
 /** The carry at the pointer's last place: on every move, and when Shift comes or goes. */
 function follow(): void {
   if (!held) return
@@ -108,15 +118,22 @@ function follow(): void {
       held.detach = true
       held.onto = null
       held.to = null
+      const curTarget = detachPreview()?.tabId === tab.id ? detachPreview()!.target : null
+      targetTracker.update(tab.id, held.last.screenX, held.last.screenY)
       batch(() => {
-        setLifted({ id: tab.id, dx, dy: Math.max(-6, Math.min(6, dy)), faded: true })
+        setLifted({ id: tab.id, dx: 0, dy: 0, faded: true, outside: true })
+        setDetachPreview({ tabId: tab.id, x, y, target: curTarget })
         setStripMark(null)
         setDropTarget(null)
       })
       return
     }
   }
-  held.detach = false
+  if (held.detach) {
+    held.detach = false
+    targetTracker.reset()
+    setDetachPreview(null)
+  }
   if (overPage(tab, x, y, dx, dy)) return
   const hang = (faded: boolean) => setLifted({ id: tab.id, dx, dy: Math.max(-6, Math.min(6, dy)), faded })
   const bar = document.querySelector('.tabbar')?.getBoundingClientRect()
@@ -261,11 +278,12 @@ function onKey(e: KeyboardEvent): void {
 function end(): void {
   if (held?.split) void cmd({ do: 'split.dropHint', hint: null })
   held = null
+  targetTracker.reset()
   window.removeEventListener('pointermove', onMove)
   window.removeEventListener('pointerup', onUp)
   window.removeEventListener('pointercancel', onCancel)
   window.removeEventListener('keydown', onKey, true)
   window.removeEventListener('keyup', onKey, true)
   document.documentElement.classList.remove('carrying')
-  batch(() => { setLifted(null); setStripMark(null); setDropTarget(null) })
+  batch(() => { setLifted(null); setDetachPreview(null); setStripMark(null); setDropTarget(null) })
 }

@@ -24,6 +24,7 @@ import { carry, shifted, dropMark, rowGhost, wireMenuPicks, activeTab } from './
 import { setColumn } from './drag'
 import { TabBar } from '../tabbar/TabBar'
 import { AddressLine } from '../field/AddressLine'
+import { DragDetachPreview } from '../chrome/DragDetachPreview'
 
 /** A turn of the wheel ends after this long at rest (SpaceSwipe.swift `notched`). */
 const WHEEL_REST = 300
@@ -343,6 +344,7 @@ export function Column() {
         onDblClick={() => { void cmd({ do: 'prefs.set', key: 'sidebar.narrowed', value: false }); void cmd({ do: 'sidebar.resize', width: 232 }) }}>
         <span class="grip-pill" />
       </div>
+      <DragDetachPreview />
     </aside>
   )
 }
@@ -353,10 +355,14 @@ function Line(p: { key: string; item: Item | undefined; leaving: boolean; fresh:
   const c = () => carry()
   // A split goes as one: its other pages hang from the carried line.
   const follows = () => c()?.with?.[p.key] !== undefined
-  const carried = () => c()?.key === p.key || follows()
+  const outside = () => !!c()?.outside
+  const carried = () => (c()?.key === p.key || follows()) && !outside()
+  const dimmed = () => (c()?.key === p.key || follows()) && !!c()?.faded
   const y = () => {
-    if (c()?.key === p.key) return c()!.y
-    if (follows()) return c()!.y + c()!.with![p.key]
+    if (!outside()) {
+      if (c()?.key === p.key) return c()!.y
+      if (follows()) return c()!.y + c()!.with![p.key]
+    }
     const s = shifted()[p.key]
     return s ?? p.item?.y ?? 0
   }
@@ -375,7 +381,7 @@ function Line(p: { key: string; item: Item | undefined; leaving: boolean; fresh:
     <Show when={p.item}>{it => (
       <div ref={el} class="line" data-key={p.key} data-kind={it().kind}
         data-ghost-tab={p.leaving && it().kind === 'row' ? (it() as Extract<Item, { kind: 'row' }>).tab.id : undefined}
-        classList={{ carried: carried(), faded: carried() && !!c()?.faded, leaving: p.leaving, wash: it().kind === 'wash', gliding: it().kind === 'row' && p.gliding === (it() as Extract<Item, { kind: 'row' }>).tab.id }}
+        classList={{ carried: carried(), faded: dimmed(), leaving: p.leaving, wash: it().kind === 'wash', gliding: it().kind === 'row' && p.gliding === (it() as Extract<Item, { kind: 'row' }>).tab.id }}
         // Placed by `translate`, not `transform`: `scale` (coming, going) is
         // applied inside it, so it shrinks the line where it stands.
         style={{ translate: `0 ${y()}px`, height: `${it().h}px`, left: `${it().x}px`, right: `${it().r}px` }}>

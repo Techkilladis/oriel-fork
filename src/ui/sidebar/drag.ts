@@ -18,7 +18,9 @@ import { P, pref, parts, folderLines, foldersShown, pinOf, splitMates, type Move
 import { setCarry, setShifted, setDropMark, setDropTarget, setSquareGhost, setRowGhost, carry } from './ui'
 import { splitHintAt, canSplitWith } from '../chrome/SplitDrop'
 import type { SplitDropHint } from '../../shared/modules/window'
-import { classifyDragPointer, windowRelativePoint } from '../lib/dragBoundary'
+import { classifyDragPointer, createDragTargetTracker, windowRelativePoint } from '../lib/dragBoundary'
+import type { DragTargetResult } from '../../shared/modules/tabs'
+import { detachPreview, setDetachPreview } from '../chrome/DragDetachPreview'
 
 export interface Pressed {
   key: string
@@ -115,9 +117,18 @@ function followers(p: Pressed, own: Item | undefined): Record<string, number> | 
 }
 
 /** The carried line drawn at a place, its followers with it. */
-function lift(y: number, x: number, faded: boolean): void {
-  setCarry({ key: held!.p.key, y, x, faded, with: held!.with })
+function lift(y: number, x: number, faded: boolean, outside = false): void {
+  setCarry({ key: held!.p.key, y, x, faded, outside, with: held!.with })
 }
+
+const targetTracker = createDragTargetTracker(
+  (id, screenX, screenY) => cmd({ do: 'tab.dragTarget', id, screenX, screenY }) as Promise<DragTargetResult>,
+  target => {
+    if (!held?.detach) return
+    const cur = detachPreview()
+    setDetachPreview({ tabId: held.p.tab ?? cur?.tabId ?? '', x: held.last.x, y: held.last.y, target })
+  },
+)
 function squareCell(tab: string) {
   const { squares } = parts()
   const i = squares.findIndex(t => t.id === tab)
@@ -162,8 +173,11 @@ function follow(): void {
       held.place = null
       held.group = null
       held.onto = null
+      const curTarget = detachPreview()?.tabId === tab!.id ? detachPreview()!.target : null
+      targetTracker.update(tab!.id, held.last.screenX, held.last.screenY)
       batch(() => {
-        lift(held!.itemY + (y - held!.y0), x - held!.x0, true)
+        lift(held!.itemY, 0, true, true)
+        setDetachPreview({ tabId: tab!.id, x, y, target: curTarget })
         setShifted({})
         setDropMark(null)
         setDropTarget(null)
@@ -173,7 +187,11 @@ function follow(): void {
       return
     }
   }
-  held.detach = false
+  if (held.detach) {
+    held.detach = false
+    targetTracker.reset()
+    setDetachPreview(null)
+  }
   if (overPage(x, y)) return
   if (ontoTab(py)) return
   if (held.p.kind === 'square') carrySquare(px, py, dx, dy)
@@ -489,6 +507,7 @@ function onKey(e: KeyboardEvent): void {
 function end(): void {
   if (held?.split) void cmd({ do: 'split.dropHint', hint: null })
   held = null
+  targetTracker.reset()
   window.removeEventListener('pointermove', onMove)
   window.removeEventListener('pointerup', onUp)
   window.removeEventListener('pointercancel', onCancel)
@@ -497,6 +516,7 @@ function end(): void {
   document.documentElement.classList.remove('carrying')
   batch(() => {
     setCarry(null)
+    setDetachPreview(null)
     setShifted({})
     setDropMark(null)
     setDropTarget(null)

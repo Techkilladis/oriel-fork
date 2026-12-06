@@ -26,6 +26,7 @@ import { activeTab, reading, dropTarget, editing, setEditing } from '../sidebar/
 import { TabField, tabFieldText, fieldTextWidth } from '../field/TabField'
 import { AddressLine } from '../field/AddressLine'
 import { press as carryPress, lifted, stripMark } from './drag'
+import { DragDetachPreview } from '../chrome/DragDetachPreview'
 
 const TAB = 186, MIN = 36, TITLED = 104, PIN = 30, PLUS = 30, HOLD = 40, GAP = 2, AFTER = 8
 
@@ -298,6 +299,7 @@ export function TabBar() {
           <Show when={P.spaceButtons()}><SpaceButtons /></Show>
         </div>
       </div>
+      <DragDetachPreview />
     </header>
   )
 }
@@ -391,11 +393,11 @@ function StripTab(p: { tab: TabView; width: number; titled: boolean; gliding: bo
     <div ref={el} class="strip-tab" data-tab={p.leaving ? undefined : t().id} data-ghost-tab={p.leaving ? t().id : undefined}
       style={{
         width: `${width()}px`, transition: glides() ? 'width var(--dur-glide) var(--ease-glide)' : undefined,
-        translate: lifted()?.id === t().id ? `${lifted()!.dx}px ${lifted()!.dy}px` : undefined,
+        translate: lifted()?.id === t().id && !lifted()!.outside ? `${lifted()!.dx}px ${lifted()!.dy}px` : undefined,
       }}
       classList={{
         live: live() && !p.leaving, titled: titled() || addressing() || named(), addressing: addressing(), renaming: named(), picked: picked(t().id), gliding: p.gliding, 'put-away': !!p.grouped && t().asleep && !live(), loading: t().loading, leaving: !!p.leaving,
-        'split-target': dropTarget() === `s:${t().id}`, carried: lifted()?.id === t().id, faded: lifted()?.id === t().id && lifted()!.faded,
+        'split-target': dropTarget() === `s:${t().id}`, carried: lifted()?.id === t().id && !lifted()!.outside, faded: lifted()?.id === t().id && lifted()!.faded,
         'in-pair': !!p.pair, 'pair-first': p.pair?.index === 0, 'pair-last': !!p.pair && p.pair.index === p.pair.count - 1, 'pair-live': !!p.pair?.live,
       }}
       title={titled() ? undefined : label(t())}

@@ -9,7 +9,7 @@ import { resolveInput } from '../address'
 import { need, openWindow, tabRuntime } from '../context'
 import { ROOM, frameKind } from '../window/frame'
 import { computeDetachedWindowBounds } from '../window/detachBounds'
-import { findCompatibleDropTarget } from '../window/hitTest'
+import { classifyDragTarget, findCompatibleDropTarget } from '../window/hitTest'
 import { closeField, fieldShowing, launch, openField, putAway, stayUp } from '../field/commands'
 import { controllerFor, zOrderedControllers, type WindowController } from '../views/window'
 import { putToSleep } from './sleep'
@@ -138,19 +138,29 @@ handle('tab.switchEnd', ({ cancel }, ctx) => model.switchEnd(win(need(ctx)), can
 handle('tab.group', ({ ids, group }, ctx) => model.moveToGroup(win(need(ctx)), ids, group))
 handle('tab.toSpace', ({ ids, space }, ctx) => model.moveToSpace(win(need(ctx)), ids, space))
 
+const windowHitCandidates = () =>
+  zOrderedControllers().map(c => ({
+    id: c.record.id,
+    shy: !!c.record.shy,
+    bounds: c.base.getBounds(),
+    visible: c.base.isVisible(),
+    minimized: c.base.isMinimized(),
+  }))
+
+handle('tab.dragTarget', ({ id, screenX, screenY }, ctx) => {
+  const src = need(ctx)
+  const tab = model.tabs.get(id)
+  const count = tab ? model.spaceTabs(src.record, tab.space).length : 0
+  return classifyDragTarget(windowHitCandidates(), src.record.id, { x: screenX, y: screenY }, tab, count)
+})
+
 handle('tab.detach', ({ id, screenX, screenY }, ctx) => {
   const src = need(ctx)
   const tab = model.tabs.get(id)
   if (!tab || tab.win !== src.record.id || tab.pinID || tab.letter) return false
 
   const hit = findCompatibleDropTarget(
-    zOrderedControllers().map(c => ({
-      id: c.record.id,
-      shy: !!c.record.shy,
-      bounds: c.base.getBounds(),
-      visible: c.base.isVisible(),
-      minimized: c.base.isMinimized(),
-    })),
+    windowHitCandidates(),
     src.record.id,
     { x: screenX, y: screenY },
     !!tab.shy,

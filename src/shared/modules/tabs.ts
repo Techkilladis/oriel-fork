@@ -3,6 +3,11 @@
 
 import type { ID } from '../state'
 
+export type DragTargetResult =
+  | { kind: 'move'; windowId: ID }
+  | { kind: 'new' }
+  | { kind: 'noop' }
+
 declare module '../commands' {
   interface Commands {
     // tabs (§3)
@@ -38,6 +43,8 @@ declare module '../commands' {
     'tab.toSpace': { ids: ID[]; space: ID }
     /** Detach an ordinary tab into a new window at screen drop coordinates. */
     'tab.detach': { id: ID; screenX: number; screenY: number }
+    /** Query what dropping a dragged tab at screen coordinates would do. */
+    'tab.dragTarget': { id: ID; screenX: number; screenY: number }
     // pins (§6)
     'tab.pinRow': { id: ID }
     'pin.listed': { id: ID; listed: boolean }
