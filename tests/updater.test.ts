@@ -811,3 +811,72 @@ describe('launch and hourly automatic update checks', () => {
     assert.equal(checkCalls, 5)
   })
 })
+
+describe("post-update What's New version range filtering", () => {
+  it('filters fetchReleaseNotes to (previousVersion, currentVersion] for multi-hop, single-hop, and returns all when unfiltered', async () => {
+    const releases = ['0.1.51', '0.1.50', '0.1.49', '0.1.48', '0.1.47', '0.1.46', '0.1.45'].map((v) => ({
+      tag_name: `v${v}`,
+      name: `Pane ${v}`,
+      published_at: '2026-12-05T00:00:00Z',
+      body: `- Feature in ${v}`,
+      draft: false,
+      prerelease: false,
+    }))
+
+    const { updater } = makeDeps({
+      fetchUrl: async () => new Response(JSON.stringify(releases), { status: 200 }),
+    })
+
+    // Multi-hop upgrade: 0.1.46 -> 0.1.50 shows strictly 0.1.47..0.1.50
+    const multiHop = await updater.fetchReleaseNotes({ after: '0.1.46', to: '0.1.50' })
+    assert.equal(multiHop.error, null)
+    assert.deepEqual(
+      multiHop.list.map((r) => r.version),
+      ['0.1.50', '0.1.49', '0.1.48', '0.1.47'],
+    )
+
+    // Single-hop upgrade: 0.1.49 -> 0.1.50 shows only 0.1.50
+    const singleHop = await updater.fetchReleaseNotes({ after: '0.1.49', to: '0.1.50' })
+    assert.equal(singleHop.error, null)
+    assert.deepEqual(
+      singleHop.list.map((r) => r.version),
+      ['0.1.50'],
+    )
+
+    // Manual view from Settings > About (unfiltered) shows full release history
+    const manual = await updater.fetchReleaseNotes()
+    assert.equal(manual.error, null)
+    assert.deepEqual(
+      manual.list.map((r) => r.version),
+      ['0.1.51', '0.1.50', '0.1.49', '0.1.48', '0.1.47', '0.1.46', '0.1.45'],
+    )
+  })
+
+  it('tracks previous installed version across updates in consumeWhatsNew', () => {
+    // Fresh install records currentVersion without opening What's New
+    const fresh = makeDeps({ prefs: { 'whatsnew.seen': '' } })
+    assert.equal(fresh.updater.consumeWhatsNew('0.1.50'), null)
+    assert.equal(fresh.prefs['whatsnew.seen'], '0.1.50')
+
+    // Same version does not re-open What's New
+    assert.equal(fresh.updater.consumeWhatsNew('0.1.50'), null)
+
+    // Upgrade from 0.1.46 to 0.1.50 returns (0.1.46, 0.1.50] and updates whatsnew.seen
+    const upgraded = makeDeps({ prefs: { 'whatsnew.seen': '0.1.46' } })
+    assert.deepEqual(upgraded.updater.consumeWhatsNew('0.1.50'), {
+      previousVersion: '0.1.46',
+      currentVersion: '0.1.50',
+    })
+    assert.equal(upgraded.prefs['whatsnew.seen'], '0.1.50')
+
+    // Probe mode suppresses What's New unless forced
+    const probed = makeDeps({ probe: true, prefs: { 'whatsnew.seen': '0.1.49' } })
+    assert.equal(probed.updater.consumeWhatsNew('0.1.50'), null)
+    assert.equal(probed.prefs['whatsnew.seen'], '0.1.49')
+    assert.deepEqual(probed.updater.consumeWhatsNew('0.1.50', { force: true }), {
+      previousVersion: '0.1.49',
+      currentVersion: '0.1.50',
+    })
+    assert.equal(probed.prefs['whatsnew.seen'], '0.1.50')
+  })
+})
