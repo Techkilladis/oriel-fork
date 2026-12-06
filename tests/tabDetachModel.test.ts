@@ -49,6 +49,7 @@ function makeHarness() {
     return tab
   }
 
+  const closedWindows: string[] = []
   const deps: DetachDeps = {
     getTab: id => tabs.get(id),
     spaceTabs: (w, s = w.space) => (w.tabs[s] ??= []),
@@ -77,13 +78,14 @@ function makeHarness() {
       return w
     },
     dropTab: id => { tabs.delete(id) },
-    spaceExists: s => s === 'space-1',
+    spaceExists: s => s === 'space-1' || s === 'space-2',
     loadRow: () => {},
     touch: () => {},
     sessionNow: () => {},
+    closeWindow: id => { closedWindows.push(id) },
   }
 
-  return { tabs, windows, makeWin, addTab, deps }
+  return { tabs, windows, closedWindows, makeWin, addTab, deps }
 }
 
 describe('detachTabCore', () => {
@@ -157,5 +159,91 @@ describe('detachTabCore', () => {
     assert.equal(src.splitsBy[src.space].length, 1)
     assert.deepEqual(src.splitsBy[src.space][0].tabs, [t1.id, t3.id])
     assert.deepEqual(res.target.splitsBy[res.target.space], [])
+  })
+
+  it('transfers a tab into a compatible existing window active space without switching its space', () => {
+    const h = makeHarness()
+    const src = h.makeWin(false)
+    const s1 = h.addTab(src)
+    const s2 = h.addTab(src)
+
+    const dest = h.makeWin(false)
+    dest.space = 'space-2'
+    dest.tabs['space-2'] = []
+    dest.splitsBy['space-2'] = []
+    const d1 = h.addTab(dest)
+
+    const res = detachTabCore(h.deps, src, s2.id, dest)
+    assert.ok(res)
+    assert.equal(res.target.id, dest.id)
+    assert.equal(dest.space, 'space-2')
+    assert.equal(s2.win, dest.id)
+    assert.equal(s2.space, 'space-2')
+    assert.deepEqual(h.deps.spaceTabs(dest, 'space-2'), [d1.id, s2.id])
+    assert.equal(dest.active['space-2'], s2.id)
+    assert.deepEqual(h.deps.spaceTabs(src), [s1.id])
+    assert.equal(src.active[src.space], s1.id)
+  })
+
+  it('closes the source window when its sole tab is transferred to a compatible target window', () => {
+    const h = makeHarness()
+    const src = h.makeWin(false)
+    const only = h.addTab(src)
+    const dest = h.makeWin(false)
+    const existing = h.addTab(dest)
+
+    const res = detachTabCore(h.deps, src, only.id, dest)
+    assert.ok(res)
+    assert.equal(res.target.id, dest.id)
+    assert.deepEqual(h.deps.spaceTabs(dest), [existing.id, only.id])
+    assert.equal(dest.active[dest.space], only.id)
+    assert.deepEqual(h.closedWindows, [src.id])
+  })
+
+  it('transfers a shy tab into a shy target window and preserves store partition', () => {
+    const h = makeHarness()
+    const src = h.makeWin(true)
+    h.addTab(src, { shy: true })
+    const shyTab = h.addTab(src, { shy: true })
+    const dest = h.makeWin(true)
+    const destTab = h.addTab(dest, { shy: true })
+
+    const res = detachTabCore(h.deps, src, shyTab.id, dest)
+    assert.ok(res)
+    assert.equal(res.target.id, dest.id)
+    assert.equal(shyTab.store, src.id)
+    assert.deepEqual(h.deps.spaceTabs(dest), [destTab.id, shyTab.id])
+  })
+
+  it('falls back to opening a new window of the tab privacy mode when dropped onto a privacy-mismatched window', () => {
+    const h = makeHarness()
+    const src = h.makeWin(false)
+    h.addTab(src)
+    const normalTab = h.addTab(src)
+    const shyDest = h.makeWin(true)
+    const shyExisting = h.addTab(shyDest, { shy: true })
+
+    const res = detachTabCore(h.deps, src, normalTab.id, shyDest)
+    assert.ok(res)
+    assert.notEqual(res.target.id, shyDest.id)
+    assert.notEqual(res.target.id, src.id)
+    assert.equal(res.target.shy, false)
+    assert.equal(normalTab.win, res.target.id)
+    assert.deepEqual(h.deps.spaceTabs(shyDest), [shyExisting.id])
+  })
+
+  it('is a no-op when the sole tab is dropped onto a privacy-mismatched window', () => {
+    const h = makeHarness()
+    const src = h.makeWin(false)
+    const only = h.addTab(src)
+    const shyDest = h.makeWin(true)
+    h.addTab(shyDest, { shy: true })
+
+    const beforeWindows = h.windows.size
+    const res = detachTabCore(h.deps, src, only.id, shyDest)
+    assert.equal(res, null)
+    assert.equal(h.windows.size, beforeWindows)
+    assert.equal(only.win, src.id)
+    assert.deepEqual(h.closedWindows, [])
   })
 })
