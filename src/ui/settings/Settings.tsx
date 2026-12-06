@@ -94,8 +94,8 @@ function applies(id: string): boolean {
 
 function needs(id: string): string {
   switch (id) {
-    case 'pages.dusk': return "Only while Oriel isn't set to Light"
-    case 'inspector.dark': return "Only while Oriel isn't set to Dark"
+    case 'pages.dusk': return "Only while Pane isn't set to Light"
+    case 'inspector.dark': return "Only while Pane isn't set to Dark"
     case 'toolbar.left': case 'tabs.compact': case 'address.width': return 'Only with the tabs across the top'
     case 'sidebar.roomy': case 'sidebar.doorsUp': case 'sidebar.foldButton': case 'sidebar.narrowIcons': return 'Only with titles in the column'
     case 'tabs.liquid': return 'Only with titles in the column, or the tabs across the top'
@@ -168,7 +168,7 @@ function title(i: Item): string {
     // The version line follows the newer build from found to fetched (Settings.swift versionTitle).
     const s = facts()?.update?.stage
     if (!s || s.kind === 'none') return 'Updates'
-    return s.kind === 'fetching' ? `Oriel ${s.version} is downloading…` : s.kind === 'ready' ? `Oriel ${s.version} is ready` : `Oriel ${s.version} is out`
+    return s.kind === 'fetching' ? `Pane ${s.version} is downloading…` : s.kind === 'ready' ? `Pane ${s.version} is ready` : `Pane ${s.version} is out`
   }
   return i.title
 }
@@ -188,15 +188,15 @@ function detail(i: Item): string {
     // Windows lets no app make itself the default: the row opens Oriel's
     // page in Settings and says what to click there (settings/browser.ts).
     case 'general.default':
-      if (f?.isDefault) return 'Oriel is the default browser on this PC'
-      if (f?.defaultHow === 'portable') return "Portable Oriel can't be the default browser. Install Oriel to make it one"
-      if (f?.defaultHow === 'unregistered') return "Windows doesn't list Oriel as a browser. Installing Oriel again puts it there"
+      if (f?.isDefault) return 'Pane is the default browser on this PC'
+      if (f?.defaultHow === 'portable') return "Portable Pane can't be the default browser. Install Pane to make it one"
+      if (f?.defaultHow === 'unregistered') return "Windows doesn't list Pane as a browser. Installing Pane again puts it there"
       return f?.defaultAsked ? 'In Windows Settings, click Set default at the top' : i.detail
     case 'mail.default':
       if (f?.mailDefault) return 'Email links from other apps open here'
-      if (f?.defaultHow === 'portable') return "Portable Oriel can't open email links from other apps. Install Oriel for that"
-      if (f?.defaultHow === 'unregistered') return "Windows doesn't list Oriel as a browser. Installing Oriel again puts it there"
-      return f?.mailAsked ? 'In Windows Settings, find MAILTO and choose Oriel' : i.detail
+      if (f?.defaultHow === 'portable') return "Portable Pane can't open email links from other apps. Install Pane for that"
+      if (f?.defaultHow === 'unregistered') return "Windows doesn't list Pane as a browser. Installing Pane again puts it there"
+      return f?.mailAsked ? 'In Windows Settings, find MAILTO and choose Pane' : i.detail
     case 'downloads.folder': return f?.downloadsFolder ?? ''
     case 'sync': return p<string>('sync.folder') ? f?.sync || p<string>('sync.folder') : i.detail
     case 'search.engine': {
@@ -234,12 +234,12 @@ function detail(i: Item): string {
       const u = f?.update
       const s = u?.stage
       // The portable build doesn't update itself (settings/updater.ts).
-      if (u?.portable) return "Portable Oriel doesn't update on its own. To update, download the new version"
+      if (u?.portable) return "Portable Pane doesn't update on its own. To update, download the new version"
       // Installed from the Microsoft Store: the Store keeps it up to date.
-      if (u?.store) return 'The Microsoft Store keeps Oriel up to date'
+      if (u?.store) return 'The Microsoft Store keeps Pane up to date'
       if (!s || s.kind === 'none') return u?.checked ? `Checked ${ago(u.checked)}, every hour on its own` : 'Checked every hour on its own'
       if (s.kind === 'fetching') return s.notes ?? 'Quietly, in the background. Nothing you have set is touched'
-      if (s.kind === 'ready') return s.notes ?? "It's there the next time you open Oriel"
+      if (s.kind === 'ready') return s.notes ?? "It's there the next time you open Pane"
       return s.notes ?? 'Checked and put in place when you press Install'
     }
     default: return i.detail
@@ -290,7 +290,7 @@ function control(i: Item): JSX.Element {
       options={(['top', 'left', 'right', 'icons'] as const).map(l => [l, { top: 'Top', left: 'Left', right: 'Right', icons: 'Icons only' }[l], () => <LayoutPicture layout={l} />])} />
     case 'layout.cards': return <Pictures value={p<boolean>('layout.cards') !== false} set={v => void set('layout.cards', v)}
       options={[[true, 'As a card', () => <CardPicture card />], [false, 'Edge to edge', () => <CardPicture card={false} />]]} />
-    case 'pages.scrollbars': return <Segmented value={p<string>('pages.scrollbars') ?? 'oriel'} set={v => void set('pages.scrollbars', v)} options={[['oriel', "Oriel's"], ['windows', "Windows' own"]]} />
+    case 'pages.scrollbars': return <Segmented value={p<string>('pages.scrollbars') ?? 'oriel'} set={v => void set('pages.scrollbars', v)} options={[['oriel', "Pane's"], ['windows', "Windows' own"]]} />
     case 'address.width': return <Segmented value={p<string>('address.width') ?? 'small'} set={v => void set('address.width', v)} options={[['small', 'Small'], ['medium', 'Medium']]} />
     case 'text.scale': {
       const scale = () => Math.min(1.4, Math.max(1, Number(p<number>('text.scale')) || 1))
@@ -473,9 +473,9 @@ function KeywordEditor() {
       {/* The one being changed is up in the editor, not here as well. */}
       <For each={keywords().filter(k => k.id !== draft()?.id)}>{k => (
         <div class="kw">
-          <span class="kw-change" title="Click to change" onClick={() => setDraft({ ...k })}>
+          <button type="button" class="kw-change" title="Click to change" onClick={() => setDraft({ ...k })}>
             <span class="kw-word">{k.keyword}</span><span class="kw-arrow">→</span><MiddleCut text={k.template} />
-          </span>
+          </button>
           <button class="kw-remove" aria-label={`Remove ${k.keyword}`} onClick={() => void set('search.keywords', keywords().filter(x => x.id !== k.id))}><Symbol name="xmark.circle.fill" size={11} /></button>
         </div>
       )}</For>
@@ -777,7 +777,7 @@ function AboutHead() {
     <div class="about-head">
       <svg class="about-logo" viewBox="0 0 608 276" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M469.443 0C545.471 0 607.103 61.633 607.104 137.66 607.104 213.688 545.471 275.321 469.443 275.321H137.66C61.632 275.321 0 213.688 0 137.66 0 61.633 61.633 0 137.66 0zM138 50a88 88 0 1 0 0 176 88 88 0 0 0 0-176" /></svg>
       <div>
-        <div class="about-name">{facts()?.name ?? 'Oriel'}</div>
+        <div class="about-name">{facts()?.name ?? 'Pane'}</div>
         <div class="about-line">from Search by Office Commun · version {facts()?.version}</div>
       </div>
     </div>
@@ -790,7 +790,7 @@ function Proxy() {
   const save = (patch: Record<string, unknown>) => void set('network.proxy', JSON.stringify({ ...v(), ...patch }))
   return (
     <div class="st-proxy">
-      <Line title="Send everything through a proxy" detail="Off: Oriel follows Windows' own network settings.">
+      <Line title="Send everything through a proxy" detail="Off: Pane follows Windows' own network settings.">
         <Menu label="Proxy" width={180} value={v().mode ?? 'off'} set={m => save({ mode: m })} options={[['off', "Off, or Windows' own"], ['http', 'HTTP'], ['socks5', 'SOCKS5']]} />
       </Line>
       <Show when={(v().mode ?? 'off') !== 'off'}>

@@ -5,9 +5,7 @@
   position: absolute; left: 0; top: 0; bottom: 0; display: flex; flex-direction: column;
   isolation: isolate; font-size: var(--fs-tab);
   --title: 12.5px; --row-h: 28px; --mark-s: 15px;
-  --accent: rgb(0, 122, 255);
 }
-:root[data-look="dark"] .sidebar { --accent: rgb(10, 132, 255); }
 .sidebar.right { left: auto; right: 0; }
 /* Ctrl+S sliding it off the edge and back (chrome/slide.ts): what it holds
    moves, the space's wash stays the window's. */
@@ -29,10 +27,12 @@
 .door {
   width: var(--door); height: var(--door); border-radius: var(--door-radius); flex: none;
   display: grid; place-items: center; color: var(--muted); -webkit-app-region: no-drag;
-  transition: background-color var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick);
+  transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
-.door:not(:disabled):hover { background: var(--g-hover); color: var(--ink-hover-text); }
-.door:not(:disabled):active { transform: scale(.95); }
+@media (hover: hover) and (pointer: fine) {
+  .door:not(:disabled):hover { background: var(--g-hover); color: var(--ink-hover-text); }
+}
+.door:not(:disabled):active { transform: scale(.96); }
 /* Nowhere to go: dimmed to half, still plainly there (Search 1.0.22, TabBar.swift Helm.dimmed). */
 .door:disabled { opacity: .5; }
 .door.on { background: var(--g-wash); color: var(--ink); }
@@ -75,7 +75,7 @@
 .letter-field::selection, .rename::selection { background: rgb(var(--ink-rgb) / .12); }
 
 /* the rows that scroll */
-.rows { position: relative; z-index: 1; flex: 0 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+.rows { position: relative; z-index: 1; flex: 0 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .rows::-webkit-scrollbar { display: none; }
 .rows-content { position: relative; }
 .rows-content.shrinking { transition: height var(--dur-settle) var(--ease-settle); }
@@ -114,8 +114,8 @@
 .row.in-pair::before { content: ''; position: absolute; left: -2px; right: -2px; top: -1px; bottom: -1px; pointer-events: none;
   background: var(--g-tile); border: 0 solid rgb(var(--ink-rgb) / .1); border-left-width: 1px; border-right-width: 1px;
   transition: background-color var(--dur-quick) var(--ease-quick); }
-.row.in-pair.pair-first::before { top: -2px; border-top-width: 1px; border-radius: 11px 11px 0 0; }
-.row.in-pair.pair-last::before { bottom: -2px; border-bottom-width: 1px; border-radius: 0 0 11px 11px; }
+.row.in-pair.pair-first::before { top: -2px; border-top-width: 1px; border-radius: calc(var(--row-radius) + 1px) calc(var(--row-radius) + 1px) 0 0; }
+.row.in-pair.pair-last::before { bottom: -2px; border-bottom-width: 1px; border-radius: 0 0 calc(var(--row-radius) + 1px) calc(var(--row-radius) + 1px); }
 .row.in-pair.pair-live::before { background: var(--g-wash); }
 .row.in-pair.live .ground { background: var(--g-wash); }
 .line.gliding .row.in-pair.live .ground { background: transparent; transition: none; }

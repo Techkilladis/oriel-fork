@@ -38,8 +38,8 @@ export function ArchivePage() {
   return (
     <div class="hp">
       <h1 class="hp-title">Archived Tabs</h1>
-      <input class="hp-hunt" type="search" placeholder="Search the tabs Oriel closed" autofocus value={hunt()} onInput={e => setHunt(e.currentTarget.value)} />
-      <Show when={days().length} fallback={<div class="bt-card bt-nothing">{hunt() ? 'Nothing matches.' : 'Tabs Oriel closes because you left them alone come here for a month.'}</div>}>
+      <input class="hp-hunt" type="search" placeholder="Search the tabs Pane closed" autofocus value={hunt()} onInput={e => setHunt(e.currentTarget.value)} />
+      <Show when={days().length} fallback={<div class="bt-card bt-nothing">{hunt() ? 'Nothing matches.' : 'Tabs Pane closes because you left them alone come here for a month.'}</div>}>
         <For each={days()}>
           {group => (
             <section class="hp-day">

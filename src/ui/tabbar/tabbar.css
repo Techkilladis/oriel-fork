@@ -1,19 +1,8 @@
 /* Tabs across the top (studio/02 §4.3, studio/01 §4.3-§4.18). On the page's
    white: the greys are Greys.white (tokens' defaults, not .on-frame). */
 
-.tabbar { position: absolute; left: 0; right: 0; top: 0; height: var(--strip); background: var(--ground); isolation: isolate;
-  padding-right: var(--controls, 0px); font-size: var(--fs-tab); --accent: rgb(0, 122, 255); }
-/* Greys.white again (Design.swift:93-95; TabBar reads the default greys, only
-   the column sets Greys.frame): the window around is .on-frame, whose greys
-   left a title that isn't live at 147 over the white, not the Mac's 140. */
-.tabbar {
-  --g-wash: rgba(0,0,0,.063); --g-hover: rgba(0,0,0,.035); --g-tile: rgba(0,0,0,.03465); --g-pin-live: rgba(0,0,0,.10);
-  --g-wash-on-tile: rgba(0,0,0,.0294); --g-hover-on-tile: rgba(0,0,0,.004); --g-muted: rgba(0,0,0,.45); --g-faint: rgba(0,0,0,.17);
-}
-:root[data-look="dark"] .tabbar {
-  --g-wash: rgba(255,255,255,.073); --g-hover: rgba(255,255,255,.045); --g-tile: rgba(255,255,255,.04015); --g-pin-live: rgba(255,255,255,.112);
-  --g-wash-on-tile: rgba(255,255,255,.0342); --g-hover-on-tile: rgba(255,255,255,.005); --g-muted: rgba(255,255,255,.5281); --g-faint: rgba(255,255,255,.236);
-}
+.tabbar { position: absolute; left: 0; right: 0; top: 0; height: var(--strip); background: var(--frame); isolation: isolate;
+  padding-right: var(--controls, 0px); font-size: var(--fs-tab); border-bottom: 1px solid var(--hairline); }
 .tabbar .wash { position: absolute; }
 /* Shorter tab bar (tabs.compact, Design.swift Metrics.strip): 36, the band 3 from the top */
 .tabbar.compact { height: var(--strip-compact); }
@@ -78,8 +67,8 @@
 .strip-tab.in-pair::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; bottom: -1px; pointer-events: none;
   background: var(--g-tile); border: 0 solid rgb(var(--ink-rgb) / .1); border-top-width: 1px; border-bottom-width: 1px;
   transition: background-color var(--dur-quick) var(--ease-quick); }
-.strip-tab.in-pair.pair-first::before { border-left-width: 1px; border-radius: 10px 0 0 10px; }
-.strip-tab.in-pair.pair-last::before { border-right-width: 1px; border-radius: 0 10px 10px 0; }
+.strip-tab.in-pair.pair-first::before { border-left-width: 1px; border-radius: calc(var(--row-radius) + 1px) 0 0 calc(var(--row-radius) + 1px); }
+.strip-tab.in-pair.pair-last::before { border-right-width: 1px; border-radius: 0 calc(var(--row-radius) + 1px) calc(var(--row-radius) + 1px) 0; }
 .strip-tab.in-pair.pair-live::before { background: var(--g-wash); }
 .strip-tab.in-pair:not(.titled) .ground { background: transparent; }
 .strip-tab.in-pair.live .ground { background: var(--g-wash); }
@@ -121,10 +110,10 @@
 
 /* + right after the last tab: 15 with 7 each side, radius 9, there with the pointer in the strip */
 .strip-plus { flex: none; width: 29px; height: 27px; border-radius: var(--row-radius); display: grid; place-items: center; color: var(--muted);
-  opacity: 0; transform: scale(.9); transform-origin: left center; pointer-events: none;
-  transition: opacity var(--dur-settle) var(--ease-settle), transform var(--dur-settle) var(--ease-settle), background-color var(--dur-quick) var(--ease-quick); }
+  opacity: 0; transform: scale(.94); transform-origin: left center; pointer-events: none;
+  transition: opacity var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out); }
 .strip-plus.shown { opacity: 1; transform: none; pointer-events: auto; }
-.strip-plus:active { transform: scale(.95); }
+.strip-plus:active { transform: scale(.96); transition-duration: var(--dur-press); }
 /* under the pointer the tabs' own grey, so it sits on the theme as the tabs do */
 .strip-plus:hover { background: var(--g-hover); }
 

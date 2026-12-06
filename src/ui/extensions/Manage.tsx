@@ -8,9 +8,9 @@ import { createSignal, For, Show, onMount } from 'solid-js'
 import { state, cmd } from '../lib/store'
 import { ExtIcon, Ellipsis } from './parts'
 import type { ExtView } from '../../shared/modules/extensions'
+import { brand } from '../../shared/brand'
 
-/** TODO(brand): brand.name once the interface reads src/shared/brand.ts. */
-const APP = 'Oriel'
+const APP = brand.name
 const hasId = (t: string) => /[a-p]{32}/.test(t.toLowerCase())
 
 function detail(e: ExtView): string {

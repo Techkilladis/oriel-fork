@@ -30,9 +30,9 @@ export function DefaultOffer() {
           <div class="up-foot">
             <Show when={v().isDefault} fallback={<>
               <Show when={v().asked}><span class="df-line">In Windows Settings, click Set default at the top</span></Show>
-              <button class="pill-st filled up-go df-make" onClick={make}>Make Oriel the default</button>
+              <button class="pill-st filled up-go df-make" onClick={make}>Make Pane the default</button>
             </>}>
-              <span class="df-line df-done"><Symbol name="checkmark" size={11} weight="medium" />Oriel is the default browser</span>
+              <span class="df-line df-done"><Symbol name="checkmark" size={11} weight="medium" />Pane is the default browser</span>
               <button class="pill-st filled up-go df-ok" onClick={dismiss}>Done</button>
             </Show>
           </div>

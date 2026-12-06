@@ -50,7 +50,7 @@ export function PasswordsPage() {
           </Show>
           <span>{logins().length === 1 ? '1 password' : `${logins().length} passwords`}</span>
         </div>
-        <div class="pw-note">Windows asks before a browser's passwords are read. Nothing is changed there; everything lands in Oriel's own vault, kept by Windows.</div>
+        <div class="pw-note">Windows asks before a browser's passwords are read. Nothing is changed there; everything lands in Pane's own vault, kept by Windows.</div>
       </div>
     }>
       <div class="pw">

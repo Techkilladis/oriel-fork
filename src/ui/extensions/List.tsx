@@ -23,15 +23,16 @@ export function List() {
             <div class="ext-rows">
               <Show when={rows().length} fallback={<p class="ext-empty">None of your extensions is on</p>}>
                 <For each={rows()}>{e => (
-                  <div class="ext-row" classList={{ pinned: e.pinned }} data-ext={e.id}
+                  <div class="ext-row" classList={{ pinned: e.pinned }} data-ext={e.id} role="button" tabIndex={0}
                     onClick={ev => { if (!(ev.target as HTMLElement).closest('.ext-tool')) later(() => void cmd({ do: 'ext.press', id: e.id })) }}
+                    onKeyDown={ev => { if (ev.target === ev.currentTarget && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); later(() => void cmd({ do: 'ext.press', id: e.id })) } }}
                     onContextMenu={ev => { ev.preventDefault(); void cmd({ do: 'ext.context', id: e.id, x: ev.clientX, y: ev.clientY, overlay: true }) }}>
                     <ExtIcon ext={e} size={16} />
                     <span class="ext-name">{e.name}</span>
                     <Show when={!e.fromStore}>
-                      <button class="ext-tool" title="Reload from its folder" onClick={() => void cmd({ do: 'ext.reload', id: e.id })}><ReloadIcon size={10.5} /></button>
+                      <button class="ext-tool" title="Reload from its folder" aria-label={`Reload ${e.name}`} onClick={() => void cmd({ do: 'ext.reload', id: e.id })}><ReloadIcon size={10.5} /></button>
                     </Show>
-                    <button class="ext-tool ext-pin" title={e.pinned ? 'Unpin' : 'Pin to toolbar'} onClick={() => void cmd({ do: 'ext.pin', id: e.id, pinned: !e.pinned })}>
+                    <button class="ext-tool ext-pin" title={e.pinned ? 'Unpin' : 'Pin to toolbar'} aria-label={e.pinned ? `Unpin ${e.name}` : `Pin ${e.name} to toolbar`} onClick={() => void cmd({ do: 'ext.pin', id: e.id, pinned: !e.pinned })}>
                       {e.pinned ? <PinFill size={10.5} /> : <PinIcon size={10.5} />}
                     </button>
                   </div>

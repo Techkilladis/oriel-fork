@@ -24,7 +24,7 @@ const day = (iso: string) => { try { return new Date(iso).toLocaleDateString('en
 
 const isRedundantTitle = (name: string, version: string) => {
   const trimmed = name.trim().replace(/^v/, '')
-  return !trimmed || trimmed === version || trimmed === `${brand.name} ${version}` || trimmed === `Oriel ${version}`
+  return !trimmed || trimmed === version || trimmed === `${brand.name} ${version}` || trimmed === `Oriel ${version}` // check-ui-ignore
 }
 
 export function ReleaseNotesPage() {
