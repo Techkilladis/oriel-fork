@@ -36,6 +36,8 @@ declare module '../commands' {
     'tab.group': { ids: ID[]; group: ID | null }
     /** Move to Space (§7.31). */
     'tab.toSpace': { ids: ID[]; space: ID }
+    /** Detach an ordinary tab into a new window at screen drop coordinates. */
+    'tab.detach': { id: ID; screenX: number; screenY: number }
     // pins (§6)
     'tab.pinRow': { id: ID }
     'pin.listed': { id: ID; listed: boolean }

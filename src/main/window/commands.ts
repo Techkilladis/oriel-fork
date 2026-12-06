@@ -52,6 +52,7 @@ handle('window.moveDrag', ({ phase, x, y }, ctx) => need(ctx).frame.moveDrag(pha
 handle('window.resizeDrag', ({ edge, phase, x, y }, ctx) => need(ctx).frame.resizeDrag(edge, phase, x, y))
 handle('window.hollow', ({ hollow }, ctx) => need(ctx).frame.setHollow(hollow))
 handle('window.room', ({ rect }, ctx) => need(ctx).placeRoom(rect))
+handle('window.contentBounds', (_a, ctx) => need(ctx).base.getContentBounds())
 handle('window.menu', () => {})
 
 // layout

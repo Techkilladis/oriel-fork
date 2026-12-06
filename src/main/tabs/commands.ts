@@ -1,12 +1,14 @@
 // Tabs, pins, pin folders, groups and spaces: the commands (studio/01 §2,
 // §3, §6, §7, §9). Owned by the tabs module.
 
-import { Menu, clipboard, type MenuItemConstructorOptions } from 'electron'
+import { Menu, clipboard, screen, type MenuItemConstructorOptions } from 'electron'
 import { handle } from '../router'
 import { model, spaceIcons, internalKind, type TabRecord } from '../model/model'
 import { runtimeFor, runtimes } from '../views/tabs'
 import { resolveInput } from '../address'
-import { need, tabRuntime } from '../context'
+import { need, openWindow, tabRuntime } from '../context'
+import { ROOM, frameKind } from '../window/frame'
+import { computeDetachedWindowBounds } from '../window/detachBounds'
 import { closeField, fieldShowing, launch, openField, putAway, stayUp } from '../field/commands'
 import type { WindowController } from '../views/window'
 import { putToSleep } from './sleep'
@@ -134,6 +136,36 @@ handle('tab.switch', ({ by }, ctx) => model.switchStep(win(need(ctx)), by))
 handle('tab.switchEnd', ({ cancel }, ctx) => model.switchEnd(win(need(ctx)), cancel))
 handle('tab.group', ({ ids, group }, ctx) => model.moveToGroup(win(need(ctx)), ids, group))
 handle('tab.toSpace', ({ ids, space }, ctx) => model.moveToSpace(win(need(ctx)), ids, space))
+
+handle('tab.detach', ({ id, screenX, screenY }, ctx) => {
+  const src = need(ctx)
+  const tab = model.tabs.get(id)
+  if (!tab || tab.win !== src.record.id || tab.pinID || tab.letter) return false
+  if (model.spaceTabs(src.record, tab.space).length <= 1) return false
+
+  const kind = frameKind(src.chrome)
+  const margin = kind === 'drawn' ? ROOM : { top: 0, right: 0, bottom: 0, left: 0 }
+  const isMaxOrFull = src.base.isMaximized() || src.frame.isFullScreen()
+  const sourceSize = isMaxOrFull ? null : src.frame.visual()
+  const workArea = screen.getDisplayNearestPoint({ x: Math.round(screenX), y: Math.round(screenY) }).workArea
+  const bounds = computeDetachedWindowBounds({
+    drop: { x: screenX, y: screenY },
+    workArea,
+    sourceSize: sourceSize ? { width: sourceSize.width, height: sourceSize.height } : null,
+    margin,
+  })
+
+  const dest = openWindow({ shy: !!tab.shy, restore: false, bounds, fullScreen: false })
+  src.detachView(id)
+  const res = model.detachTab(src.record, id, dest.record)
+  if (!res) {
+    dest.base.close()
+    return false
+  }
+  src.placePages()
+  dest.placePages()
+  return true
+})
 
 // pins
 

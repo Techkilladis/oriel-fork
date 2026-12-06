@@ -108,11 +108,12 @@ export class WindowController {
   pageTrace: { t: number; id: ID; rect: Rect }[] | null = null
   private room: { side: 'left' | 'right'; width: number; place: (rect: Rect | null) => void; insets?: Slot['insets'] } | null = null
 
-  constructor(readonly record: WindowRecord, readonly pageSession: Session) {
+  constructor(readonly record: WindowRecord, readonly pageSession: Session, options?: { bounds?: Rect; fullScreen?: boolean }) {
     const dark = nativeTheme.shouldUseDarkColors
     const kind = frameKind(this.chrome)
     const front = focusedController()
-    this.base = new BaseWindow({ ...windowOptions(kind, dark), ...cascadeFrom(front && !front.base.isFullScreen() ? { kind: front.frame.kind, visual: front.frame.normalVisual() } : null, kind) })
+    const placement = options?.bounds ?? cascadeFrom(front && !front.base.isFullScreen() ? { kind: front.frame.kind, visual: front.frame.normalVisual() } : null, kind)
+    this.base = new BaseWindow({ ...windowOptions(kind, dark), ...placement })
     // Developing the Windows look on a Mac with Windows' frame: our buttons.
     if (process.platform === 'darwin' && kind === 'native') this.base.setWindowButtonVisibility(false)
     this.frame = new Frame(this, kind)
@@ -145,8 +146,8 @@ export class WindowController {
     // A window closed before its interface had loaded: nothing to show.
     this.ui.webContents.once('did-finish-load', () => {
       if (this.base.isDestroyed() || this.base.isVisible()) return
-      // Open browser windows in borderless full screen from the start.
-      if (!this.record.shy && !(process.platform === 'darwin' && !!testEnv('SEARCH_PROBE') && testEnv('SEARCH_SHOW') !== '1')) {
+      // Open browser windows in borderless full screen from the start unless suppressed (e.g. detached window).
+      if (options?.fullScreen !== false && !this.record.shy && !(process.platform === 'darwin' && !!testEnv('SEARCH_PROBE') && testEnv('SEARCH_SHOW') !== '1')) {
         this.frame.setFullScreen(true)
       }
       this.base.show()
@@ -362,8 +363,8 @@ export class WindowController {
     const want = new Set<ID>()
     for (const id of this.slots.keys()) {
       const tab = model.tabs.get(id)
-      // Only what the model has on screen: the tab in front and its split.
-      if (tab && !tab.empty && model.onScreen(id) && !this.held.has(id)) want.add(id)
+      // Only what the model has on screen in this window: the tab in front and its split.
+      if (tab && !tab.empty && tab.win === this.record.id && model.onScreen(id) && !this.held.has(id)) want.add(id)
     }
     for (const id of [...this.shown]) {
       if (want.has(id)) continue
@@ -406,6 +407,15 @@ export class WindowController {
 
   /** The floating video landed: placePages takes the page back. */
   release(id: ID): void { this.held.delete(id) }
+
+  /** Detach a tab's live WebContentsView from this window before moving it to another window. */
+  detachView(id: ID): void {
+    const view = runtimes.get(id)?.view
+    if (view && this.base.contentView.children.includes(view)) this.base.contentView.removeChildView(view)
+    this.shown.delete(id)
+    this.slots.delete(id)
+    if (this.filling === id) { this.filling = null; this.stopGlide() }
+  }
 
   private placeOne(id: ID): void {
     const rt = runtimes.get(id)
