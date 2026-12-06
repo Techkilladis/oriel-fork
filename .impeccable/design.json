@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T13:25:00+05:30",
+  "title": "Design System: Pane New Tab",
+  "extensions": {
+    "colorMeta": {
+      "vellum-ground": { "role": "neutral", "displayName": "Drafting Vellum Ground", "canonical": "#f4f1ea", "tonalRamp": ["#ffffff", "#f4f1ea", "#eae5da"] },
+      "vellum-accent": { "role": "primary", "displayName": "Blueprint Cobalt", "canonical": "#2563eb", "tonalRamp": ["#60a5fa", "#2563eb", "#1d4ed8"] },
+      "cyanotype-ground": { "role": "neutral", "displayName": "Cyanotype Ground", "canonical": "#0e1a2b", "tonalRamp": ["#182b45", "#142338", "#0e1a2b"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Greeting Display", "purpose": "Time-of-day greeting in the New Tab header." },
+      "clock": { "displayName": "Tabular Clock", "purpose": "Wall clock and focus countdown readouts." }
+    },
+    "shadows": [
+      { "name": "field-rest", "value": "0 6px 20px rgba(10, 18, 30, 0.08)", "purpose": "Subtle lift for the framed search Field." },
+      { "name": "popover", "value": "0 16px 40px rgba(10, 18, 30, 0.24)", "purpose": "Elevation for Atmosphere and bookmark context menus." }
+    ],
+    "motion": [
+      { "name": "ui-ease", "value": "140ms ease", "purpose": "Crisp hover and border-color state transitions." },
+      { "name": "polarity-ease", "value": "280ms ease", "purpose": "Daylight vellum to night cyanotype polarity shift." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "rail-compact", "value": "780px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Home Grid Tile",
+      "kind": "card",
+      "refersTo": "home-tile",
+      "description": "Coordinate-indexed bookmark tile in the 4-column Home Grid.",
+      "html": "<button class=\"ds-home-tile\"><span class=\"ds-coord\">A1</span><span class=\"ds-title\">GitHub</span></button>",
+      "css": ".ds-home-tile { display:flex; align-items:center; gap:10px; height:62px; padding:0 14px; border-radius:4px; border:1px solid rgba(20,33,61,0.16); background:#eae5da; color:#14213d; font-family:system-ui,sans-serif; font-size:13px; font-weight:600; } .ds-coord { font-family:monospace; font-size:10.5px; color:#2563eb; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Architectural Blueprint & Vellum",
+    "overview": "A calm, hairline-ruled operational workbench that pairs instant search, coordinate-indexed Home Grid bookmarks, and a docked focus timer across daylight vellum and night cyanotype polarities.",
+    "keyCharacteristics": [
+      "Daylight Vellum (#f4f1ea) and Night Cyanotype (#0e1a2b) polarity",
+      "1px structural rules and 3px/4px architectural radii",
+      "Tabular monospace telemetry for clock, timer, and A1-D4 bookmark coordinates"
+    ],
+    "rules": [
+      { "name": "Tabular Numerals", "body": "All time, timer, and coordinate figures use tabular-nums monospace.", "section": "typography" },
+      { "name": "Zero Feed Clutter", "body": "No news feeds, algorithmic cards, or promotional tiles.", "section": "layout" }
+    ],
+    "dos": [
+      "Do keep 1px structural rules and 3px/4px radii consistent.",
+      "Do preserve >= 4.5:1 contrast across both vellum and cyanotype polarities."
+    ],
+    "donts": [
+      "Don't add eyebrow/kicker labels above headings.",
+      "Don't use unicode glyphs in place of SVG icons."
+    ]
+  }
+}

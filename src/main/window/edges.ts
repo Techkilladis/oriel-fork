@@ -41,7 +41,7 @@ const watching = new WeakMap<WindowController, Watch>()
 const revealCore = createRevealCore()
 const revealWindows = new WeakMap<WindowController, RevealWindow>()
 /** The tests' pointer, in screen DIP, in place of the real one. */
-let fake: { x: number; y: number } | null = null
+const fake: { x: number; y: number } | null = null
 let timer: NodeJS.Timeout | null = null
 
 const inside = (p: { x: number; y: number }, r: Rect) => p.x >= r.x && p.y >= r.y && p.x < r.x + r.width && p.y < r.y + r.height

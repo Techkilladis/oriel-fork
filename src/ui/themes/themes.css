@@ -53,11 +53,11 @@
    600 column: here they give way, never cut, keeping 160 × 100's shape) */
 .th-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 166px)); gap: 14px; justify-content: start; align-items: start; align-self: stretch; }
 .th-card { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.th-ring { display: block; width: 100%; padding: 3px; border-radius: 13px; box-shadow: inset 0 0 0 2.5px transparent; transition: box-shadow var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
+.th-ring { display: block; width: 100%; padding: 3px; border-radius: calc(var(--radius-md) + 3px); box-shadow: inset 0 0 0 2px transparent; transition: box-shadow var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 .th-card:active .th-ring { transform: scale(.98); }
-.th-card.on .th-ring { box-shadow: inset 0 0 0 2.5px var(--th-accent, #007AFF); }
-.th-thumb { position: relative; display: block; width: 100%; aspect-ratio: 160 / 100; border-radius: 10px; overflow: hidden; background: var(--ground); }
-.th-thumb::after { content: ""; position: absolute; inset: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--hairline); pointer-events: none; }
+.th-card.on .th-ring { box-shadow: inset 0 0 0 2px var(--accent); }
+.th-thumb { position: relative; display: block; width: 100%; aspect-ratio: 160 / 100; border-radius: var(--radius-md); overflow: hidden; background: var(--ground-elevated); }
+.th-thumb::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--hairline); pointer-events: none; }
 .th-name { font-size: 11.5px; line-height: 13.7px; color: var(--muted); }
 .th-card.on .th-name { color: var(--ink); font-weight: 500; }
 
@@ -84,11 +84,11 @@
 .th-image-side { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 
 .th-check { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 14.3px; color: var(--ink); }
-.th-check input { margin: 0; accent-color: var(--th-accent, #007AFF); }
+.th-check input { margin: 0; accent-color: var(--accent); }
 
 /* sliders: label 12 muted 64 wide, the slider, the value 11 tabular 40 wide */
 .th-sliders { display: flex; flex-direction: column; gap: 8px; align-self: stretch; }
 .th-slider { display: flex; align-items: center; gap: 10px; align-self: stretch; }
 .th-slider-title { width: 64px; flex: none; font-size: 12px; color: var(--muted); }
-.th-slider input { flex: 1; min-width: 0; accent-color: var(--th-accent, #007AFF); }
+.th-slider input { flex: 1; min-width: 0; accent-color: var(--accent); }
 .th-slider-value { width: 40px; flex: none; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); }

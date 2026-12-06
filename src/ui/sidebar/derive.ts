@@ -236,7 +236,7 @@ export function folderHeight(id: string): number {
   return best
 }
 
-export const canMakeIn = (parent?: string) => !parent || (!!state.pinFolders.find(f => f.id === parent && !f.live) && folderDepth(parent) < 3)
+export const canMakeIn = (parent?: string) => !parent || (state.pinFolders.some(f => f.id === parent && !f.live) && folderDepth(parent) < 3)
 export function canMoveFolder(id: string, parent?: string): boolean {
   if (!parent) return true
   const p = state.pinFolders.find(f => f.id === parent)

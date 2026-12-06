@@ -4,7 +4,6 @@
 // is read as text and run with worker_threads' eval; it gets the engine's
 // glue and its .wasm bytes from the main process, so nothing is read from
 // inside the app's package here. Owned by the translate module.
-/* eslint-disable */
 const { parentPort, workerData } = require('node:worker_threads')
 const { readFileSync } = require('node:fs')
 const vm = require('node:vm')

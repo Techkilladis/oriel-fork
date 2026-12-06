@@ -185,7 +185,8 @@ function panelData(a: Asked) {
   const front = frontWindow()?.space
   const last = memory().find(m => m.site === site)?.space
   const rows = model.spaces.map((s, i) => ({ space: s.id, name: s.name, icon: s.icon ?? (s.id === model.homeSpace ? 'house' : 'briefcase'), colour: s.colour, digit: i < 10 ? (i + 1) % 10 : null }))
-  const marked = Math.max(0, rows.findIndex(r => r.space === last) >= 0 ? rows.findIndex(r => r.space === last) : rows.findIndex(r => r.space === front))
+  const lastIndex = rows.findIndex(r => r.space === last)
+  const marked = Math.max(0, lastIndex >= 0 ? lastIndex : rows.findIndex(r => r.space === front))
   let address = a.url
   try { const u = new URL(a.url); address = u.host.replace(/^www\./, '') + (u.pathname === '/' ? '' : u.pathname) } catch {}
   return {

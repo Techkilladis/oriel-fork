@@ -50,5 +50,6 @@ window.__tabsUI = {
     document.documentElement.dataset.look = state.look
   },
   thaw() { setState('rev', -1); void window.search.hello().then(p => { if (p) { for (const [k, v] of Object.entries(p.set)) setState(k as keyof WindowState, reconcile(v as never, { key: 'id', merge: false }) as never); setState('rev', p.rev) } }) },
+  // oxlint-disable-next-line unicorn/prefer-structured-clone -- SolidJS store proxy cannot be structuredClone'd
   state: () => JSON.parse(JSON.stringify(state)),
 }

@@ -275,7 +275,7 @@ async function fetchText(url: string, signal: AbortSignal, headers: Record<strin
  * A pinned source (the resources) must be exactly the text pinned. */
 async function fetchSource(s: Source, kept: Meta['lists'][string] | undefined, keptText: string | null, isList: boolean, least: number): Promise<{ text: string; entry: Meta['lists'][string]; fresh: boolean }> {
   const signal = AbortSignal.timeout(LIST_TIME)
-  let last: unknown
+  let last: Error | undefined
   for (const url of s.urls) {
     try {
       const headers: Record<string, string> = {}
@@ -292,7 +292,7 @@ async function fetchSource(s: Source, kept: Meta['lists'][string] | undefined, k
       if (!(isList ? looksLikeList(text, true, least) : looksLikeResources(text, least))) throw new Error(`${url} isn't what was expected`)
       const entry = { url, etag: r.headers.get('etag') ?? undefined, modified: r.headers.get('last-modified') ?? undefined, checksum: checksum(text), fetched: new Date().toISOString() }
       return { text, entry, fresh: entry.checksum !== kept?.checksum }
-    } catch (error) { last = error }
+    } catch (error) { last = error instanceof Error ? error : new Error(String(error)) }
   }
   throw last ?? new Error(`${s.id}: no address`)
 }

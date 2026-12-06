@@ -3,7 +3,7 @@
 // at 1 − intensity. Never hit, never read aloud.
 
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js'
-import { type HomeTheme, type HomeTuning } from './model'
+import type { HomeTheme, HomeTuning } from './model'
 import { drawnSize, keyOf, render, today } from './paint'
 import { look, picture, scale } from './live'
 

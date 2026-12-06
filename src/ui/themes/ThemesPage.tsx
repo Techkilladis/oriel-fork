@@ -126,7 +126,7 @@ export function ThemesPage() {
                 <Show when={tp().image}>
                   <Pill title="Remove" act={() => void call({ do: 'themes.forget' })} />
                 </Show>
-                <div class="th-small">A copy is kept inside Oriel.</div>
+                <div class="th-small">A copy is kept inside Pane.</div>
               </div>
             </div>
           </Match>

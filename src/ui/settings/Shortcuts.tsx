@@ -20,7 +20,7 @@ async function load(): Promise<void> {
 }
 
 /** The menu Oriel's app menu is: Search's own on the Mac. */
-const caption = (section: string) => (section === 'Search' ? 'Oriel' : section)
+const caption = (section: string) => (section === 'Search' ? 'Pane' : section)
 const squash = (s: string) => s.toLowerCase().replace(/[\s+]/g, '')
 
 export function ShortcutsEditor() {

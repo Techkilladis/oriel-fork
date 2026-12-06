@@ -4,46 +4,53 @@
    page card's radius is derived so nested corners stay concentric:
    inner = outer − distance. data-chrome="mac" keeps the Mac's geometry. */
 :root {
-  /* palette: chiaro */
-  --ground: #FFFFFF;
-  --ink: #171717;
-  --ink-rgb: 23 23 23;
-  --muted: #8C8C8C;
-  --faint: #D4D4D4;
-  --hairline: #E8E8E8;
-  --wash: #EFEFEF;
-  --hover: #F6F6F6;
-  --frame: #F4F4F4;
-  --resting-light: #CCCCCC;
-  --safe: #14803D;
-  --unsafe: #B5540A;
-  --unread: #ED3D36;
-  --underpage-dusk: #171717;
+  /* palette: Daylight Vellum (Architectural Blueprint & Vellum) */
+  --ground: #F4F1EA;
+  --ground-elevated: #FFFFFF;
+  --ink: #14213D;
+  --ink-rgb: 20 33 61;
+  --muted: #475569;
+  --faint: #94A3B8;
+  --hairline: rgba(20, 33, 61, 0.16);
+  --wash: rgba(20, 33, 61, 0.08);
+  --hover: rgba(20, 33, 61, 0.045);
+  --frame: #EAE5DA;
+  --resting-light: #CBD5E1;
+  --accent: #2563EB;
+  --accent-text: #1D4ED8;
+  --accent-ink: #FFFFFF;
+  --danger: #B91C1C;
+  --safe: #15803D;
+  --unsafe: #B45309;
+  --unread: #B91C1C;
+  --underpage-dusk: #0E1A2B;
 
-  /* grigi in trasparenza su bianco (Greys.white) */
-  --g-wash: rgba(0,0,0,.063);
-  --g-hover: rgba(0,0,0,.035);
-  --g-tile: rgba(0,0,0,.03465);
-  --g-pin-live: rgba(0,0,0,.10);
-  --g-wash-on-tile: rgba(0,0,0,.0294);
-  --g-hover-on-tile: rgba(0,0,0,.004);
-  --g-muted: rgba(0,0,0,.45);
-  --g-faint: rgba(0,0,0,.17);
+  /* transparent ink layers on vellum */
+  --g-wash: rgba(20, 33, 61, .075);
+  --g-hover: rgba(20, 33, 61, .042);
+  --g-tile: rgba(20, 33, 61, .038);
+  --g-pin-live: rgba(20, 33, 61, .11);
+  --g-wash-on-tile: rgba(20, 33, 61, .032);
+  --g-hover-on-tile: rgba(20, 33, 61, .012);
+  --g-muted: rgba(20, 33, 61, .58);
+  --g-faint: rgba(20, 33, 61, .22);
 
-  /* opacità d'inchiostro ricorrenti */
-  --ink-reading: rgb(var(--ink-rgb) / .055);
-  --ink-mark-bg: rgb(var(--ink-rgb) / .06);
-  --ink-close-disc: rgb(var(--ink-rgb) / .07);
-  --ink-selection: rgb(var(--ink-rgb) / .12);
-  --ink-placeholder: rgb(var(--ink-rgb) / .30);
-  --ink-picked-outline: rgb(var(--ink-rgb) / .35);
-  --ink-hover-text: rgb(var(--ink-rgb) / .70);
-  --scrim-field: rgb(255 255 255 / .74);   /* ground al 74% */
-  --scrim-panel: rgba(0,0,0,.10);
+  /* recurring ink opacities */
+  --ink-reading: rgb(var(--ink-rgb) / .06);
+  --ink-mark-bg: rgb(var(--ink-rgb) / .07);
+  --ink-close-disc: rgb(var(--ink-rgb) / .08);
+  --ink-selection: rgb(var(--ink-rgb) / .14);
+  --ink-placeholder: rgb(var(--ink-rgb) / .42);
+  --ink-picked-outline: rgb(var(--ink-rgb) / .38);
+  --ink-hover-text: rgb(var(--ink-rgb) / .78);
+  --scrim-field: rgb(244 241 234 / .82);
+  --scrim-panel: rgba(20, 33, 61, .18);
 
-  /* card della pagina */
-  --card-edge: rgba(0,0,0,.08);
-  --card-shadow: 0 1px 12px rgba(0,0,0,.07);
+  /* card & architectural radii */
+  --card-edge: rgba(20, 33, 61, .14);
+  --card-shadow: 0 1px 12px rgba(20, 33, 61, .07);
+  --radius-sm: 3px;
+  --radius-md: 4px;
 
   /* tipografia */
   --font-ui: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -82,13 +89,13 @@
   --row: 28px;
   --row-roomy: 36px;
   --row-gap: 2px;
-  --row-radius: 9px;
+  --row-radius: var(--radius-md);
   --mark: 15px;
   --mark-roomy: 17px;
   --pin-max: 34px;
   --pin-gap: 4px;
   --door: 26px;
-  --door-radius: 8px;
+  --door-radius: var(--radius-sm);
   --door-gap: 4px;
   --tab-width: 186px;
   --tab-titled: 104px;
@@ -101,38 +108,44 @@
   --field-width: 560px;
   --field-height: 50px;
   --field-pad-x: 22px;
-  --field-radius: 14px;
-  --field-shadow: 0 8px 48px rgba(0,0,0,.06);
+  --field-radius: var(--radius-md);
+  --field-shadow: 0 8px 36px rgba(20, 33, 61, .07);
   --list-pad: 6px;
-  --list-shadow: 0 6px 40px rgba(0,0,0,.07);
-  --plate-radius: 16px;
+  --list-shadow: 0 6px 32px rgba(20, 33, 61, .09);
+  --plate-radius: var(--radius-md);
   --plate-pad: 22px;
-  --plate-shadow: 0 12px 68px rgba(0,0,0,.16);
-  --card-group-radius: 11px;
+  --plate-shadow: 0 12px 48px rgba(20, 33, 61, .16);
+  --card-group-radius: var(--radius-md);
   --hairline-w: 1px;
   --grip-w: 4px;
   --grip-rest: 28px;
   --grip-lit: 40px;
   --bookmarks-bar: 30px;
   --menu-row: 24px;
-  --menu-radius: 12px;
-  --menu-highlight-radius: 6px;
+  --menu-radius: var(--radius-md);
+  --menu-highlight-radius: var(--radius-sm);
   --settings-rail: 196px;
   --settings-column: 600px;
   --settings-text-inset: 52px;
 
-  /* movimento */
-  --ease-quick: cubic-bezier(.23, 1, .32, 1);
-  --dur-quick: 140ms;
+  /* motion (Emil Design-Eng + Architectural Blueprint) */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --ease-quick: var(--ease-out);
+  --dur-press: 140ms;
+  --dur-quick: 150ms;
+  --dur-exit: 130ms;
+  --dur-popover: 180ms;
+  --dur-panel: 240ms;
   --ease-in: cubic-bezier(.42, 0, 1, 1);
-  --ease-in-out: cubic-bezier(.42, 0, .58, 1);
-  --dur-glide: 467ms;
-  --ease-glide: linear(0, 0.0530, 0.1737, 0.3204, 0.4674, 0.6003, 0.7126, 0.8026, 0.8716, 0.9223, 0.9579, 0.9817, 0.9967, 1.0053, 1.0096, 1.0110, 1.0108, 1.0096, 1.0080, 1.0064, 1.0048, 1.0035, 1.0024, 1.0016, 1);
-  --dur-settle: 418ms;
-  --ease-settle: linear(0, 0.0540, 0.1753, 0.3207, 0.4647, 0.5939, 0.7026, 0.7897, 0.8568, 0.9066, 0.9423, 0.9671, 0.9835, 0.9939, 1.0000, 1.0033, 1.0047, 1.0050, 1.0047, 1.0041, 1.0033, 1.0026, 1.0020, 1.0014, 1);
+  --dur-glide: 380ms;
+  --ease-glide: var(--ease-out);
+  --dur-settle: 280ms;
+  --ease-settle: var(--ease-out);
   --dur-fold-out: 195ms;
   --dur-fold-in: 191ms;
-  --dur-light: 160ms;          /* Light motion: ease-out */
+  --dur-light: 150ms;
   --dur-breath: 2.6s;
   --dur-ring: .85s;
 
@@ -148,32 +161,43 @@
   --space-violet: #9E66E6;
 }
 
-/* scuro: stesso blocco sotto prefers-color-scheme o [data-look="dark"] */
+/* dark: Night Cyanotype (Architectural Blueprint & Vellum) */
 :root[data-look="dark"] {
-  --ground: #1C1C1C;
-  --ink: #EDEDED;
-  --ink-rgb: 237 237 237;
-  --muted: #949494;
-  --faint: #525252;
-  --hairline: #333333;
-  --wash: #2D2D2D;
-  --hover: #262626;
-  --frame: #131313;
-  --resting-light: #4D4D4D;
+  --ground: #0E1A2B;
+  --ground-elevated: #182B45;
+  --ink: #EFF4FB;
+  --ink-rgb: 239 244 251;
+  --muted: #94A3B8;
+  --faint: #475569;
+  --hairline: rgba(239, 244, 251, 0.16);
+  --wash: rgba(239, 244, 251, 0.09);
+  --hover: rgba(239, 244, 251, 0.055);
+  --frame: #142338;
+  --resting-light: #334155;
+  --accent: #60A5FA;
+  --accent-text: #60A5FA;
+  --accent-ink: #0E1A2B;
+  --danger: #F87171;
   --safe: #4ADE80;
-  --unsafe: #FABF24;
+  --unsafe: #FBBF24;
+  --unread: #F87171;
 
-  --g-wash: rgba(255,255,255,.073);
-  --g-hover: rgba(255,255,255,.045);
-  --g-tile: rgba(255,255,255,.04015);
-  --g-pin-live: rgba(255,255,255,.112);
-  --g-wash-on-tile: rgba(255,255,255,.0342);
-  --g-hover-on-tile: rgba(255,255,255,.005);
-  --g-muted: rgba(255,255,255,.5281);
-  --g-faint: rgba(255,255,255,.236);
+  --g-wash: rgba(239, 244, 251, .09);
+  --g-hover: rgba(239, 244, 251, .055);
+  --g-tile: rgba(239, 244, 251, .045);
+  --g-pin-live: rgba(239, 244, 251, .13);
+  --g-wash-on-tile: rgba(239, 244, 251, .04);
+  --g-hover-on-tile: rgba(239, 244, 251, .015);
+  --g-muted: rgba(239, 244, 251, .60);
+  --g-faint: rgba(239, 244, 251, .24);
 
-  --scrim-field: rgb(28 28 28 / .74);
-  --card-edge: rgba(255,255,255,.08);
+  --scrim-field: rgb(14 26 43 / .82);
+  --scrim-panel: rgba(5, 10, 18, .45);
+  --card-edge: rgba(239, 244, 251, .14);
+  --card-shadow: 0 1px 12px rgba(0, 0, 0, .28);
+  --field-shadow: 0 8px 36px rgba(0, 0, 0, .26);
+  --list-shadow: 0 6px 32px rgba(0, 0, 0, .32);
+  --plate-shadow: 0 12px 48px rgba(0, 0, 0, .42);
 
   --wash-subtle: .11;
   --wash-rich: .22;
@@ -204,7 +228,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --dur-quick: 0ms; --dur-glide: 0ms; --dur-settle: 0ms; --dur-fold-out: 0ms; --dur-fold-in: 0ms; }
+  :root { --dur-press: 0ms; --dur-quick: 0ms; --dur-exit: 0ms; --dur-popover: 0ms; --dur-panel: 0ms; --dur-glide: 0ms; --dur-settle: 0ms; --dur-fold-out: 0ms; --dur-fold-in: 0ms; --dur-light: 0ms; }
 }
 
 /* The window (owned by the window module). As on the Mac (chosen 23 Nov 2026:

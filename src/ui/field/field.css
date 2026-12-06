@@ -1,7 +1,6 @@
 /* The field and its list (studio/02 §4.4, §6; Omnibox.swift). Owned by the field module. */
 
-:root { --refused-edge: rgb(255 59 48 / .35); --missed-text: rgb(255 59 48 / .8); }
-:root[data-look="dark"] { --refused-edge: rgb(255 69 58 / .35); --missed-text: rgb(255 69 58 / .8); }
+:root { --refused-edge: color-mix(in srgb, var(--danger) 45%, transparent); --missed-text: var(--danger); }
 
 /* the empty tab: the field a little above the middle (padding 60 under it) */
 .empty-page { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 60px; }
@@ -11,11 +10,14 @@
    inside the edge (red 35% when refused), black 6% shadow r24 y8 */
 .field {
   position: relative; height: var(--field-height); display: flex; align-items: center; gap: 8px; padding: 0 var(--field-pad-x);
-  border-radius: var(--field-radius); background: var(--ground);
-  box-shadow: inset 0 0 0 1px var(--hairline), var(--field-shadow);
-  transition: box-shadow var(--dur-quick) var(--ease-quick);
+  border-radius: var(--field-radius); background: var(--ground-elevated);
+  box-shadow: inset 0 0 0 1.5px var(--hairline), var(--field-shadow);
+  transition: box-shadow var(--dur-quick) var(--ease-out);
 }
-.field.refused { box-shadow: inset 0 0 0 1px var(--refused-edge), var(--field-shadow); transition: box-shadow var(--dur-settle) var(--ease-settle); }
+.field:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--accent), var(--field-shadow);
+}
+.field.refused { box-shadow: inset 0 0 0 1.5px var(--refused-edge), var(--field-shadow); transition: box-shadow var(--dur-quick) var(--ease-out); }
 .field input {
   flex: 1; min-width: 0; height: 22px; margin-right: 4px; /* RoomyField: 4 kept clear past the caret */
   font-size: var(--fs-field); line-height: 22px; color: var(--ink); caret-color: var(--ink); user-select: text;
@@ -36,7 +38,7 @@
 .window.blurred .field-breath { animation-play-state: paused; }
 
 /* the site Tab put in the field: 22 high, 8 at the sides, wash, radius 7 */
-.field-chip { flex: none; height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 7px; background: var(--wash); animation: field-chip-in var(--dur-quick) var(--ease-quick); transform-origin: left center; }
+.field-chip { flex: none; height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: var(--radius-sm); background: var(--wash); animation: field-chip-in var(--dur-quick) var(--ease-out); transform-origin: left center; }
 .field-chip-icon { width: 14px; height: 14px; display: grid; place-items: center; color: var(--muted); border-radius: 3px; }
 /* under the pointer the lens gives way to an X on a disc of ink 7% (the
    tab's close, studio/02 §4.2, at the chip's icon size), quick */
@@ -48,16 +50,16 @@
 .field-chip:hover .field-chip-x { opacity: 1; }
 .field-chip-x:hover { color: var(--ink); }
 .field-chip-name { font-size: var(--fs-body); font-weight: 500; color: var(--ink); white-space: nowrap; }
-@keyframes field-chip-in { from { opacity: 0; transform: scale(.9); } }
+@keyframes field-chip-in { from { opacity: 0; transform: scale(.94); } }
 
-/* the list: 8 under the field, padding 6, radius 14, hairline, black 7% r20 y6;
-   comes in at .98 from its top with an opacity, quick */
+/* the list: 8 under the field, padding 6, architectural radius, hairline */
 .field-list {
   position: absolute; left: 0; right: 0; top: calc(var(--field-height) + 8px); padding: var(--list-pad);
-  border-radius: var(--field-radius); background: var(--ground); box-shadow: inset 0 0 0 1px var(--hairline), var(--list-shadow);
-  animation: field-list-in var(--dur-quick) var(--ease-quick); transform-origin: top; z-index: 2;
+  border-radius: var(--field-radius); background: var(--ground-elevated); box-shadow: inset 0 0 0 1px var(--hairline), var(--list-shadow);
+  animation: field-list-in var(--dur-popover) var(--ease-out); transform-origin: top center; z-index: 2;
+  max-height: min(360px, 50vh); overflow-y: auto; overscroll-behavior: contain;
 }
-@keyframes field-list-in { from { opacity: 0; transform: scale(.98); } }
+@keyframes field-list-in { from { opacity: 0; transform: scale(.97) translateY(-2px); } }
 
 /* a row: 12 / 9, 10 apart, radius 9; walked to = wash, under the pointer = hover */
 .field-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--row-radius); transition: background-color var(--dur-quick) var(--ease-quick); }
@@ -69,7 +71,7 @@
 .field-spacer { flex: 1 0 0; }
 .field-trail { flex: none; width: 14px; display: grid; place-items: center; color: var(--muted); }
 /* "Tab": 11 medium muted, 18 high, 6 at the sides, hairline radius 5 */
-.field-tabkey { flex: none; height: 18px; padding: 0 6px; display: grid; place-items: center; font-size: 11px; font-weight: 500; color: var(--muted); border-radius: 5px; box-shadow: inset 0 0 0 1px var(--hairline); }
+.field-tabkey { flex: none; height: 18px; padding: 0 6px; display: grid; place-items: center; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; color: var(--muted); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--hairline); }
 .field-note { padding: 9px 12px; font-size: var(--fs-body); color: var(--muted); }
 
 /* Mark at 14: radius 14 × .22, 6% ink under the letter at 14 × .56, medium, muted */
@@ -79,10 +81,10 @@
 
 /* over a page: the page's colour at 74%; the field comes in at .97 with the
    settle spring, the veil with a quick fade */
-.field-veil { position: fixed; inset: 0; background: var(--scrim-field); display: grid; place-items: center; padding-bottom: 60px; animation: field-veil-in var(--dur-quick) var(--ease-quick); }
+.field-veil { position: fixed; inset: 0; background: var(--scrim-field); display: grid; place-items: center; padding-bottom: 60px; animation: field-veil-in var(--dur-quick) var(--ease-out); }
 @keyframes field-veil-in { from { opacity: 0; } }
-.field-veil .field-wrap { animation: field-in var(--dur-settle) var(--ease-settle); }
-@keyframes field-in { from { opacity: 0; transform: scale(.97); } }
+.field-veil .field-wrap { animation: field-in var(--dur-panel) var(--ease-out); }
+@keyframes field-in { from { opacity: 0; transform: scale(.98); } }
 /* The field in the middle of the window: the veil covers the column too and
    the field's top is 24% down the window, nothing under it (Omnibox.swift:68-71) */
 .field-veil.high { align-items: start; padding-bottom: 0; padding-top: 24vh; }
@@ -93,23 +95,29 @@
    buttons 24 x 24 (Find.swift:52-118) */
 .find-room { position: fixed; inset: 0; display: flex; justify-content: flex-end; align-items: flex-start; padding: 12px 14px 0 0; pointer-events: none; }
 .find-pill {
-  pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 16px; border-radius: 999px; background: var(--ground);
-  box-shadow: inset 0 0 0 1px var(--hairline), 0 5px 36px rgba(0,0,0,.10); animation: field-find-in var(--dur-quick) var(--ease-quick);
-  transition: box-shadow var(--dur-quick) var(--ease-quick);
+  pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 14px; border-radius: var(--radius-md); background: var(--ground-elevated);
+  box-shadow: inset 0 0 0 1px var(--hairline), var(--list-shadow); animation: field-find-in var(--dur-popover) var(--ease-out);
+  transform-origin: top right; transition: box-shadow var(--dur-quick) var(--ease-out);
 }
-.find-pill.narrow { padding: 8px 6px 8px 10px; }
-.find-pill.missed { box-shadow: inset 0 0 0 1px var(--refused-edge), 0 5px 36px rgba(0,0,0,.10); }
-@keyframes field-find-in { from { opacity: 0; transform: scale(.97); } }
+.find-pill.narrow { padding: 6px 6px 6px 10px; }
+.find-pill.missed { box-shadow: inset 0 0 0 1.5px var(--refused-edge), var(--list-shadow); }
+@keyframes field-find-in { from { opacity: 0; transform: scale(.97) translateY(-2px); } }
 .find-field { width: 150px; font-size: 12.5px; line-height: 15px; color: var(--ink); caret-color: var(--ink); user-select: text; }
 .find-pill.narrow .find-field { width: max(40px, min(160px, calc(100vw - 80px))); }
 .find-field::placeholder { color: var(--ink-placeholder); opacity: 1; }
 .find-field::selection { background: var(--ink-selection); color: var(--ink); }
 .find-status { flex: none; font-size: 10px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .find-pill.missed .find-status { color: var(--missed-text); }
-.find-button { width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--muted); border-radius: 6px; transition: color var(--dur-quick) var(--ease-quick), background-color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
-.find-button.on { color: var(--ink); }
-.find-button:hover { color: var(--ink); }
-.find-button:active { transform: scale(.94); }
+.find-button { width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--muted); border-radius: var(--radius-sm); transition: color var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.find-button.on { color: var(--accent-text); background: var(--wash); }
+@media (hover: hover) and (pointer: fine) { .find-button:hover { color: var(--ink); background: var(--hover); } }
+.find-button:not(:disabled):active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes field-chip-in { from { opacity: 0; } }
+  @keyframes field-list-in { from { opacity: 0; } }
+  @keyframes field-in { from { opacity: 0; } }
+  @keyframes field-find-in { from { opacity: 0; } }
+}
 
 /* the address in the tab itself: 12.5 in the row's 16, the selection at 11%
    of ink (TabBar.swift:1630-1690) */

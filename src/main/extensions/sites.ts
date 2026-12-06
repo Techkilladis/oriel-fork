@@ -73,7 +73,7 @@ export function reaches(m: Manifest, host: string): boolean {
 /** The manifest held to `access`, plus the sites clicks gave (without their
  * subdomains). */
 export function narrowManifest(original: Manifest, access: SiteAccess, clicks: string[]): Manifest {
-  const m: Manifest = JSON.parse(JSON.stringify(original))
+  const m: Manifest = structuredClone(original)
   const named = access.mode === 'some' ? access.hosts : []
   const fit = (x: string): string[] => {
     const p = parsePattern(x)

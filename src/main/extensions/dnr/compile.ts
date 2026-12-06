@@ -110,7 +110,7 @@ function domains(id: number, key: string, list: string[] | undefined): DomainLis
   for (const d of list) {
     if (typeof d !== 'string' || d === '') fail(id, `specifies an invalid value for the "condition.${key}" key.`)
     // eslint-disable-next-line no-control-regex
-    if (/[^\x00-\x7F]/.test(d)) fail(id, `cannot have non-ascii characters as part of the "condition.${key}" key.`)
+    if (/[^\u0000-\u007F]/.test(d)) fail(id, `cannot have non-ascii characters as part of the "condition.${key}" key.`)
   }
   return domainList(list)
 }
