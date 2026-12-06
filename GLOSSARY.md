@@ -29,7 +29,7 @@ The transient top-of-screen bar that slides down when the pointer reaches the up
 _Avoid_: Top fold bar, static title bar
 
 **New Tab Dock**:
-The bottom-center navigation pill bar on the New Tab page (`Overview`, `Focus`, and `Bookmarks`).
+The bottom-center navigation pill bar on the New Tab page (`Overview` and `Focus`).
 _Avoid_: Footer toolbar, tab strip
 
 **Home Grid**:
