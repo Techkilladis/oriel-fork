@@ -53,3 +53,31 @@ export function classifyDragPointer(input: DragPointerInput): DragZone {
   if (outside) return isDetachEligible(input.tab) ? 'outside' : 'in-window'
   return input.overSplitBand ? 'split' : 'in-window'
 }
+
+export interface DragReleaseInput {
+  id: string
+  carrying: boolean
+  onto: string | null
+  split: { side: 'left' | 'right' | null; page: string } | null
+  detach: boolean
+  to: number | null
+  screenX: number
+  screenY: number
+}
+
+export type DragReleaseAction =
+  | { kind: 'click' }
+  | { kind: 'split'; id: string; side: 'left' | 'right'; target: string }
+  | { kind: 'detach'; id: string; screenX: number; screenY: number }
+  | { kind: 'move'; id: string; to: number }
+  | { kind: 'noop' }
+
+/** Resolve the command to dispatch when a pointer drag ends. */
+export function resolveDragRelease(input: DragReleaseInput): DragReleaseAction {
+  if (!input.carrying) return { kind: 'click' }
+  if (input.onto) return { kind: 'split', id: input.id, side: 'right', target: input.onto }
+  if (input.split?.side) return { kind: 'split', id: input.id, side: input.split.side, target: input.split.page }
+  if (input.detach) return { kind: 'detach', id: input.id, screenX: input.screenX, screenY: input.screenY }
+  if (input.to !== null) return { kind: 'move', id: input.id, to: input.to }
+  return { kind: 'noop' }
+}

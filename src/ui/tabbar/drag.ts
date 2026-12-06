@@ -11,11 +11,12 @@
 
 import { createSignal, batch } from 'solid-js'
 import { state, cmd } from '../lib/store'
-import type { TabView } from '../../shared/state'
+import type { Rect as BoundsRect, TabView } from '../../shared/state'
 import type { SplitDropHint } from '../../shared/modules/window'
 import { splitHintAt, canSplitWith } from '../chrome/SplitDrop'
 import { setDropTarget } from '../sidebar/ui'
 import { pref } from '../sidebar/derive'
+import { classifyDragPointer, resolveDragRelease, windowRelativePoint } from '../lib/dragBoundary'
 
 /** The tab lifted, and how far it hangs from where it stood. */
 export const [lifted, setLifted] = createSignal<{ id: string; dx: number; dy: number; faded: boolean } | null>(null)
@@ -31,7 +32,11 @@ let held: {
   pointer: number
   carrying: boolean
   shift: boolean
-  last: { x: number; y: number }
+  last: { x: number; y: number; screenX: number; screenY: number }
+  /** Source window content bounds in screen DIPs (for folded mode in overlay). */
+  winBounds: BoundsRect | null
+  /** Pointer is outside the source window's bounds for detachment. */
+  detach: boolean
   /** The page in front before the press opened the carried tab. */
   cameFrom: string | null
   broughtBack: boolean
@@ -47,10 +52,19 @@ let held: {
 /** A press on a tab of the strip that can be carried (not a pin). */
 export function press(e: PointerEvent, id: string, after: (() => void) | null): void {
   if (e.button !== 0) return
-  held = {
+  const current = {
     id, el: e.currentTarget as HTMLElement, x0: e.clientX, y0: e.clientY, pointer: e.pointerId, carrying: false,
-    shift: e.shiftKey, last: { x: e.clientX, y: e.clientY }, cameFrom: state.activeID ?? null, broughtBack: false,
+    shift: e.shiftKey, last: { x: e.clientX, y: e.clientY, screenX: e.screenX, screenY: e.screenY },
+    cameFrom: state.activeID ?? null, broughtBack: false,
     split: null, onto: null, to: null, after,
+    winBounds: null as BoundsRect | null,
+    detach: false,
+  }
+  held = current
+  if (state.sidebar.folded) {
+    void cmd({ do: 'window.contentBounds' }).then(b => {
+      if (held === current && b) held.winBounds = b as BoundsRect
+    })
   }
   window.addEventListener('pointermove', onMove)
   window.addEventListener('pointerup', onUp)
@@ -62,7 +76,7 @@ export function press(e: PointerEvent, id: string, after: (() => void) | null): 
 function onMove(e: PointerEvent): void {
   if (!held) return
   held.shift = e.shiftKey
-  held.last = { x: e.clientX, y: e.clientY }
+  held.last = { x: e.clientX, y: e.clientY, screenX: e.screenX, screenY: e.screenY }
   follow()
 }
 
@@ -79,6 +93,30 @@ function follow(): void {
   }
   const tab = state.tabs.find(t => t.id === held!.id)
   if (!tab) { end(); return }
+  if (!state.sidebar.folded || held.winBounds) {
+    const pt = windowRelativePoint({
+      clientX: x,
+      clientY: y,
+      screenX: held.last.screenX,
+      screenY: held.last.screenY,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+      windowBounds: state.sidebar.folded ? held.winBounds : null,
+    })
+    if (classifyDragPointer({ ...pt, tab }) === 'outside') {
+      if (held.split) { held.split = null; void cmd({ do: 'split.dropHint', hint: null }) }
+      held.detach = true
+      held.onto = null
+      held.to = null
+      batch(() => {
+        setLifted({ id: tab.id, dx, dy: Math.max(-6, Math.min(6, dy)), faded: true })
+        setStripMark(null)
+        setDropTarget(null)
+      })
+      return
+    }
+  }
+  held.detach = false
   if (overPage(tab, x, y, dx, dy)) return
   const hang = (faded: boolean) => setLifted({ id: tab.id, dx, dy: Math.max(-6, Math.min(6, dy)), faded })
   const bar = document.querySelector('.tabbar')?.getBoundingClientRect()
@@ -192,16 +230,24 @@ function onUp(): void {
   if (!held) return
   const h = held
   end()
-  if (!h.carrying) { h.after?.(); return }
+  const action = resolveDragRelease({
+    id: h.id,
+    carrying: h.carrying,
+    onto: h.onto,
+    split: h.split,
+    detach: h.detach,
+    to: h.to,
+    screenX: h.last.screenX,
+    screenY: h.last.screenY,
+  })
+  if (action.kind === 'click') { h.after?.(); return }
   // The click that ends a carry isn't a click.
   const swallow = (e: Event) => { e.stopPropagation(); e.preventDefault() }
   window.addEventListener('click', swallow, { capture: true, once: true })
   setTimeout(() => window.removeEventListener('click', swallow, true), 0)
-  // Shift held over another tab: the two side by side, the carried one on the right.
-  if (h.onto) { void cmd({ do: 'split.pair', id: h.id, side: 'right', target: h.onto }); return }
-  // Let go in a band: beside the page; over the page elsewhere, nothing.
-  if (h.split) { if (h.split.side) void cmd({ do: 'split.pair', id: h.id, side: h.split.side, target: h.split.page }); return }
-  if (h.to !== null) void cmd({ do: 'tab.move', id: h.id, to: h.to })
+  if (action.kind === 'split') void cmd({ do: 'split.pair', id: action.id, side: action.side, target: action.target })
+  else if (action.kind === 'detach') void cmd({ do: 'tab.detach', id: action.id, screenX: action.screenX, screenY: action.screenY })
+  else if (action.kind === 'move') void cmd({ do: 'tab.move', id: action.id, to: action.to })
 }
 
 function onCancel(): void { if (held) end() }
