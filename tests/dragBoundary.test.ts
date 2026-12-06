@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { classifyDragPointer, isDetachEligible, windowRelativePoint } from '../src/ui/lib/dragBoundary.ts'
+import { classifyDragPointer, isDetachEligible, resolveDragRelease, windowRelativePoint } from '../src/ui/lib/dragBoundary.ts'
 
 describe('dragBoundary', () => {
   it('classifies ordinary non-pinned tabs outside window bounds as outside', () => {
@@ -52,6 +52,94 @@ describe('dragBoundary', () => {
         windowBounds: { x: 100, y: 100, width: 1200, height: 800 },
       }),
       { x: 300, y: 80, width: 1200, height: 800 },
+    )
+  })
+
+  it('classifies folded top tab strip drags using full window bounds', () => {
+    const ordinary = { id: 't1' }
+    const pinned = { id: 'p1', pinID: 'pin-1' }
+    const windowBounds = { x: 100, y: 100, width: 1200, height: 800 }
+
+    // Folded top strip overlay is only 52px tall, but dragging down onto the page
+    // at screenY=300 (y=200 in window) is still inside the window.
+    const overPage = windowRelativePoint({
+      clientX: 400,
+      clientY: 200,
+      screenX: 500,
+      screenY: 300,
+      innerWidth: 1200,
+      innerHeight: 52,
+      windowBounds,
+    })
+    assert.equal(classifyDragPointer({ ...overPage, tab: ordinary }), 'in-window')
+    assert.equal(classifyDragPointer({ ...overPage, tab: ordinary, overSplitBand: true }), 'split')
+
+    // Dragging above or past the window edges classifies as outside for ordinary tabs, never for pinned tabs.
+    const aboveWindow = windowRelativePoint({
+      clientX: 400,
+      clientY: -20,
+      screenX: 500,
+      screenY: 80,
+      innerWidth: 1200,
+      innerHeight: 52,
+      windowBounds,
+    })
+    assert.equal(classifyDragPointer({ ...aboveWindow, tab: ordinary }), 'outside')
+    assert.equal(classifyDragPointer({ ...aboveWindow, tab: pinned }), 'in-window')
+  })
+
+  it('resolves top tab strip release into detach, split, move, or noop', () => {
+    assert.deepEqual(
+      resolveDragRelease({
+        id: 't1',
+        carrying: true,
+        onto: null,
+        split: null,
+        detach: true,
+        to: null,
+        screenX: 1450,
+        screenY: 320,
+      }),
+      { kind: 'detach', id: 't1', screenX: 1450, screenY: 320 },
+    )
+    assert.deepEqual(
+      resolveDragRelease({
+        id: 't1',
+        carrying: true,
+        onto: null,
+        split: { side: 'left', page: 't2' },
+        detach: false,
+        to: null,
+        screenX: 120,
+        screenY: 300,
+      }),
+      { kind: 'split', id: 't1', side: 'left', target: 't2' },
+    )
+    assert.deepEqual(
+      resolveDragRelease({
+        id: 't1',
+        carrying: true,
+        onto: null,
+        split: null,
+        detach: false,
+        to: null,
+        screenX: 600,
+        screenY: 400,
+      }),
+      { kind: 'noop' },
+    )
+    assert.deepEqual(
+      resolveDragRelease({
+        id: 't1',
+        carrying: true,
+        onto: null,
+        split: null,
+        detach: false,
+        to: 2,
+        screenX: 300,
+        screenY: 20,
+      }),
+      { kind: 'move', id: 't1', to: 2 },
     )
   })
 })
