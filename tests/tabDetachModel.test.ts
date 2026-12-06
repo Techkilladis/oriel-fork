@@ -299,4 +299,17 @@ describe('detachTabCore', () => {
     assert.equal(only.win, src.id)
     assert.deepEqual(h.closedWindows, [])
   })
+
+  it('drops the initial empty tab when detaching into a freshly opened target window', () => {
+    const h = makeHarness()
+    const src = h.makeWin(false)
+    h.addTab(src)
+    const t2 = h.addTab(src)
+    const fresh = h.makeWin(false)
+    h.addTab(fresh, { empty: true })
+
+    const res = detachTabCore(h.deps, src, t2.id, fresh, true)
+    assert.ok(res)
+    assert.deepEqual(h.deps.spaceTabs(fresh), [t2.id])
+  })
 })

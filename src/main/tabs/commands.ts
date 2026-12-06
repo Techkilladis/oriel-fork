@@ -192,7 +192,7 @@ handle('tab.detach', ({ id, screenX, screenY }, ctx) => {
 
   const dest = openWindow({ shy: !!tab.shy, restore: false, bounds, fullScreen: false })
   src.detachView(id)
-  const res = model.detachTab(src.record, id, dest.record)
+  const res = model.detachTab(src.record, id, dest.record, true)
   if (!res) {
     dest.base.close()
     return false

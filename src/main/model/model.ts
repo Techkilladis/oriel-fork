@@ -2488,7 +2488,7 @@ export class Model extends EventEmitter {
 
   /** Detach an ordinary (non-pinned) tab from `win` into `target` (or a new window).
    * Returns null if the tab is missing, pinned, or is the sole tab in `win`. */
-  detachTab(win: WindowRecord, id: ID, target?: WindowRecord): { source: WindowRecord; target: WindowRecord; tab: TabRecord } | null {
+  detachTab(win: WindowRecord, id: ID, target?: WindowRecord, freshTarget = false): { source: WindowRecord; target: WindowRecord; tab: TabRecord } | null {
     return detachTabCore(
       {
         getTab: tid => this.tabs.get(tid),
@@ -2507,6 +2507,7 @@ export class Model extends EventEmitter {
       win,
       id,
       target,
+      freshTarget,
     )
   }
 

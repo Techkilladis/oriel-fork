@@ -26,15 +26,17 @@ export function detachTabCore(
   win: WindowRecord,
   id: ID,
   target?: WindowRecord,
+  freshTarget = false,
 ): { source: WindowRecord; target: WindowRecord; tab: TabRecord } | null {
   const tab = deps.getTab(id)
   if (!tab || tab.win !== win.id) return null
   if (tab.pinID || tab.letter) return null
 
   const compatibleTarget = target && target.id !== win.id && !!tab.shy === !!target.shy ? target : undefined
+  const isNewWindow = !compatibleTarget || freshTarget
   const sourceSpace = tab.space
   const sourceRow = deps.spaceTabs(win, sourceSpace)
-  if (sourceRow.length <= 1 && !compatibleTarget) return null
+  if (sourceRow.length <= 1 && isNewWindow) return null
 
   const dest = compatibleTarget ?? deps.newWindow({ shy: !!tab.shy, restore: false })
   // Preserve private partition when a shy tab leaves its original window.
@@ -57,13 +59,13 @@ export function detachTabCore(
   deps.sessionNow(win, sourceSpace)
   if (remaining.length === 0) deps.closeWindow(win.id)
 
-  if (!compatibleTarget && !tab.shy && deps.spaceExists(sourceSpace) && dest.space !== sourceSpace) {
+  if (isNewWindow && !tab.shy && deps.spaceExists(sourceSpace) && dest.space !== sourceSpace) {
     dest.space = sourceSpace
     deps.loadRow(dest, sourceSpace)
   }
   const destSpace = dest.space
   const destRow = deps.spaceTabs(dest, destSpace)
-  if (!compatibleTarget && destRow.length === 1) {
+  if (isNewWindow && destRow.length === 1) {
     const initial = deps.getTab(destRow[0])
     if (initial?.empty) {
       destRow.splice(0, 1)
