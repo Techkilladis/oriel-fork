@@ -4,6 +4,7 @@
 
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js'
 import type { KeptLogin } from '../../shared/modules/data'
+import { brand } from '../../shared/brand'
 import { announce, call, said } from '../settings/bridge'
 import { Card, Hunt, Nothing, Pill, PlatePage, Quick } from '../settings/controls'
 import { Symbol } from '../settings/symbols'
@@ -26,7 +27,11 @@ export function PasswordsPage() {
     const q = query().trim().toLowerCase()
     const shown = logins().filter(k => !q || k.host.includes(q) || k.user.toLowerCase().includes(q))
     const by = new Map<string, KeptLogin[]>()
-    for (const k of shown) by.set(k.host, [...(by.get(k.host) ?? []), k])
+    for (const k of shown) {
+      const arr = by.get(k.host)
+      if (arr) arr.push(k)
+      else by.set(k.host, [k])
+    }
     return [...by.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([host, list]) => ({ host, logins: list }))
   })
   const shownCount = () => sites().reduce((n, s) => n + s.logins.length, 0)
@@ -50,7 +55,7 @@ export function PasswordsPage() {
           </Show>
           <span>{logins().length === 1 ? '1 password' : `${logins().length} passwords`}</span>
         </div>
-        <div class="pw-note">Windows asks before a browser's passwords are read. Nothing is changed there; everything lands in Pane's own vault, kept by Windows.</div>
+        <div class="pw-note">{`Windows asks before a browser's passwords are read. Nothing is changed there; everything lands in ${brand.name}'s own vault, kept by Windows.`}</div>
       </div>
     }>
       <div class="pw">

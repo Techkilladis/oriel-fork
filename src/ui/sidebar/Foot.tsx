@@ -136,6 +136,7 @@ export function SpaceDot() {
       style={{ '--tint': tint(space()) ?? '', '--tint-wash': tintAlpha(space(), 0.14) ?? '', '--tint-hover': tintAlpha(space(), 0.24) ?? '' }}
       classList={{ tinted: !!tint(space()) }}
       title={`${space()?.name ?? ''}: ${spaceKeyMod()}+1 to ${spaceKeyMod()}+9, or two fingers sideways over the tabs, to switch`}
+      aria-label={space()?.name ? `Space: ${space()!.name}` : 'Spaces'}
       onClick={e => openMenu(spaceMenu(), { x: e.clientX, y: e.clientY }, 'space')}
       onContextMenu={e => { e.preventDefault(); e.stopPropagation(); openMenu(spaceMenu(), { x: e.clientX, y: e.clientY }, 'space') }}>
       <span class="dot-clip">

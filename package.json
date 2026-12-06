@@ -1,7 +1,7 @@
 {
   "name": "pane",
   "productName": "Pane",
-  "version": "0.1.47",
+  "version": "0.1.49",
   "description": "Pane: a small, fast browser for Windows.",
   "license": "MIT",
   "private": true,
@@ -17,6 +17,7 @@
     "typecheck": "tsc -p .",
     "lint": "oxlint . && node scripts/check-ui.mjs",
     "test": "node --test tests/*.test.ts",
+    "check": "npm run typecheck && node scripts/build.mjs --offline && npm test",
     "dist": "node scripts/build.mjs --release && electron-builder --win --x64",
     "licenses": "node scripts/licenses.mjs",
     "icon": "node scripts/make-icon.mjs"

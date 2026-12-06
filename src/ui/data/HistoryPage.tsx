@@ -6,7 +6,7 @@
 // Talks to the main process through the bridge Oriel's own pages get
 // (src/preload/page/internal.ts, the settings module's): `window.oriel.cmd`.
 
-import { createResource, createSignal, For, Show } from 'solid-js'
+import { createResource, createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import type { Command } from '../../shared/commands'
 
 interface Page { url: string; title: string; address: string; count: number; last: number; favicon?: string }
@@ -27,8 +27,40 @@ export function dayOf(ms: number, now = new Date()): string {
 
 export function HistoryPage() {
   const [hunt, setHunt] = createSignal('')
+  const [query, setQuery] = createSignal('')
+  const [loaded, setLoaded] = createSignal(false)
   const [clearing, setClearing] = createSignal(false)
-  const [list, { refetch }] = createResource(hunt, async q => (await cmd({ do: 'history.list', query: q } as Command)) as { total: number; pages: Page[] } | null)
+  let huntEl: HTMLInputElement | undefined
+  let debounceTimer: ReturnType<typeof setTimeout> | undefined
+
+  const onSearchInput = (value: string) => {
+    setHunt(value)
+    clearTimeout(debounceTimer)
+    if (!value) { setQuery(''); return }
+    debounceTimer = setTimeout(() => setQuery(value), 80)
+  }
+
+  onMount(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+      e.preventDefault()
+      huntEl?.focus()
+      huntEl?.select()
+    }
+    window.addEventListener('keydown', onKey)
+    onCleanup(() => {
+      clearTimeout(debounceTimer)
+      window.removeEventListener('keydown', onKey)
+    })
+  })
+
+  const [list, { refetch }] = createResource(query, async q => {
+    const res = (await cmd({ do: 'history.list', query: q } as Command)) as { total: number; pages: Page[] } | null
+    setLoaded(true)
+    return res
+  })
   const days = () => {
     const out: { day: string; pages: Page[] }[] = []
     for (const p of list()?.pages ?? []) {
@@ -42,7 +74,20 @@ export function HistoryPage() {
   return (
     <div class="hp">
       <h1 class="hp-title">History</h1>
-      <input class="hp-hunt" type="search" placeholder="Search everywhere you have been" autofocus value={hunt()} onInput={e => setHunt(e.currentTarget.value)} />
+      <input
+        ref={huntEl}
+        class="hp-hunt"
+        type="search"
+        placeholder="Search everywhere you have been"
+        autofocus
+        value={hunt()}
+        onInput={e => onSearchInput(e.currentTarget.value)}
+        onKeyDown={e => {
+          if (e.key !== 'Escape') return
+          if (hunt()) { e.preventDefault(); onSearchInput('') }
+          else e.currentTarget.blur()
+        }}
+      />
       <Show when={!clearing()} fallback={
         <div class="bt-card">
           <div class="bt-line">
@@ -54,7 +99,7 @@ export function HistoryPage() {
           </div>
         </div>
       }>
-        <Show when={days().length} fallback={<div class="bt-card bt-nothing">{hunt() ? 'Nothing matches.' : 'Nothing yet.'}</div>}>
+        <Show when={days().length} fallback={<Show when={loaded()}><div class="bt-card bt-nothing">{query() ? 'Nothing matches.' : 'Nothing yet.'}</div></Show>}>
           <For each={days()}>
             {group => (
               <section class="hp-day">
@@ -75,7 +120,7 @@ export function HistoryPage() {
                             </span>
                             <span class="hp-time">{time.format(new Date(p.last))}</span>
                           </a>
-                          <button class="hp-remove" onClick={async () => { await cmd({ do: 'history.forget', url: p.url } as Command); void refetch() }}>Remove</button>
+                          <button class="hp-remove" aria-label={`Remove ${p.title || p.address} from history`} onClick={async () => { await cmd({ do: 'history.forget', url: p.url } as Command); void refetch() }}>Remove</button>
                         </div>
                       </>
                     )}
