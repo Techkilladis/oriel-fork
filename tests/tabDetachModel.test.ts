@@ -50,6 +50,7 @@ function makeHarness() {
   }
 
   const closedWindows: string[] = []
+  const touched: Array<{ winId: string; slices: string[] }> = []
   const deps: DetachDeps = {
     getTab: id => tabs.get(id),
     spaceTabs: (w, s = w.space) => (w.tabs[s] ??= []),
@@ -64,7 +65,14 @@ function makeHarness() {
           if (!sp.tabs.includes(id)) return [sp]
           const nextTabs = sp.tabs.filter(x => x !== id)
           if (nextTabs.length < 2) return []
-          return [{ ...sp, tabs: nextTabs, sizes: nextTabs.map(() => 1 / nextTabs.length) }]
+          const nextSizes = sp.sizes.filter((_, i) => sp.tabs[i] !== id)
+          const sum = nextSizes.reduce((a, b) => a + b, 0) || 1
+          return [{
+            ...sp,
+            tabs: nextTabs,
+            sizes: nextSizes.map(x => x / sum),
+            focused: sp.focused === id ? nextTabs[0] : sp.focused,
+          }]
         })
       }
       w.picked = w.picked.filter(x => x !== id)
@@ -80,12 +88,12 @@ function makeHarness() {
     dropTab: id => { tabs.delete(id) },
     spaceExists: s => s === 'space-1' || s === 'space-2',
     loadRow: () => {},
-    touch: () => {},
+    touch: (w, slices) => { touched.push({ winId: w.id, slices }) },
     sessionNow: () => {},
     closeWindow: id => { closedWindows.push(id) },
   }
 
-  return { tabs, windows, closedWindows, makeWin, addTab, deps }
+  return { tabs, windows, closedWindows, touched, makeWin, addTab, deps }
 }
 
 describe('detachTabCore', () => {
@@ -159,6 +167,51 @@ describe('detachTabCore', () => {
     assert.equal(src.splitsBy[src.space].length, 1)
     assert.deepEqual(src.splitsBy[src.space][0].tabs, [t1.id, t3.id])
     assert.deepEqual(res.target.splitsBy[res.target.space], [])
+    assert.ok(h.touched.some(entry => entry.winId === src.id && entry.slices.includes('splits')))
+  })
+
+  it('drops a 2-pane split when one pane is detached as the only 2 tabs in source window', () => {
+    const h = makeHarness()
+    const src = h.makeWin(false)
+    const t1 = h.addTab(src)
+    const t2 = h.addTab(src)
+    src.splitsBy[src.space] = [{ tabs: [t1.id, t2.id], axis: 'horizontal', sizes: [0.5, 0.5], focused: t2.id }]
+
+    const res = detachTabCore(h.deps, src, t2.id)
+    assert.ok(res)
+    assert.notEqual(res.target.id, src.id)
+    assert.deepEqual(h.closedWindows, [])
+    assert.deepEqual(src.splitsBy[src.space], [])
+    assert.deepEqual(h.deps.spaceTabs(src), [t1.id])
+    assert.equal(src.active[src.space], t1.id)
+    assert.deepEqual(h.deps.spaceTabs(res.target), [t2.id])
+    assert.deepEqual(res.target.splitsBy[res.target.space], [])
+    assert.ok(h.touched.some(entry => entry.winId === src.id && entry.slices.includes('splits')))
+  })
+
+  it('detaches one pane of a 3-pane split into a compatible target window as a standalone loose tab', () => {
+    const h = makeHarness()
+    const src = h.makeWin(false)
+    const t1 = h.addTab(src)
+    const t2 = h.addTab(src)
+    const t3 = h.addTab(src)
+    src.splitsBy[src.space] = [{ tabs: [t1.id, t2.id, t3.id], axis: 'horizontal', sizes: [0.5, 0.25, 0.25], focused: t2.id }]
+
+    const dest = h.makeWin(false)
+    const d1 = h.addTab(dest)
+
+    const res = detachTabCore(h.deps, src, t2.id, dest)
+    assert.ok(res)
+    assert.equal(res.target.id, dest.id)
+    assert.equal(src.splitsBy[src.space].length, 1)
+    assert.deepEqual(src.splitsBy[src.space][0].tabs, [t1.id, t3.id])
+    assert.equal(src.splitsBy[src.space][0].focused, t1.id)
+    assert.ok(Math.abs(src.splitsBy[src.space][0].sizes[0] - 2 / 3) < 1e-9)
+    assert.ok(Math.abs(src.splitsBy[src.space][0].sizes[1] - 1 / 3) < 1e-9)
+    assert.deepEqual(h.deps.spaceTabs(dest), [d1.id, t2.id])
+    assert.equal(dest.active[dest.space], t2.id)
+    assert.deepEqual(dest.splitsBy[dest.space], [])
+    assert.ok(h.touched.some(entry => entry.winId === src.id && entry.slices.includes('splits')))
   })
 
   it('transfers a tab into a compatible existing window active space without switching its space', () => {
