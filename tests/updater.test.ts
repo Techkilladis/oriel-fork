@@ -983,8 +983,8 @@ describe("post-update What's New version range filtering", () => {
     // Upgrade from 0.1.46 to 0.1.50 returns (0.1.46, 0.1.50] and updates whatsnew.seen
     const upgraded = makeDeps({ prefs: { 'whatsnew.seen': '0.1.46' } })
     assert.deepEqual(upgraded.updater.consumeWhatsNew('0.1.50'), {
-      previousVersion: '0.1.46',
-      currentVersion: '0.1.50',
+      after: '0.1.46',
+      to: '0.1.50',
     })
     assert.equal(upgraded.prefs['whatsnew.seen'], '0.1.50')
 
@@ -993,8 +993,8 @@ describe("post-update What's New version range filtering", () => {
     assert.equal(probed.updater.consumeWhatsNew('0.1.50'), null)
     assert.equal(probed.prefs['whatsnew.seen'], '0.1.49')
     assert.deepEqual(probed.updater.consumeWhatsNew('0.1.50', { force: true }), {
-      previousVersion: '0.1.49',
-      currentVersion: '0.1.50',
+      after: '0.1.49',
+      to: '0.1.50',
     })
     assert.equal(probed.prefs['whatsnew.seen'], '0.1.50')
   })

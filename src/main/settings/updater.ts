@@ -260,7 +260,7 @@ handle('update.notes', (args) => core.fetchReleaseNotes(args))
 app.whenReady().then(() => setTimeout(() => {
   const due = core.consumeWhatsNew(app.getVersion(), { force: !!testEnv('ORIEL_WHATSNEW') })
   if (!due) return
-  const url = `${scheme}://release-notes?after=${encodeURIComponent(due.previousVersion)}&to=${encodeURIComponent(due.currentVersion)}`
+  const url = `${scheme}://release-notes?after=${encodeURIComponent(due.after)}&to=${encodeURIComponent(due.to)}`
   let tries = 0
   const open = () => {
     const c = allControllers()[0]

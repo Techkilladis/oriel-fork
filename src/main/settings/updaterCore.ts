@@ -38,11 +38,6 @@ export interface ReleaseNotesRange {
   to?: string
 }
 
-export interface WhatsNewRange {
-  previousVersion: string
-  currentVersion: string
-}
-
 function parseVersion(version: string): { core: number[]; pre: string } | null {
   const cleaned = version.trim().replace(/^v/i, '').split('+')[0] ?? ''
   if (!cleaned) return null
@@ -182,12 +177,7 @@ export function selectUpdateSource<T>(opts: {
 /** "0.10.0" is newer than "0.9.2"; anything newer than nothing. */
 export function newer(a: string, b: string): boolean {
   if (!b) return true
-  const x = a.split(/[.+-]/).map(n => parseInt(n, 10) || 0)
-  const y = b.split(/[.+-]/).map(n => parseInt(n, 10) || 0)
-  for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0)
-  }
-  return false
+  return compareVersions(a, b) > 0
 }
 
 /** Release notes as a line: GitHub gives HTML or Markdown. */
@@ -543,13 +533,13 @@ export function createUpdater(deps: UpdaterDeps) {
   function consumeWhatsNew(
     currentVersion: string,
     opts: { force?: boolean } = {},
-  ): WhatsNewRange | null {
+  ): Required<ReleaseNotesRange> | null {
     if (deps.probe && !opts.force) return null
     const seen = (deps.getPref<string>('whatsnew.seen') ?? '').trim()
     if (seen === currentVersion) return null
     deps.setKey('whatsnew.seen', currentVersion)
     if (!seen) return null
-    return { previousVersion: seen, currentVersion }
+    return { after: seen, to: currentVersion }
   }
 
   return {
