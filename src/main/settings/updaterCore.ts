@@ -33,6 +33,54 @@ export interface ReleaseNotes {
   body: string
 }
 
+export interface ReleaseNotesRange {
+  after?: string
+  to?: string
+}
+
+export interface WhatsNewRange {
+  previousVersion: string
+  currentVersion: string
+}
+
+function parseVersion(version: string): { core: number[]; pre: string } | null {
+  const cleaned = version.trim().replace(/^v/i, '').split('+')[0] ?? ''
+  if (!cleaned) return null
+  const dash = cleaned.indexOf('-')
+  const coreStr = dash === -1 ? cleaned : cleaned.slice(0, dash)
+  const pre = dash === -1 ? '' : cleaned.slice(dash + 1)
+  const parts = coreStr.split('.')
+  if (!parts.length || parts.some((p) => !/^\d+$/.test(p))) return null
+  return { core: parts.map(Number), pre }
+}
+
+export function compareVersions(a: string, b: string): number {
+  const pa = parseVersion(a)
+  const pb = parseVersion(b)
+  if (!pa || !pb) return 0
+  const len = Math.max(pa.core.length, pb.core.length)
+  for (let i = 0; i < len; i++) {
+    const diff = (pa.core[i] ?? 0) - (pb.core[i] ?? 0)
+    if (diff !== 0) return diff
+  }
+  if (!pa.pre && !pb.pre) return 0
+  if (!pa.pre) return 1
+  if (!pb.pre) return -1
+  return pa.pre.localeCompare(pb.pre)
+}
+
+export function filterReleaseNotes(list: ReleaseNotes[], range?: ReleaseNotesRange): ReleaseNotes[] {
+  const after = range?.after?.trim()
+  const to = range?.to?.trim()
+  if (!after && !to) return list
+  return list.filter((entry) => {
+    if (!parseVersion(entry.version)) return false
+    if (after && (!parseVersion(after) || compareVersions(entry.version, after) <= 0)) return false
+    if (to && (!parseVersion(to) || compareVersions(entry.version, to) > 0)) return false
+    return true
+  })
+}
+
 export const DEFAULT_RELEASE_NOTES_URL =
   'https://github.com/Techkilladis/oriel-fork/releases.atom'
 
@@ -425,8 +473,8 @@ export function createUpdater(deps: UpdaterDeps) {
     if (update.stage.kind === 'ready') source?.install()
   }
 
-  async function fetchReleaseNotes(): Promise<{ list: ReleaseNotes[]; error: string | null }> {
-    if (deps.probe && !deps.notesFeed) return { list: fakeNotes, error: null }
+  async function fetchReleaseNotes(range?: ReleaseNotesRange): Promise<{ list: ReleaseNotes[]; error: string | null }> {
+    if (deps.probe && !deps.notesFeed) return { list: filterReleaseNotes(fakeNotes, range), error: null }
     if (!cacheLoaded) {
       cacheLoaded = true
       const cached = deps.readNotesCache?.() ?? null
@@ -437,7 +485,9 @@ export function createUpdater(deps: UpdaterDeps) {
           }
         : null
     }
-    if (notesCache && now() - notesCache.at < 10 * 60 * 1000) return { list: notesCache.list, error: null }
+    if (notesCache && now() - notesCache.at < 10 * 60 * 1000) {
+      return { list: filterReleaseNotes(notesCache.list, range), error: null }
+    }
     const url = deps.notesFeed ?? DEFAULT_RELEASE_NOTES_URL
     let status: number | null = null
     try {
@@ -475,9 +525,9 @@ export function createUpdater(deps: UpdaterDeps) {
       }
       notesCache = { at: now(), list }
       deps.writeNotesCache?.(notesCache)
-      return { list, error: null }
+      return { list: filterReleaseNotes(list, range), error: null }
     } catch {
-      if (notesCache?.list.length) return { list: notesCache.list, error: null }
+      if (notesCache?.list.length) return { list: filterReleaseNotes(notesCache.list, range), error: null }
       if (status === 403 || status === 429) {
         return { list: [], error: 'GitHub rate limit reached. Try again in a few minutes.' }
       }
@@ -486,6 +536,19 @@ export function createUpdater(deps: UpdaterDeps) {
       }
       return { list: [], error: "Couldn't reach GitHub. Try again in a moment." }
     }
+  }
+
+  /** Checks whether post-update What's New is due and records currentVersion as seen. */
+  function consumeWhatsNew(
+    currentVersion: string,
+    opts: { force?: boolean } = {},
+  ): WhatsNewRange | null {
+    if (deps.probe && !opts.force) return null
+    const seen = (deps.getPref<string>('whatsnew.seen') ?? '').trim()
+    if (seen === currentVersion) return null
+    deps.setKey('whatsnew.seen', currentVersion)
+    if (!seen) return null
+    return { previousVersion: seen, currentVersion }
   }
 
   return {
@@ -500,6 +563,7 @@ export function createUpdater(deps: UpdaterDeps) {
     startSchedule,
     stopSchedule,
     fetchReleaseNotes,
+    consumeWhatsNew,
     getPopup: () => popup,
     getPopupView: () => popupFrom(update.stage),
     shown,

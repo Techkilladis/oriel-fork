@@ -2,9 +2,9 @@
 // (WhatsNew.swift:860-919, studio/02 §8.6), read from the repository's
 // GitHub Releases. Opened once after an update, and from Settings › About.
 
-import { createResource, For, Show } from 'solid-js'
+import { createResource, createSignal, For, onCleanup, Show } from 'solid-js'
 import { brand } from '../../shared/brand'
-import { call } from '../settings/bridge'
+import { call, onUpdate } from '../settings/bridge'
 import { Card, Nothing, PlatePage } from '../settings/controls'
 
 interface Release { version: string; name: string; date: string; body: string }
@@ -27,9 +27,20 @@ const isRedundantTitle = (name: string, version: string) => {
   return !trimmed || trimmed === version || trimmed === `${brand.name} ${version}` || trimmed === `Oriel ${version}` // check-ui-ignore
 }
 
+function rangeFromSearch(search: string): { after?: string; to?: string } {
+  const params = new URLSearchParams(search)
+  const after = params.get('after')?.trim() || undefined
+  const to = params.get('to')?.trim() || undefined
+  return { after, to }
+}
+
 export function ReleaseNotesPage() {
   document.title = "What's New"
-  const [data] = createResource(() => call<{ list: Release[]; error: string | null }>({ do: 'update.notes' }))
+  const [range, setRange] = createSignal(rangeFromSearch(location.search))
+  onCleanup(onUpdate('go', v => {
+    try { setRange(rangeFromSearch(new URL(String(v)).search)) } catch {}
+  }))
+  const [data] = createResource(range, r => call<{ list: Release[]; error: string | null }>({ do: 'update.notes', ...r }))
   return (
     <PlatePage title="What's New">
       <Show when={data()}>{d => (
