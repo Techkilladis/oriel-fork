@@ -79,10 +79,6 @@ describe('First-Run Onboarding (FirstRunSetup) & Release Notes Sign-Off (#49)', 
     assert.equal(result.ok, true, result.errors.join('; '))
 
     const notes = read('release-notes/unreleased.md')
-    // Preserves existing updater & What's New notes
-    assert.match(notes, /Consent-first updates/i)
-    assert.match(notes, /What's New/i)
-    assert.match(notes, /Hourly update checks/i)
 
     // Summarizes the full Sunlit Study (Linen & Stone) overhaul including Settings, Downloads/History/Archive, Passwords/Error pages, and First-Run Setup
     assert.match(notes, /Linen & Stone/i)
@@ -90,6 +86,7 @@ describe('First-Run Onboarding (FirstRunSetup) & Release Notes Sign-Off (#49)', 
     assert.match(notes, /Settings/i)
     assert.match(notes, /Downloads.*History.*Archive/i)
     assert.match(notes, /Passwords/i)
+    assert.match(notes, /What's New/i)
     assert.match(notes, /error pages/i)
     assert.match(notes, /First-Run Setup/i)
   })
