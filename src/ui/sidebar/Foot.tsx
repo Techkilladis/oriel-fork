@@ -40,7 +40,7 @@ export const capRoom = () => (state.chrome === 'windows' && state.sidebar.side =
  * on the right the window's buttons. */
 export function beyondHelm(): number {
   const helm = ['back', 'forward', 'reload'].filter(d => !pref(`helm.${d}.hidden`, false)).length
-  return state.sidebar.width - 20 - (helm * 26 + Math.max(0, helm - 1) * 4) - (P.foldButton() ? 30 : 0) - 12 - capRoom()
+  return state.sidebar.width - 20 - (helm * 32 + Math.max(0, helm - 1) * 4) - (P.foldButton() ? 36 : 0) - 12 - capRoom()
 }
 
 /** Buttons at the top (sidebar.doorsUp; Side.swift:196-203): up only if the
@@ -67,7 +67,7 @@ export function Foot(p: { vertical?: boolean; up?: boolean }) {
   )
 }
 
-function FullscreenClock() {
+export function FullscreenClock() {
   const format = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   const [time, setTime] = createSignal(format())
   const update = () => setTime(format())

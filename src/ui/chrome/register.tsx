@@ -13,14 +13,15 @@ import { curve, Springs } from '../sidebar/motion'
 import { SplitDrop } from './SplitDrop'
 import { SPLIT_DROP } from '../../shared/modules/window'
 import { G } from '../sidebar/glyphs'
+import { FullscreenClock } from '../sidebar/Foot'
 import { revealNavState } from './revealNav'
 import { AddressLine } from '../field/AddressLine'
 
 function Reveal() {
   const nav = () => revealNavState(activeTab())
+  const full = () => state.frame?.state === 'fullScreen' || !!state.fullScreen
   return (
-    <div class="reveal-strip on-frame" classList={{ inline: buttonStyle() === 'inline' }} data-window-ui="reveal"
-      style={{ 'border-radius': state.frame?.kind === 'drawn' && state.frame.state === 'free' ? '17.5px 17.5px 0 0' : undefined }}>
+    <div class="reveal-strip on-frame" classList={{ inline: buttonStyle() === 'inline' }} data-window-ui="reveal">
       <div class="reveal-nav">
         <button class="door" disabled={nav().back.disabled} title={nav().back.title} onClick={() => void cmd(nav().back.command)}>
           <G.chevronLeft pt={11} weight="medium" />
@@ -34,6 +35,7 @@ function Reveal() {
       </div>
       {/* The bookmark button, up beside the window's buttons as in the band (data/where.ts). */}
       <div class="reveal-end">
+        <Show when={full()}><FullscreenClock /></Show>
         <div class="chrome-end">
           <For each={outlet('chrome.end')}>{C => <C />}</For>
         </div>

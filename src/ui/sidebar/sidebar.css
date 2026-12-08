@@ -24,6 +24,7 @@
 .address-room { flex: none; padding: 0 var(--side-pad) 6px; }
 .helm { display: flex; align-items: center; gap: var(--door-gap); padding-left: 10px; }
 .helm.vertical { flex-direction: column; padding: 0 0 8px; }
+.helm .door { width: 32px; height: 32px; border-radius: var(--radius-md); }
 .door {
   width: var(--door); height: var(--door); border-radius: var(--door-radius); flex: none;
   display: grid; place-items: center; color: var(--muted); -webkit-app-region: no-drag;
@@ -40,10 +41,10 @@
 /* the body: the squares, the rows, the void under them */
 .side-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 10px; }
 .pill-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
-.live-pill { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: var(--row-radius); background: var(--g-wash); opacity: 0;
+.live-pill { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: var(--radius-md); background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); opacity: 0;
   transition: background-color var(--dur-quick) var(--ease-quick); }
 .live-pill.on { opacity: 1; }
-.live-pill.on-square { background: var(--g-pin-live); }
+.live-pill.on-square { background: var(--card-solid); }
 
 /* the pinned squares */
 .pins { position: relative; flex: none; z-index: 1;
@@ -58,7 +59,7 @@
 .square .ground { position: absolute; inset: 0; border-radius: var(--r); background: var(--g-tile); transition: background-color var(--dur-quick) var(--ease-quick); }
 .square:hover .ground { background: var(--g-hover); }
 .square.picked .ground { background: var(--g-wash); box-shadow: inset 0 0 0 1px var(--ink-picked-outline); }
-.square.live .ground { background: var(--g-pin-live); transition: background-color var(--dur-quick) var(--ease-quick); }
+.square.live .ground { background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); transition: background-color var(--dur-quick) var(--ease-quick); }
 .square.live.gliding .ground { background: transparent; transition: none; }
 .square .glyph { position: relative; display: grid; place-items: center; }
 .pin-letter { font-weight: 500; color: var(--muted); line-height: 1; }
@@ -95,11 +96,11 @@
 .void { flex: 1; min-height: 0; }
 
 /* a tab's row (Side.swift SideRow) */
-.row { position: relative; height: 100%; display: flex; align-items: center; border-radius: var(--row-radius); }
-.row .ground { position: absolute; inset: 0; border-radius: var(--row-radius); overflow: hidden; transition: background-color var(--dur-quick) var(--ease-quick); }
+.row { position: relative; height: 100%; display: flex; align-items: center; border-radius: var(--radius-md); }
+.row .ground { position: absolute; inset: 0; border-radius: var(--radius-md); overflow: hidden; transition: background-color var(--dur-quick) var(--ease-quick); }
 .row:hover .ground { background: var(--g-hover); }
 .row.picked .ground { background: var(--g-wash); box-shadow: inset 0 0 0 1px var(--ink-picked-outline); }
-.row.live .ground { background: var(--g-wash); transition: background-color var(--dur-quick) var(--ease-quick); }
+.row.live .ground { background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); transition: background-color var(--dur-quick) var(--ease-quick); }
 /* A tab carried and resting on this line: let go, the two side by side (drag.ts ontoTab). */
 .row.split-target .ground { background: var(--g-wash); box-shadow: inset 0 0 0 1.5px rgb(var(--ink-rgb) / .5); }
 .line.gliding .row.live .ground { background: transparent; transition: none; }
@@ -117,7 +118,7 @@
 .row.in-pair.pair-first::before { top: -2px; border-top-width: 1px; border-radius: calc(var(--row-radius) + 1px) calc(var(--row-radius) + 1px) 0 0; }
 .row.in-pair.pair-last::before { bottom: -2px; border-bottom-width: 1px; border-radius: 0 0 calc(var(--row-radius) + 1px) calc(var(--row-radius) + 1px); }
 .row.in-pair.pair-live::before { background: var(--g-wash); }
-.row.in-pair.live .ground { background: var(--g-wash); }
+.row.in-pair.live .ground { background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); }
 .line.gliding .row.in-pair.live .ground { background: transparent; transition: none; }
 .row.in-pair:not(.live):hover .ground { background: var(--g-hover-on-tile); }
 .row.in-pair.pair-live:not(.live) .title { color: var(--ink-hover-text); }
@@ -137,7 +138,10 @@
 .title, .rest { grid-area: 1 / 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--title); transition: opacity var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick); }
 .title { color: var(--g-muted); }
 .row:hover .title { color: var(--ink-hover-text); }
-.row.live .title { color: var(--ink); }
+.row.live .title { color: var(--ink); font-weight: 500; }
+.tab-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--secondary); flex: none; }
+.row.live .tab-dot, .strip-tab.live .tab-dot { background: var(--accent); }
+.row.closable:hover .titles + .tab-dot { opacity: 0; }
 .row.at-rest .title { opacity: 0; }
 .row.at-rest:hover .title { opacity: 1; }
 .row.at-rest:hover .rest { opacity: 0; }
@@ -290,9 +294,9 @@
 /* the column of icons (SideIcons.swift) */
 .tiles { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; scrollbar-width: none; min-height: 0; }
 .tile { position: relative; width: 32px; height: 32px; flex: none; display: grid; place-items: center; }
-.tile .ground { position: absolute; inset: 0; border-radius: 9px; transition: background-color var(--dur-quick) var(--ease-quick); }
+.tile .ground { position: absolute; inset: 0; border-radius: var(--radius-md); transition: background-color var(--dur-quick) var(--ease-quick); }
 .tile:hover .ground { background: var(--g-hover); }
-.tile.live .ground { background: var(--g-pin-live); }
+.tile.live .ground { background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); }
 .tile.picked .ground { background: var(--g-wash); box-shadow: inset 0 0 0 1px var(--ink-picked-outline); }
 .tile.live.gliding .ground { background: transparent; }
 /* A split in the column of icons (studio/01 §8.29, IconPair): its tiles in one
@@ -303,10 +307,10 @@
   transition: background-color var(--dur-quick) var(--ease-quick); }
 .tile.in-pair.pair-first { margin-top: 2px; }
 .tile.in-pair.pair-last { margin-bottom: 2px; }
-.tile.in-pair.pair-first::before { top: -2px; border-top-width: 1px; border-radius: 11px 11px 0 0; }
-.tile.in-pair.pair-last::before { bottom: -2px; border-bottom-width: 1px; border-radius: 0 0 11px 11px; }
+.tile.in-pair.pair-first::before { top: -2px; border-top-width: 1px; border-radius: calc(var(--radius-md) + 2px) calc(var(--radius-md) + 2px) 0 0; }
+.tile.in-pair.pair-last::before { bottom: -2px; border-bottom-width: 1px; border-radius: 0 0 calc(var(--radius-md) + 2px) calc(var(--radius-md) + 2px); }
 .tile.in-pair.pair-live::before { background: var(--g-wash); }
-.tile.in-pair.live .ground { background: var(--g-wash); }
+.tile.in-pair.live .ground { background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); }
 .tile.in-pair.live.gliding .ground { background: transparent; }
 .tile.in-pair:not(.live):hover .ground { background: var(--g-hover-on-tile); }
 .tile.in-pair:not(.pair-last)::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: -1px; height: 1px; pointer-events: none;
@@ -330,9 +334,12 @@
 .tile-group { position: relative; display: flex; flex-direction: column; gap: 2px; border-radius: 6px; }
 .tile-group .bracket { position: absolute; left: -6px; top: 20px; bottom: 0; width: 2px; border-radius: 1px; background: rgb(var(--ink-rgb) / .18); }
 
-/* the folded column out over the page: its own ground, its shadow toward the page */
-.fold-out { position: fixed; top: 0; bottom: 0; left: 0; background: var(--frame); box-shadow: 4px 0 40px rgba(0, 0, 0, .14); transform: translateX(0); }
-.fold-out.right { left: auto; right: 0; box-shadow: -4px 0 40px rgba(0, 0, 0, .14); }
+/* the folded column out over the page: unified translucent frame material, concentric radii */
+.fold-out { position: fixed; top: 0; bottom: 0; left: 0; max-width: calc(100vw - 16px); background: var(--raised); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--hairline); box-shadow: var(--shadow-lg); transform: translateX(0); }
+.fold-out.right { left: auto; right: 0; box-shadow: var(--shadow-lg); }
+@media (prefers-reduced-transparency: reduce) {
+  .fold-out { background: var(--frame); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
 /* the strip across the top, folded, coming down over the page (y 4) */
 /* the numbers Ctrl+1-9 gives (TabShortcutHint.swift): 11 medium, ink at 65%, a box of 15 */
 .hint-number { flex: none; width: 15px; height: 15px; display: grid; place-items: center; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; color: rgb(var(--ink-rgb) / .65); pointer-events: none; }
@@ -343,7 +350,7 @@
 .unread { position: absolute; right: 0; top: 0; transform: translate(65%, -38%); min-width: 1.6em; height: 1.6em; padding: 0 .3em; border-radius: .8em;
   display: grid; place-items: center; background: var(--unread); color: var(--danger-ink); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
   box-shadow: 0 0 0 1.5px var(--frame); pointer-events: none; white-space: nowrap; }
-.fold-out.top { left: 0; right: 0; bottom: auto; box-shadow: 0 4px 40px rgba(0, 0, 0, .14); }
+.fold-out.top { left: 0; right: 0; bottom: auto; max-width: none; box-shadow: var(--shadow-lg); }
 .fold-out .sidebar { position: absolute; inset: 0; width: auto !important; }
 
 /* The foot's order, whoever draws each (Side.swift:1706-1747): the space's
@@ -357,8 +364,8 @@
 .foot > .fetch-door { order: 5; }
 .foot > .fullscreen-clock {
   order: 6; margin-left: auto;
-  font-size: var(--fs-detail); font-variant-numeric: tabular-nums; font-weight: 500;
-  color: var(--ink); opacity: .62; padding: 0 4px; line-height: 26px;
+  font-family: var(--font-mono); font-size: var(--fs-detail); font-variant-numeric: tabular-nums; font-weight: 500;
+  color: var(--secondary); padding: 0 4px; line-height: 26px;
   user-select: none; pointer-events: none; white-space: nowrap;
 }
 .foot.up > .fetch-door { order: 2; }

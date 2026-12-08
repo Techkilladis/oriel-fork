@@ -182,7 +182,7 @@ export function Row(p: { tab: TabView; grouped?: boolean; pinned?: boolean; pair
         </Show>
       </div>
       <div class="body">
-        <Show when={!t().empty}><Mark tab={{ ...t(), label: label(t()) }} size={markSize()} dim={putAway() || dim()} /></Show>
+        <Show when={!t().empty} fallback={<span class="tab-dot" aria-hidden="true" />}><Mark tab={{ ...t(), label: label(t()) }} size={markSize()} dim={putAway() || dim()} /></Show>
         <Show when={t().shy}><G.eyeSlash pt={9} class="sign" /></Show>
         <Show when={t().capturing}><G.record pt={10} class="sign rec" /></Show>
         <Show when={isEditing()} fallback={<>
@@ -194,6 +194,7 @@ export function Row(p: { tab: TabView; grouped?: boolean; pinned?: boolean; pair
         </>}>
           <RenameField initial={t().name || label(t())} done={name => { if (name !== null) void cmd({ do: 'tab.rename', id: t().id, name: name || null }); setEditing(null) }} />
         </Show>
+        <Show when={live() && !t().empty && !addressing() && !isEditing() && !status()}><span class="tab-dot" aria-hidden="true" /></Show>
         {/* Ctrl held: the number Ctrl+1-9 gives it (Side.swift:2181), 28 from the end */}
         <Show when={!addressing() && state.tabHints?.[t().id]}>{n => <span class="hint-number" classList={{ beside: status() }}>{n()}</span>}</Show>
         <Show when={status() && !addressing()}>

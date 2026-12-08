@@ -25,7 +25,8 @@ export function FoldLayer(p: { layer: OverlayLayer }) {
   const width = () => (state.sidebar.icons ? 52 : state.sidebar.width)
   const height = () => (pref('tabs.compact', false) ? 36 : 52)
   const r = () => (state.frame?.kind === 'drawn' && state.frame.state === 'free' ? 17.5 : 0)
-  const corners = () => (strip() ? `${r()}px ${r()}px 0 0` : state.sidebar.side === 'right' ? `0 ${r()}px ${r()}px 0` : `${r()}px 0 0 ${r()}px`)
+  const inner = 'var(--radius-lg)'
+  const corners = () => (strip() ? `${r()}px ${r()}px ${inner} ${inner}` : state.sidebar.side === 'right' ? `${inner} ${r()}px ${r()}px ${inner}` : `${r()}px ${inner} ${inner} ${r()}px`)
   const away = () => (strip() ? `translateY(${-height()}px)` : `translateX(${state.sidebar.side === 'right' ? width() : -width()}px)`)
   const timing = (out: boolean) => {
     if (pref('motion.instant', false)) return { duration: 0, easing: 'linear' }
@@ -55,7 +56,7 @@ export function FoldLayer(p: { layer: OverlayLayer }) {
   }, { defer: true }))
   return (
     <div ref={el} class="fold-out on-frame" data-tabs-ui="fold" classList={{ right: !strip() && state.sidebar.side === 'right', top: strip() }}
-      style={{ width: strip() ? undefined : `${width()}px`, height: strip() ? `${height()}px` : undefined, 'border-radius': corners(), overflow: 'hidden' }}>
+      style={{ width: strip() ? undefined : `${width()}px`, 'max-width': strip() ? undefined : 'calc(100vw - 16px)', height: strip() ? `${height()}px` : undefined, 'border-radius': corners(), overflow: 'hidden' }}>
       <Show when={strip()} fallback={<Column />}><TabBar /></Show>
       {/* The tabs folded in a window: the page fills it, the window's buttons come down with the strip. */}
       <Show when={strip() && state.chrome === 'windows' && capBand()}><CaptionButtons /></Show>

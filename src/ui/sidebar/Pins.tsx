@@ -66,7 +66,7 @@ export function PinGrid(p: { squares: TabView[]; width: number; still: boolean; 
         const c = () => cellOf(t().id)
         return (
           <Show when={c()}>
-            <div class="pin-ghost" style={{ transform: `translate(${c()!.x}px, ${c()!.y}px)`, width: `${c()!.w}px`, height: `${c()!.h}px`, 'border-radius': `${Math.min(c()!.w, c()!.h) * 9 / 34}px` }}>
+            <div class="pin-ghost" style={{ transform: `translate(${c()!.x}px, ${c()!.y}px)`, width: `${c()!.w}px`, height: `${c()!.h}px`, 'border-radius': `${+(Math.min(c()!.w, c()!.h) * 8 / 34).toFixed(2)}px` }}>
               <Mark tab={{ ...t(), label: label(t()) }} size={Math.min(c()!.w, c()!.h) * 16 / 34} />
             </div>
           </Show>
@@ -99,7 +99,7 @@ function Square(p: { tab: TabView; cell: { x: number; y: number; w: number; h: n
     <div ref={el} class="square" data-tab={p.leaving ? undefined : t().id} data-pin={t().pinID}
       classList={{ live: live(), picked: picked(t().id), asleep: t().asleep, carried: carried(), faded: carried() && !!carry()?.faded, gliding: p.gliding, leaving: !!p.leaving }}
       // `translate`, so the scale of coming and going stays in its cell.
-      style={{ translate: pos(), width: `${p.cell.w}px`, height: `${p.cell.h}px`, '--r': `${scale() * 9 / 34}px` }}
+      style={{ translate: pos(), width: `${p.cell.w}px`, height: `${p.cell.h}px`, '--r': `${+(scale() * 8 / 34).toFixed(2)}px` }}
       title={label(t())}
       onPointerDown={e => {
         if (e.button !== 0 || lettering()) return
