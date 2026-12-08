@@ -6,11 +6,14 @@
 .home-bg { position: absolute; inset: 0; overflow: hidden; background: var(--ground); pointer-events: none; border-radius: inherit; }
 .home-bg-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .home-bg-veil { position: absolute; inset: 0; background: var(--ground); }
+.blank-night { position: absolute; inset: 0; border-radius: inherit; background: var(--ground); pointer-events: none; }
 
 /* on the blank tab: the card's own corners; the breath stops over a theme
    (Omnibox.swift UnlessThemed: "the wall moves the eye already") */
-.empty-page:has(> .blank-wall) { border-radius: inherit; }
-.empty-page:has(> .blank-wall:not([data-shown="off"])) .field-breath { display: none; }
+.empty-page:has(> .blank-wall),
+.empty-page:has(> .blank-night) { border-radius: inherit; }
+.empty-page:has(> .blank-wall:not([data-shown="off"])) .field-breath,
+.empty-page:has(> .blank-night) .field-breath { display: none; }
 
 /* the door to Settings: the column's door (26, radius 8, muted, ink 70% on
    the hover grey), 14 in from the card's bottom right corner */

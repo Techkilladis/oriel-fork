@@ -29,9 +29,11 @@ export const defaults = {
   'home.tuning': '',
   'home.shuffle': false,
   'canopy.palette': 'linen',
-  'canopy.sound': 'rain',
+  'canopy.scene': 'daylight',
+  'canopy.scrim': 'balanced',
   'canopy.use24h': true,
-  'canopy.particles': true,
+  'canopy.focusIntention': '',
+  'canopy.focusAnchor': true,
   // Appearance › Light and dark
   'look': 'system', // light | dark | system
   /** Text size of Oriel's own interface and pages, 1 to 1.4 (Settings › Appearance › Text size). */

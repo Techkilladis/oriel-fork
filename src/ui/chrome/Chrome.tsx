@@ -135,7 +135,7 @@ export function ChromeRoot() {
         <div class="card" ref={slot} classList={{ stage: !!split() }}>
           <Show when={split()} fallback={<>
             <Show when={activeTab()?.empty}>
-              <div class="empty-page" classList={{ "harbor-home": !activeTab()?.shy }}>
+              <div class="empty-page" classList={{ "harbor-home": !activeTab()?.shy, "private-page": !!activeTab()?.shy }}>
                 <For each={outlet('blank.under')}>{C => <C />}</For>
                 <Show when={!activeTab()?.shy} fallback={<Field place="page" />}>
                   <HarborHome />

@@ -4,8 +4,8 @@
 ## New
 
 - **Natural Color Themes across Daylight & Dusk.** Switch seamlessly between four calm, high-contrast organic palettes—Linen & Stone, Botanical Mist, Cedar & Clay, and Vellum & Ink—with instant Daylight, Dusk, and Auto appearance switching across the New Tab page and browser chrome.
-- **Redesigned Browser Home & Theme Switcher.** Added an anchored Natural Theme & Atmosphere popover directly on the New Tab utility rail with live theme swatches, paper grid and 24-hour clock toggles, ambient soundscapes (Soft Rain, Forest Wind, River Mist, Night Crickets), and subtle keyboard shortcut hints.
-- **Refined Focus Workspace & Home Grid.** Improved `Home Grid` tiles with clean in-flow layout, a helpful empty state for first-run tabs, and an updated Focus timer card with inline ambient sound controls and smooth progress tracking.
+- **Sunlit Study New Tab & Atmosphere Picker.** Introduced bundled *Sunlit Study* photography across Daylight, Evening, Night, and Rain variations with smooth backdrop crossfades, calibrated radial scrim presets (`Soft`, `Balanced`, `Crisp`), 12-hour or 24-hour clock switching, and quiet Night Linen & Stone private tabs.
+- **Synced Focus Intention & Home Grid.** Added an inline Focus intention bar on the Overview surface that stays synced with Focus mode, alongside a responsive 4-column `Home Grid` with monochrome site icon boxes and a sliding `New Tab Dock`.
 - **Consent-first updates & auto-minimizing downloads.** Pane asks before downloading an update, and the downloads peek automatically minimizes after 5 seconds.
 - **Relevant What's New after updating.** Post-update What's New shows only the release notes for the versions you updated across, written in clear, user-facing language.
 
