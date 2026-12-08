@@ -9,6 +9,7 @@ import { Dynamic } from 'solid-js/web'
 import '@fontsource-variable/plus-jakarta-sans'
 import '../shared/tokens.css'
 import './app.css'
+import './lib/plates.css'
 import { pageFor } from './lib/registry'
 import { resolveLook, syncRootTheme } from './lib/theme'
 

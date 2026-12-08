@@ -3,9 +3,9 @@
 
 .dd-button {
   display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
-  height: 26px; padding: 0 8px 0 10px; border-radius: var(--radius-sm);
+  height: 26px; padding: 0 8px 0 10px; border-radius: var(--radius-md);
   font: inherit; font-size: 12.5px; letter-spacing: var(--tracking-ui); color: var(--ink);
-  background: var(--ground-elevated);
+  background: var(--card-solid);
   box-shadow: inset 0 0 0 1px var(--hairline);
   transition: background-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
   white-space: nowrap; text-align: left; cursor: default;
@@ -13,34 +13,34 @@
 @media (hover: hover) and (pointer: fine) {
   .dd-button:hover:not(:disabled), .dd-button.open { background: var(--hover); }
 }
-.dd-button:active:not(:disabled) { transform: scale(.96); }
+.dd-button:active:not(:disabled) { transform: scale(.97); }
 .dd-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dd-button:disabled { opacity: .4; }
-.dd-button.small { height: 24px; font-size: 11.5px; padding: 0 8px 0 10px; border-radius: var(--radius-sm); }
+.dd-button.small { height: 24px; font-size: 11.5px; padding: 0 8px 0 10px; border-radius: var(--radius-md); }
 .dd-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .dd-arrows { flex: none; color: var(--muted); }
 
-/* The list: the rebuilt menu (SiteCard.swift MenuMetrics), on the app's ground. */
+/* The list: unified 14px plate with trigger-anchored origin, 8px rows */
 .dd-list {
   position: fixed; z-index: 1000; box-sizing: border-box;
-  padding: 5px 0; border-radius: var(--menu-radius); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
-  background: var(--ground-elevated); color: var(--ink);
-  box-shadow: 0 0 0 1px var(--hairline), var(--list-shadow);
+  padding: 5px 0; border-radius: var(--radius-xl); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  background: var(--card-solid); color: var(--ink);
+  border: 1px solid var(--hairline); box-shadow: var(--shadow-lg);
   font-family: var(--font-ui); font-size: 13px; line-height: 16px; letter-spacing: var(--tracking-ui);
   white-space: nowrap; user-select: none; cursor: default;
-  opacity: 0; transform: scale(.96) translateY(-2px); transform-origin: top center;
+  opacity: 0; transform: scale(.97) translateY(-2px); transform-origin: var(--plate-origin, top left);
+  animation: none;
 }
 .dd-list::-webkit-scrollbar { display: none; }
 .dd-list.placed {
   opacity: 1; transform: none;
-  transition: opacity var(--dur-popover) var(--ease-out), transform var(--dur-popover) var(--ease-out);
+  transition: opacity var(--dur-popover-in) var(--ease-out), transform var(--dur-popover-in) var(--ease-out);
 }
-.dd-list.placed.leaving { opacity: 0; transform: scale(.98); transition: opacity var(--dur-exit) var(--ease-out), transform var(--dur-exit) var(--ease-out); }
-:root[data-look="dark"] .dd-list { box-shadow: 0 0 0 1px var(--hairline), var(--list-shadow); }
+.dd-list.placed.leaving { opacity: 0; transform: scale(.97); transition: opacity var(--dur-popover-out) var(--ease-out), transform var(--dur-popover-out) var(--ease-out); }
 .dd-list.small { font-size: 12.5px; }
 
 .dd-row {
-  position: relative; height: 24px; margin: 0 5px; padding: 0 12px 0 22px; border-radius: var(--menu-highlight-radius);
+  position: relative; height: 24px; margin: 0 5px; padding: 0 12px 0 22px; border-radius: var(--radius-md);
   display: flex; align-items: center;
 }
 .dd-row.hot { background: var(--wash); }
@@ -51,7 +51,10 @@
 .dd-sep::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
 
 @media (prefers-reduced-motion: reduce) {
-  .dd-list, .dd-list.placed, .dd-list.placed.leaving { transition: none; transform: none; }
+  .dd-list { transform: none; }
+  .dd-list.placed { transition: opacity var(--dur-popover-in) var(--ease-out); }
+  .dd-list.placed.leaving { transform: none; transition: opacity var(--dur-popover-out) var(--ease-out); }
+  .dd-button:active:not(:disabled) { transform: none; }
 }
 
 /* Room for descenders under a cut value (settings.css says why). */

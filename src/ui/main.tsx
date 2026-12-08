@@ -2,6 +2,7 @@ import { render } from 'solid-js/web'
 import '@fontsource-variable/plus-jakarta-sans'
 import '../shared/tokens.css'
 import './app.css'
+import './lib/plates.css'
 import { connect } from './lib/store'
 
 // Every module's register.ts(x): layers, outlets, keys.

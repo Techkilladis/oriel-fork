@@ -92,7 +92,7 @@ function place(p: Peek): void {
   // Above the overlay, so the page takes its own clicks and keys.
   if (!kids.includes(p.view) || kids[kids.length - 1] !== p.view) c.base.contentView.addChildView(p.view)
   p.view.setBounds(r)
-  p.view.setBorderRadius(12)
+  p.view.setBorderRadius(14)
   c.mark('peek')
 }
 

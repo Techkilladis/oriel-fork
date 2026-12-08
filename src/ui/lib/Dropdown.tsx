@@ -43,7 +43,7 @@ export function Dropdown<T extends string | number>(p: {
   const [open, setOpen] = createSignal(false)
   const [leaving, setLeaving] = createSignal(false)
   const [hot, setHot] = createSignal(-1)
-  const [place, setPlace] = createSignal<{ x: number; y: number; w: number; maxH: number } | null>(null)
+  const [place, setPlace] = createSignal<{ x: number; y: number; w: number; maxH: number; origin: string } | null>(null)
   const rows = () => p.options.map(rowOf)
   const chosen = () => rows().findIndex(r => r !== null && r.value === p.value)
   const shown = () => rows()[chosen()]?.label ?? ''
@@ -65,7 +65,9 @@ export function Dropdown<T extends string | number>(p: {
     let y = b.top + b.height / 2 - (top(at) + DD.ROW / 2)
     x = Math.min(Math.max(margin, x), room.w - margin - w)
     y = Math.min(Math.max(margin, y), room.h - margin - maxH)
-    setPlace({ x, y, w, maxH })
+    const ox = Math.round(Math.max(12, Math.min(b.left - x + b.width / 2, w - 12)))
+    const oy = Math.round(Math.max(12, Math.min(b.top - y + b.height / 2, maxH - 12)))
+    setPlace({ x, y, w, maxH, origin: `${ox}px ${oy}px` })
   }
 
   let shut = 0
@@ -185,8 +187,8 @@ export function Dropdown<T extends string | number>(p: {
       </button>
       <Show when={open()}>
         <Portal>
-          <div ref={list} id={id} class="dd-list" classList={{ placed: !!place(), leaving: leaving(), small: p.size === 'small' }} role="listbox" aria-label={p.label}
-            style={place() ? { left: `${place()!.x}px`, top: `${place()!.y}px`, 'min-width': `${place()!.w}px`, 'max-height': `${place()!.maxH}px` } : { left: '-9999px', top: '0px' }}
+          <div ref={list} id={id} class="dd-list plate" classList={{ placed: !!place(), leaving: leaving(), small: p.size === 'small' }} role="listbox" aria-label={p.label}
+            style={place() ? { left: `${place()!.x}px`, top: `${place()!.y}px`, 'min-width': `${place()!.w}px`, 'max-height': `${place()!.maxH}px`, '--plate-origin': place()!.origin } : { left: '-9999px', top: '0px' }}
             onPointerLeave={() => setHot(-1)}>
             <For each={rows()}>{(r, i) => (
               <Show when={r} fallback={<div class="dd-sep" role="separator" />}>

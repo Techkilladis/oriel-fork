@@ -35,6 +35,7 @@ export function Menu(p: {
   const [hot, setHot] = createSignal(-1)
   const [open, setOpen] = createSignal<{ index: number; top: number; left: number; right: number } | null>(null)
   const [pos, setPos] = createSignal({ x: p.at.x, y: p.at.y })
+  const [origin, setOrigin] = createSignal(p.beside ? 'top left' : 'top left')
   const [keysHere, setKeysHere] = createSignal(p.keys ?? true)
   let timer = 0
 
@@ -47,12 +48,15 @@ export function Menu(p: {
     const w = el.offsetWidth, h = el.offsetHeight
     let x = p.at.x, y = p.at.y
     const edge = p.edge ?? 4
+    let ox: 'left' | 'right' = 'left'
+    let oy: 'top' | 'bottom' = 'top'
     if (p.beside) {
       x = p.beside.right - 4
-      if (x + w > p.room.w - 4) x = Math.max(edge, p.beside.left - w + 4)
+      if (x + w > p.room.w - 4) { x = Math.max(edge, p.beside.left - w + 4); ox = 'right' }
       y = p.at.y - PAD
-    } else if (x + w > p.room.w - 4) x = Math.max(edge, x - w)
-    if (y + h > p.room.h - 4) y = Math.max(edge, p.room.h - 4 - h)
+    } else if (x + w > p.room.w - 4) { x = Math.max(edge, x - w); ox = 'right' }
+    if (y + h > p.room.h - 4) { y = Math.max(edge, p.room.h - 4 - h); oy = 'bottom' }
+    setOrigin(`${oy} ${ox}`)
     setPos({ x, y })
   })
   onCleanup(() => clearTimeout(timer))
@@ -104,8 +108,8 @@ export function Menu(p: {
 
   return (
     <>
-      <div ref={el} class="menu" classList={{ 'with-icons': icons(), 'with-checks': checks() }} role="menu"
-        style={{ left: `${pos().x}px`, top: `${pos().y}px` }}
+      <div ref={el} class="menu plate" classList={{ 'with-icons': icons(), 'with-checks': checks() }} role="menu"
+        style={{ left: `${pos().x}px`, top: `${pos().y}px`, '--plate-origin': origin() }}
         onPointerLeave={() => { if (!open()) setHot(-1) }}>
         <For each={p.entries}>{(e, i) => (
           <Show when={!e.separator} fallback={<div class="menu-sep" />}>
