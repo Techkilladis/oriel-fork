@@ -1,19 +1,19 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { defaults } from '../src/shared/prefs.ts'
 import {
   CANOPY_PREF_KEYS,
   createNewTabStore,
   FOCUS_DURATIONS,
-  getGreeting,
   NATURAL_PALETTES,
   NEW_TAB_DOCK_TABS,
-  SOUND_OPTIONS,
+  SCENE_VARIANTS,
+  SCRIM_OPTIONS,
 } from '../src/ui/themes/newTabStore.ts'
 
 function makeStore() {
   const prefsMap = new Map<string, unknown>()
-  const audioCalls: string[] = []
   let nowMs = 1_700_000_000_000
   let changes = 0
 
@@ -22,12 +22,6 @@ function makeStore() {
       get: <T>(key: string) => prefsMap.get(key) as T | undefined,
       set: (key, value) => { prefsMap.set(key, value) },
     },
-    audio: {
-      start: (w) => { audioCalls.push(`start:${w}`) },
-      updateWeather: (w) => { audioCalls.push(`weather:${w}`) },
-      stop: () => { audioCalls.push('stop') },
-      playChime: () => { audioCalls.push('chime') },
-    },
     now: () => nowMs,
     onChange: () => { changes++ },
   })
@@ -35,7 +29,6 @@ function makeStore() {
   return {
     store,
     prefsMap,
-    audioCalls,
     getChanges: () => changes,
     advance: (ms: number) => { nowMs += ms },
   }
@@ -57,53 +50,72 @@ function contrastRatio(a: string, b: string): number {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
 }
 
-describe('Natural Sanctuary NewTabStore', () => {
-  it('manages natural color palettes, ambient soundscapes, clock format, and paper grid preferences', () => {
-    const { store, audioCalls } = makeStore()
+describe('Sunlit Study NewTabStore', () => {
+  it('persists SceneVariant, ScrimCalm, 12H/24H clock, Focus anchor visibility, and synced Focus intention', () => {
+    const { store, prefsMap, getChanges } = makeStore()
 
     assert.deepEqual(NEW_TAB_DOCK_TABS, ['overview', 'focus'])
     assert.deepEqual(NATURAL_PALETTES.map(p => p.id), ['linen', 'mist', 'cedar', 'vellum'])
-    assert.deepEqual(SOUND_OPTIONS.map(s => s.id), ['rain', 'clear', 'fog', 'starlight'])
+    assert.deepEqual(SCENE_VARIANTS.map(s => s.id), ['daylight', 'evening', 'night', 'rain'])
+    assert.deepEqual(SCRIM_OPTIONS.map(s => s.id), ['soft', 'balanced', 'crisp'])
+
     assert.equal(CANOPY_PREF_KEYS.palette, 'canopy.palette')
-    assert.equal(CANOPY_PREF_KEYS.sound, 'canopy.sound')
+    assert.equal(CANOPY_PREF_KEYS.scene, 'canopy.scene')
+    assert.equal(CANOPY_PREF_KEYS.scrim, 'canopy.scrim')
+    assert.equal(CANOPY_PREF_KEYS.use24h, 'canopy.use24h')
+    assert.equal(CANOPY_PREF_KEYS.focusIntention, 'canopy.focusIntention')
+    assert.equal(CANOPY_PREF_KEYS.focusAnchor, 'canopy.focusAnchor')
+    assert.equal('sound' in CANOPY_PREF_KEYS, false)
+    assert.equal('particles' in CANOPY_PREF_KEYS, false)
+
+    assert.equal(defaults['canopy.scene'], 'daylight')
+    assert.equal(defaults['canopy.scrim'], 'balanced')
+    assert.equal(defaults['canopy.use24h'], true)
+    assert.equal(defaults['canopy.focusIntention'], '')
+    assert.equal(defaults['canopy.focusAnchor'], true)
+    assert.equal('canopy.sound' in defaults, false)
+    assert.equal('canopy.particles' in defaults, false)
+    assert.equal(existsSync(new URL('../src/ui/themes/canopyAudio.ts', import.meta.url)), false)
 
     assert.equal(store.getPalette(), 'linen')
-    assert.equal(store.getSound(), 'rain')
+    assert.equal(store.getScene(), 'daylight')
+    assert.equal(store.getScrim(), 'balanced')
     assert.equal(store.getUse24h(), true)
-    assert.equal(store.getParticles(), true)
+    assert.equal(store.getShowFocusAnchor(), true)
+    assert.equal(store.getIntention(), '')
+    assert.equal(store.getTimer().intention, '')
 
-    store.setPalette('cedar')
-    assert.equal(store.getPalette(), 'cedar')
+    store.setScene('evening')
+    assert.equal(store.getScene(), 'evening')
+    assert.equal(prefsMap.get('canopy.scene'), 'evening')
 
-    store.setSound('fog')
-    assert.equal(store.getSound(), 'fog')
-
-    store.toggleAmbient()
-    assert.equal(store.isAmbientOn(), true)
-    assert.deepEqual(audioCalls, ['start:fog'])
-
-    // Switching sound while active updates live audio engine
-    store.setSound('starlight')
-    assert.deepEqual(audioCalls, ['start:fog', 'weather:starlight'])
-
-    store.toggleAmbient()
-    assert.equal(store.isAmbientOn(), false)
-    assert.deepEqual(audioCalls, ['start:fog', 'weather:starlight', 'stop'])
+    store.setScrim('crisp')
+    assert.equal(store.getScrim(), 'crisp')
+    assert.equal(prefsMap.get('canopy.scrim'), 'crisp')
 
     store.setUse24h(false)
-    store.setParticles(false)
     assert.equal(store.getUse24h(), false)
-    assert.equal(store.getParticles(), false)
+    assert.equal(prefsMap.get('canopy.use24h'), false)
+
+    store.setShowFocusAnchor(false)
+    assert.equal(store.getShowFocusAnchor(), false)
+    assert.equal(prefsMap.get('canopy.focusAnchor'), false)
+
+    store.setIntention('Finalize Sunlit Study layout')
+    assert.equal(store.getIntention(), 'Finalize Sunlit Study layout')
+    assert.equal(store.getTimer().intention, 'Finalize Sunlit Study layout')
+    assert.equal(prefsMap.get('canopy.focusIntention'), 'Finalize Sunlit Study layout')
+    assert.ok(getChanges() >= 5)
+
+    // Invalid persisted values fall back cleanly
+    prefsMap.set('canopy.scene', 'unknown')
+    prefsMap.set('canopy.scrim', 'unknown')
+    assert.equal(store.getScene(), 'daylight')
+    assert.equal(store.getScrim(), 'balanced')
   })
 
-  it('produces calm time-of-day greetings without emoji', () => {
-    assert.equal(getGreeting(7), 'Good morning.')
-    assert.equal(getGreeting(14), 'Good afternoon.')
-    assert.equal(getGreeting(21), 'Good evening.')
-  })
-
-  it('tracks focus timer countdown, pause, completion chime, and reset', () => {
-    const { store, audioCalls, advance } = makeStore()
+  it('tracks focus timer countdown, pause, completion, and reset', () => {
+    const { store, advance } = makeStore()
 
     assert.deepEqual(store.timerStatus(), { running: false, digits: '25:00' })
     store.toggleTimer()
@@ -124,7 +136,6 @@ describe('Natural Sanctuary NewTabStore', () => {
     assert.equal(store.tickTimer(), true)
     assert.deepEqual(store.timerStatus(), { running: false, digits: '00:00' })
     assert.equal(store.getNotice(), 'Focus session complete.')
-    assert.deepEqual(audioCalls, ['chime'])
 
     store.resetTimer('break')
     assert.deepEqual(store.timerStatus(), { running: false, digits: '05:00' })
@@ -184,27 +195,80 @@ describe('Natural Sanctuary UI, WCAG Contrast, and Design System Contract', () =
     }
   })
 
-  it('enforces in-flow HomeGrid, accessible Focus Timer, Natural Theme switcher, and zero Apple blue', () => {
+  it('enforces Sunlit Study UI contracts, monochrome HomeGrid, quiet Night private tabs, and zero banned clutter', () => {
     const home = readFileSync(new URL('../src/ui/themes/HarborHome.tsx', import.meta.url), 'utf8')
     const timer = readFileSync(new URL('../src/ui/themes/HarborTimer.tsx', import.meta.url), 'utf8')
     const harborCss = readFileSync(new URL('../src/ui/themes/harbor.css', import.meta.url), 'utf8')
+    const homeGrid = readFileSync(new URL('../src/ui/tabs/HomeGrid.tsx', import.meta.url), 'utf8')
+    const privateNote = readFileSync(new URL('../src/ui/tabs/PrivateNote.tsx', import.meta.url), 'utf8')
+    const tabsCss = readFileSync(new URL('../src/ui/tabs/tabs.css', import.meta.url), 'utf8')
     const tokensCss = readFileSync(new URL('../src/shared/tokens.css', import.meta.url), 'utf8')
     const blank = readFileSync(new URL('../src/ui/themes/Blank.tsx', import.meta.url), 'utf8')
     const designMd = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8')
 
+    // Bundled Sunlit Study scene photos
+    for (const file of ['sunlit-study.jpg', 'sunlit-evening.jpg', 'sunlit-night.jpg', 'sunlit-rain.jpg']) {
+      assert.equal(existsSync(new URL(`../src/ui/themes/assets/${file}`, import.meta.url)), true, `Missing bundled scene ${file}`)
+      assert.ok(home.includes(file), `HarborHome.tsx should reference ${file}`)
+    }
+
+    // Dual-layer backdrop, radial scrim, period-free headline, anchor bar, dock, and HomeGrid
+    assert.match(home, /harbor-scene-backdrop/)
+    assert.match(home, /harbor-scene-scrim/)
+    assert.match(home, /Sunlit Study ·/)
+    assert.match(home, /harbor-anchor-pill/)
+    assert.match(home, /harbor-anchor-input/)
+    assert.match(home, /harbor-anchor-begin/)
     assert.match(home, /<HomeGrid\s+flow\s*\/>/)
-    assert.match(home, /Natural theme/)
+    assert.match(home, /harbor-dock-indicator/)
     assert.match(home, /Overview/)
     assert.match(home, /Focus/)
+    assert.match(home, /stroke-width="1\.5"/)
     assert.match(home, /cmd\(\{\s*do:\s*'app\.settings'\s*\}\)/)
-    assert.match(blank, /cmd\(\{\s*do:\s*'app\.settings'\s*\}\)/)
 
+    // Removed clutter from HarborHome & HarborTimer
+    assert.equal(/Ambient sound|canopy-ambient-btn|toggleAmbient|SOUND_OPTIONS|Paper grid|data-grid|getParticles|harbor-hints|Quick jump|getGreeting|sparkle/i.test(home), false)
+    assert.equal(/Ambient sound|harbor-focus-sound|toggleAmbient|SOUND_OPTIONS|sparkle/i.test(timer), false)
+
+    // Focus timer synced intention & accessibility
     assert.match(timer, /for="harbor-focus-intention"/)
+    assert.match(timer, /newTabStore\.setIntention/)
     assert.match(timer, /scaleX\(/)
     assert.match(timer, /role="status"/)
 
+    // Monochrome 1.5px-stroke SVG HomeGrid tiles in 32px neutral --frame boxes
+    assert.match(homeGrid, /stroke-width="1\.5"/)
+    assert.equal(/<img\s/.test(homeGrid), false)
+    assert.match(tabsCss, /width:\s*32px;\s*\r?\n\s*height:\s*32px;/)
+    assert.match(tabsCss, /min-height:\s*64px;/)
+    assert.match(tabsCss, /background:\s*var\(--card\);/)
+    assert.match(tabsCss, /background:\s*var\(--frame\);/)
+    assert.match(tabsCss, /@media\s*\(max-width:\s*680px\)/)
+    assert.match(tabsCss, /@media\s*\(max-width:\s*360px\)/)
+
+    // Quiet Night (Dusk) Linen & Stone Private/Shy blank tabs with zero murals or stickers
+    assert.match(blank, /cmd\(\{\s*do:\s*'app\.settings'\s*\}\)/)
+    assert.equal(/HomeBackground|walls|stickers/i.test(blank), false)
+    assert.match(privateNote, /A tab that keeps nothing/)
+    assert.match(tabsCss, /private-page/)
+    assert.match(tabsCss, /#151917/)
+    assert.match(tabsCss, /#222926/)
+    assert.match(tabsCss, /#84A98C/)
+
+    // Harbor CSS motion, scrim, tabular-nums, unified focus-within, responsive grid, a11y
+    assert.match(harborCss, /400ms\s+var\(--ease-out\)/)
+    assert.match(harborCss, /radial-gradient\(/)
+    assert.match(harborCss, /data-scrim="soft"/)
+    assert.match(harborCss, /data-scrim="crisp"/)
+    assert.match(harborCss, /tabular-nums/)
+    assert.match(harborCss, /:focus-within/)
+    assert.match(harborCss, /outline:\s*none/)
+    assert.match(harborCss, /@container\s*\(max-width:\s*680px\)/)
+    assert.match(harborCss, /@container\s*\(max-width:\s*360px\)/)
     assert.match(harborCss, /prefers-reduced-motion:\s*reduce/)
     assert.match(harborCss, /prefers-reduced-transparency:\s*reduce/)
+    assert.equal(/data-grid|harbor-hints|canopy-ambient-btn/i.test(harborCss), false)
+
     assert.match(tokensCss, /forced-colors:\s*active/)
     assert.equal(/#007aff/i.test(tokensCss), false)
     assert.equal(/#007aff/i.test(harborCss), false)

@@ -1,10 +1,10 @@
-import type { CanopyWeather } from './canopyAudio'
-
 export type NewTabView = 'overview' | 'focus'
 export const NEW_TAB_DOCK_TABS = ['overview', 'focus'] as const
 export type FocusMode = 'focus15' | 'focus25' | 'focus45' | 'break'
 export type NaturalPaletteId = 'linen' | 'mist' | 'cedar' | 'vellum'
 export type LookPreference = 'system' | 'light' | 'dark'
+export type SceneVariant = 'daylight' | 'evening' | 'night' | 'rain'
+export type ScrimCalm = 'soft' | 'balanced' | 'crisp'
 
 export interface NaturalPaletteMeta {
   id: NaturalPaletteId
@@ -50,11 +50,24 @@ export const NATURAL_PALETTES: readonly NaturalPaletteMeta[] = [
   },
 ] as const
 
-export const SOUND_OPTIONS: readonly { id: CanopyWeather; label: string }[] = [
-  { id: 'rain', label: 'Soft Rain' },
-  { id: 'clear', label: 'Forest Wind' },
-  { id: 'fog', label: 'River Mist' },
-  { id: 'starlight', label: 'Night Crickets' },
+export interface SceneVariantMeta {
+  id: SceneVariant
+  name: string
+  subtitle: string
+  look: 'light' | 'dark'
+}
+
+export const SCENE_VARIANTS: readonly SceneVariantMeta[] = [
+  { id: 'daylight', name: 'Daylight', subtitle: 'Morning study', look: 'light' },
+  { id: 'evening', name: 'Evening', subtitle: 'Golden sunset', look: 'light' },
+  { id: 'night', name: 'Night', subtitle: 'Lamp & indigo', look: 'dark' },
+  { id: 'rain', name: 'Rain', subtitle: 'Rainy window', look: 'light' },
+] as const
+
+export const SCRIM_OPTIONS: readonly { id: ScrimCalm; label: string }[] = [
+  { id: 'soft', label: 'Soft' },
+  { id: 'balanced', label: 'Balanced' },
+  { id: 'crisp', label: 'Crisp' },
 ] as const
 
 export const FOCUS_DURATIONS: Record<FocusMode, number> = {
@@ -66,30 +79,23 @@ export const FOCUS_DURATIONS: Record<FocusMode, number> = {
 
 export const CANOPY_PREF_KEYS = {
   use24h: 'canopy.use24h',
-  particles: 'canopy.particles',
   palette: 'canopy.palette',
-  sound: 'canopy.sound',
+  scene: 'canopy.scene',
+  scrim: 'canopy.scrim',
+  focusIntention: 'canopy.focusIntention',
+  focusAnchor: 'canopy.focusAnchor',
 } as const
-
-export function getGreeting(hour: number): string {
-  if (hour >= 5 && hour < 12) return 'Good morning.'
-  if (hour >= 12 && hour < 17) return 'Good afternoon.'
-  return 'Good evening.'
-}
 
 export function isNaturalPalette(v: unknown): v is NaturalPaletteId {
   return v === 'linen' || v === 'mist' || v === 'cedar' || v === 'vellum'
 }
 
-export function isSoundOption(v: unknown): v is CanopyWeather {
-  return v === 'rain' || v === 'clear' || v === 'fog' || v === 'starlight'
+export function isSceneVariant(v: unknown): v is SceneVariant {
+  return v === 'daylight' || v === 'evening' || v === 'night' || v === 'rain'
 }
 
-export interface AudioPort {
-  start(weather: CanopyWeather): void
-  updateWeather(weather: CanopyWeather): void
-  stop(): void
-  playChime(): void
+export function isScrimCalm(v: unknown): v is ScrimCalm {
+  return v === 'soft' || v === 'balanced' || v === 'crisp'
 }
 
 export interface PrefsPort {
@@ -106,16 +112,22 @@ export interface TimerState {
 
 export interface NewTabStoreDeps {
   prefs: PrefsPort
-  audio: AudioPort
   now?: () => number
   onChange?: () => void
+}
+
+function readBoolPref(prefs: PrefsPort, key: string, fallback: boolean): boolean {
+  const raw = prefs.get<boolean | string>(key)
+  if (typeof raw === 'boolean') return raw
+  if (typeof raw === 'string') return raw !== 'false'
+  return fallback
 }
 
 export function createNewTabStore(deps: NewTabStoreDeps) {
   const now = deps.now ?? Date.now
   let view: NewTabView = 'overview'
-  let ambientOn = false
   let notice = ''
+  let intentionCache: string | null = null
   let timer: TimerState = {
     mode: 'focus25',
     remaining: FOCUS_DURATIONS.focus25,
@@ -126,10 +138,7 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   const emit = () => deps.onChange?.()
 
   function getUse24h(): boolean {
-    const raw = deps.prefs.get<boolean | string>(CANOPY_PREF_KEYS.use24h)
-    if (typeof raw === 'boolean') return raw
-    if (typeof raw === 'string') return raw !== 'false'
-    return true
+    return readBoolPref(deps.prefs, CANOPY_PREF_KEYS.use24h, true)
   }
 
   function setUse24h(value: boolean): void {
@@ -137,15 +146,12 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     emit()
   }
 
-  function getParticles(): boolean {
-    const raw = deps.prefs.get<boolean | string>(CANOPY_PREF_KEYS.particles)
-    if (typeof raw === 'boolean') return raw
-    if (typeof raw === 'string') return raw !== 'false'
-    return true
+  function getShowFocusAnchor(): boolean {
+    return readBoolPref(deps.prefs, CANOPY_PREF_KEYS.focusAnchor, true)
   }
 
-  function setParticles(value: boolean): void {
-    deps.prefs.set(CANOPY_PREF_KEYS.particles, value)
+  function setShowFocusAnchor(value: boolean): void {
+    deps.prefs.set(CANOPY_PREF_KEYS.focusAnchor, value)
     emit()
   }
 
@@ -159,14 +165,23 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     emit()
   }
 
-  function getSound(): CanopyWeather {
-    const raw = deps.prefs.get<unknown>(CANOPY_PREF_KEYS.sound)
-    return isSoundOption(raw) ? raw : 'rain'
+  function getScene(): SceneVariant {
+    const raw = deps.prefs.get<unknown>(CANOPY_PREF_KEYS.scene)
+    return isSceneVariant(raw) ? raw : 'daylight'
   }
 
-  function setSound(sound: CanopyWeather): void {
-    deps.prefs.set(CANOPY_PREF_KEYS.sound, sound)
-    if (ambientOn) deps.audio.updateWeather(sound)
+  function setScene(scene: SceneVariant): void {
+    deps.prefs.set(CANOPY_PREF_KEYS.scene, scene)
+    emit()
+  }
+
+  function getScrim(): ScrimCalm {
+    const raw = deps.prefs.get<unknown>(CANOPY_PREF_KEYS.scrim)
+    return isScrimCalm(raw) ? raw : 'balanced'
+  }
+
+  function setScrim(scrim: ScrimCalm): void {
+    deps.prefs.set(CANOPY_PREF_KEYS.scrim, scrim)
     emit()
   }
 
@@ -180,20 +195,21 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     emit()
   }
 
-  function isAmbientOn(): boolean {
-    return ambientOn
+  function getIntention(): string {
+    if (intentionCache !== null) return intentionCache
+    const persisted = deps.prefs.get<unknown>(CANOPY_PREF_KEYS.focusIntention)
+    return typeof persisted === 'string' ? persisted : timer.intention
   }
 
-  function toggleAmbient(): boolean {
-    ambientOn = !ambientOn
-    if (ambientOn) deps.audio.start(getSound())
-    else deps.audio.stop()
+  function setIntention(intention: string): void {
+    intentionCache = intention
+    timer = { ...timer, intention }
+    deps.prefs.set(CANOPY_PREF_KEYS.focusIntention, intention)
     emit()
-    return ambientOn
   }
 
   function getTimer(): TimerState {
-    return timer
+    return { ...timer, intention: getIntention() }
   }
 
   function getNotice(): string {
@@ -208,11 +224,6 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
 
   function resetTimer(mode: FocusMode): void {
     timer = { ...timer, mode, remaining: FOCUS_DURATIONS[mode], deadline: null }
-    emit()
-  }
-
-  function setIntention(intention: string): void {
-    timer = { ...timer, intention }
     emit()
   }
 
@@ -246,7 +257,6 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     if (remaining === 0) {
       timer = { ...timer, remaining, deadline: null }
       notice = timer.mode === 'break' ? 'Break complete.' : 'Focus session complete.'
-      deps.audio.playChime()
       emit()
       return true
     }
@@ -261,21 +271,22 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   return {
     getUse24h,
     setUse24h,
-    getParticles,
-    setParticles,
+    getShowFocusAnchor,
+    setShowFocusAnchor,
     getPalette,
     setPalette,
-    getSound,
-    setSound,
+    getScene,
+    setScene,
+    getScrim,
+    setScrim,
     getView,
     setView,
-    isAmbientOn,
-    toggleAmbient,
+    getIntention,
+    setIntention,
     getTimer,
     getNotice,
     timerStatus,
     resetTimer,
-    setIntention,
     setTimerNotice,
     toggleTimer,
     tickTimer,

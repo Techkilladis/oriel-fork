@@ -23,6 +23,7 @@ export function ChromeRoot() {
   let frameEl!: HTMLDivElement
   let roomEl: HTMLDivElement | undefined
   const [stageWidth, setStageWidth] = createSignal(0)
+  const [winWidth, setWinWidth] = createSignal(window.innerWidth)
   // studio/01 §8: the split the page with the keys belongs to.
   const split = () => state.splits.find(s => s.tabs.includes(state.activeID ?? ''))
 
@@ -53,11 +54,13 @@ export function ChromeRoot() {
 
   onMount(() => {
     setStageWidth(Math.round(slot.getBoundingClientRect().width))
+    setWinWidth(window.innerWidth)
+    const onWinResize = () => { setWinWidth(window.innerWidth); measure() }
     const ro = new ResizeObserver(measure)
     ro.observe(slot)
-    window.addEventListener('resize', measure)
+    window.addEventListener('resize', onWinResize)
     const unwire = wireFrame(frameEl)
-    onCleanup(() => { ro.disconnect(); window.removeEventListener('resize', measure); unwire() })
+    onCleanup(() => { ro.disconnect(); window.removeEventListener('resize', onWinResize); unwire() })
   })
   createEffect(() => {
     void state.activeID; void activeTab()?.empty; void state.sidebar.width; void state.sidebar.folded; void state.sidebar.layout; void state.sidebar.side; void state.sidebar.icons; void state.prefs?.['tabs.compact']; void state.maximized
@@ -86,7 +89,10 @@ export function ChromeRoot() {
   // Ctrl+S slides the column off the edge and back, the card's edge beside
   // it every frame, the page measured there each frame (slide.ts).
   const slide = foldSlide(() => measure())
-  const docked = () => (state.sidebar.icons ? 52 : state.sidebar.width)
+  const docked = () => {
+    const raw = state.sidebar.icons ? 52 : state.sidebar.width
+    return winWidth() > 0 && winWidth() < 560 ? Math.min(raw, Math.max(52, winWidth() - 280)) : raw
+  }
   const gap = () => (where() === 'fullScreen' && !pref('layout.cardsFullScreen') ? 0 : parseFloat(getComputedStyle(frameEl).getPropertyValue('--card-gap')) || 0)
   const side = () => {
     const o = slide.out()
@@ -135,7 +141,7 @@ export function ChromeRoot() {
         <div class="card" ref={slot} classList={{ stage: !!split() }}>
           <Show when={split()} fallback={<>
             <Show when={activeTab()?.empty}>
-              <div class="empty-page" classList={{ "harbor-home": !activeTab()?.shy }}>
+              <div class="empty-page" classList={{ "harbor-home": !activeTab()?.shy, "private-page": !!activeTab()?.shy }}>
                 <For each={outlet('blank.under')}>{C => <C />}</For>
                 <Show when={!activeTab()?.shy} fallback={<Field place="page" />}>
                   <HarborHome />

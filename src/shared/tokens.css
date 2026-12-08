@@ -513,7 +513,7 @@
 :root {
   --window-radius: 17.5px;
   --card-gap: 8px;
-  --card-radius: 10px;
+  --card-radius: var(--radius-lg);
   --window-edge: rgba(0,0,0,.20);
   --window-inner-edge: transparent;
   --window-shadow: 0 0 0 .5px var(--window-edge), 0 2px 6px rgba(0,0,0,.10), 0 16px 44px rgba(0,0,0,.26);

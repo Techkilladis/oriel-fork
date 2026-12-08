@@ -1,5 +1,5 @@
 import { createEffect, For, on, onCleanup, Show, type JSX } from 'solid-js'
-import { FOCUS_DURATIONS, SOUND_OPTIONS, type FocusMode } from './newTabStore'
+import { FOCUS_DURATIONS, type FocusMode } from './newTabStore'
 import { newTabStore, useNewTabRev } from './newTabInstance'
 
 const MODE_LABELS: { id: FocusMode; label: string }[] = [
@@ -17,8 +17,6 @@ export function HarborTimer(p: {
   const timer = () => { rev(); return newTabStore.getTimer() }
   const notice = () => { rev(); return newTabStore.getNotice() }
   const status = () => { rev(); return newTabStore.timerStatus() }
-  const ambientOn = () => { rev(); return newTabStore.isAmbientOn() }
-  const sound = () => { rev(); return newTabStore.getSound() }
   const seconds = () => Math.ceil(timer().remaining / 1000)
   const digits = () => status().digits
   const running = () => status().running
@@ -49,14 +47,12 @@ export function HarborTimer(p: {
   }))
 
   return <>
-    <section class="harbor-center harbor-focus harbor-focus-sheet" aria-label="Focus timer" hidden={!p.visible}>
+    <section class="harbor-center harbor-focus harbor-focus-sheet" aria-label="Focus timer">
       <div class="harbor-focus-head">
         <h2>{timer().mode === 'break' ? 'Restorative break' : 'Deep focus session'}</h2>
-        <Show when={complete() || running()}>
-          <span class="harbor-focus-badge" classList={{ running: running() && !complete() }}>
-            {complete() ? 'Complete' : 'In progress'}
-          </span>
-        </Show>
+        <span class="harbor-focus-badge" classList={{ running: running() && !complete() }}>
+          {complete() ? 'Complete' : running() ? 'In progress' : 'Ready'}
+        </span>
       </div>
 
       <div class="harbor-timer" role="timer" aria-live="off" aria-label={`${Math.floor(seconds() / 60)} minutes and ${seconds() % 60} seconds remaining`}>{digits()}</div>
@@ -66,7 +62,7 @@ export function HarborTimer(p: {
       </div>
 
       <label for="harbor-focus-intention" class="harbor-focus-prompt">
-        {complete() ? 'Session complete. Take a quiet breath before starting the next block.' : 'What matters most in this block?'}
+        {complete() ? 'Session complete. Take a quiet breath before starting the next block.' : 'Current task'}
       </label>
 
       <input
@@ -74,7 +70,7 @@ export function HarborTimer(p: {
         type="text"
         class="harbor-focus-input"
         value={timer().intention}
-        placeholder="e.g. Finalize design tokens"
+        placeholder="One task for this block"
         onInput={e => newTabStore.setIntention(e.currentTarget.value)}
       />
 
@@ -89,27 +85,6 @@ export function HarborTimer(p: {
         )}</For>
       </div>
 
-      <div class="harbor-focus-sound" role="group" aria-label="Ambient soundscape">
-        <span class="harbor-focus-sound-label">Ambient sound</span>
-        <div class="harbor-focus-sound-pills">
-          <button
-            type="button"
-            aria-pressed={!ambientOn()}
-            onClick={() => { if (ambientOn()) newTabStore.toggleAmbient() }}
-          >Off</button>
-          <For each={SOUND_OPTIONS}>{opt => (
-            <button
-              type="button"
-              aria-pressed={ambientOn() && sound() === opt.id}
-              onClick={() => {
-                newTabStore.setSound(opt.id)
-                if (!ambientOn()) newTabStore.toggleAmbient()
-              }}
-            >{opt.label}</button>
-          )}</For>
-        </div>
-      </div>
-
       <div class="harbor-actions">
         <button type="button" class="harbor-primary" onClick={() => newTabStore.toggleTimer()}>{label()}</button>
         <button
@@ -122,6 +97,8 @@ export function HarborTimer(p: {
         >{p.resetIcon}</button>
       </div>
     </section>
-    <span class="harbor-sr-only" role="status">{notice()}</span>
+    <Show when={p.visible}>
+      <span class="harbor-sr-only" role="status">{notice()}</span>
+    </Show>
   </>
 }

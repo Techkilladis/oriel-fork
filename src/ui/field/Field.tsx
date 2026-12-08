@@ -157,7 +157,7 @@ export function Field(p: { place: 'page' | 'overlay' | 'line' | 'reveal'; home?:
     <div class="field-wrap" classList={{ [`field-on-${p.place}`]: true }}>
       <div class="field" ref={box}>
         <div class="field-breath" />
-        <Show when={p.home && !f().chip}><span class="harbor-field-icon"><Lens size={18} /></span></Show>
+        <Show when={p.home && !f().chip}><span class="harbor-field-icon"><Lens size={16} /></span></Show>
         <Show when={f().chip}>{chip => (
           <span class="field-chip" role="group" aria-label={`Searching ${chip().name}`}>
             <span class="field-chip-icon">
@@ -187,7 +187,7 @@ export function Field(p: { place: 'page' | 'overlay' | 'line' | 'reveal'; home?:
         <Show when={p.home}>
           <button class="harbor-icon harbor-submit" type="button" aria-label="Open address or search"
             onClick={() => { if (input.value.trim()) void cmd({ do: 'field.submit', text: input.value, newTab: false, front: false }); else input.focus() }}>
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
           </button>
         </Show>
       </div>
