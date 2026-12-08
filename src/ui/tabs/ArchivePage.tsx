@@ -4,6 +4,7 @@
 
 import { createResource, createSignal, For, Show, onCleanup, onMount } from 'solid-js'
 import type { Command } from '../../shared/commands'
+import { attachSlashSearchFocus, dayOf, timeFormat } from '../data/listUtils'
 
 interface Archived { id: string; url: string; title: string; closed: string }
 
@@ -11,14 +12,6 @@ type Bridge = { cmd(c: Command): Promise<unknown>; on(f: (u: { kind: string; val
 const bridge = () => (window as unknown as { oriel?: Bridge }).oriel
 const cmd = (c: Command) => bridge()?.cmd(c) ?? Promise.resolve(null)
 
-const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
-const plain = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' })
-function dayOf(ms: number, now = new Date()): string {
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  if (ms >= start) return 'Today'
-  if (ms >= start - 86_400_000) return 'Yesterday'
-  return plain.format(new Date(ms))
-}
 const bare = (url: string) => { try { const u = new URL(url); return u.host.replace(/^www\./, '') + (u.pathname === '/' ? '' : u.pathname) } catch { return url } }
 
 export function ArchivePage() {
@@ -27,18 +20,7 @@ export function ArchivePage() {
   let huntEl: HTMLInputElement | undefined
   const [list, { refetch }] = createResource(hunt, async q => ((await cmd({ do: 'archive.list', query: q })) as { tabs: Archived[] } | null)?.tabs ?? [])
   const off = bridge()?.on(u => { if (u.kind === 'archive') void refetch() })
-  onMount(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
-      const target = e.target as HTMLElement | null
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
-      e.preventDefault()
-      huntEl?.focus()
-      huntEl?.select()
-    }
-    window.addEventListener('keydown', onKey)
-    onCleanup(() => window.removeEventListener('keydown', onKey))
-  })
+  onMount(() => onCleanup(attachSlashSearchFocus(() => huntEl)))
   onCleanup(() => off?.())
   const days = () => {
     const out: { day: string; tabs: Archived[] }[] = []
@@ -123,7 +105,7 @@ export function ArchivePage() {
                               <span class="row-title">{a.title || bare(a.url)}</span>
                               <Show when={a.title}><span class="row-detail">{bare(a.url)}</span></Show>
                             </span>
-                            <span class="hp-time">{time.format(new Date(Date.parse(a.closed)))}</span>
+                            <span class="hp-time">{timeFormat.format(new Date(Date.parse(a.closed)))}</span>
                           </a>
                           <button type="button" class="hp-remove" aria-label={`Remove ${a.title || bare(a.url)} from archive`} onClick={() => void cmd({ do: 'archive.remove', id: a.id })}>Remove</button>
                         </div>

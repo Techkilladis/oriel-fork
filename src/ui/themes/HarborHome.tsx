@@ -10,18 +10,8 @@ import {
   type SceneVariant,
 } from './newTabStore'
 import { newTabStore, useNewTabRev } from './newTabInstance'
-import sunlitStudyImg from './assets/sunlit-study.jpg'
-import sunlitEveningImg from './assets/sunlit-evening.jpg'
-import sunlitNightImg from './assets/sunlit-night.jpg'
-import sunlitRainImg from './assets/sunlit-rain.jpg'
+import { SCENE_IMAGES } from './sceneAssets'
 import './harbor.css'
-
-const SCENE_IMAGES: Record<SceneVariant, string> = {
-  daylight: sunlitStudyImg,
-  evening: sunlitEveningImg,
-  night: sunlitNightImg,
-  rain: sunlitRainImg,
-}
 
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   weekday: 'long',

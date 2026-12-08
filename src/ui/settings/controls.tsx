@@ -126,7 +126,7 @@ export function SettingRow(p: { id?: string; icon: string; title: string; detail
   return (
     <div class="sr" classList={{ lit: p.lit, dim: p.dim }} data-row={p.id} aria-disabled={p.dim}>
       <div class="sr-main">
-        <span class="sr-tile"><Symbol name={p.icon} size={14} strokeWidth={1.5} /></span>
+        <span class="sr-tile"><Symbol name={p.icon} size={16} strokeWidth={1.5} /></span>
         <div class="sr-words">
           <div class="sr-title">
             <span>{p.title}</span>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
+import { dayOf } from '../src/ui/data/listUtils.ts'
 
 const ROOT = process.cwd()
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8')
@@ -98,7 +99,14 @@ describe('Downloads (Page, Float & Update Peek), History & Archived Tabs (#47)',
   it('styles oriel://history and oriel://archive with 56px header, 44px unified :focus-within search (/ shortcut), 704px day-grouped 12px cards, and tabular-nums timestamps', () => {
     const historyTsx = read('src/ui/data/HistoryPage.tsx')
     const archiveTsx = read('src/ui/tabs/ArchivePage.tsx')
+    const listUtilsTs = read('src/ui/data/listUtils.ts')
     const dataCss = read('src/ui/data/data.css')
+
+    assert.match(listUtilsTs, /e\.key !== '\/'/, 'listUtils.ts must support / keyboard shortcut to focus search')
+    const now = new Date(2026, 11, 8, 15, 0, 0)
+    assert.equal(dayOf(new Date(2026, 11, 8, 9, 0, 0).getTime(), now), 'Today')
+    assert.equal(dayOf(new Date(2026, 11, 7, 12, 0, 0).getTime(), now), 'Yesterday')
+    assert.equal(dayOf(new Date(2026, 8, 27, 12, 0, 0).getTime(), now), '27 September')
 
     for (const [name, tsx] of [['HistoryPage.tsx', historyTsx], ['ArchivePage.tsx', archiveTsx]] as const) {
       assert.match(tsx, /class="inner-header"/, `${name} must use .inner-header`)
@@ -106,7 +114,7 @@ describe('Downloads (Page, Float & Update Peek), History & Archived Tabs (#47)',
       assert.match(tsx, /class="col-704"/, `${name} must use .col-704 centered column`)
       assert.match(tsx, /class="compact-search"/, `${name} must use .compact-search 44px search field`)
       assert.match(tsx, /class="keycap">\/<\/span>/, `${name} must show / keycap hint`)
-      assert.match(tsx, /e\.key !== '\/'/, `${name} must support / keyboard shortcut to focus search`)
+      assert.match(tsx, /attachSlashSearchFocus/, `${name} must attach / keyboard shortcut to focus search`)
       assert.match(tsx, /class="surface-card"/, `${name} must use .surface-card 12px cards`)
       assert.match(tsx, /class="icon-box-32"/, `${name} must use 32px .icon-box-32 row icon boxes`)
     }
