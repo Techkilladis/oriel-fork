@@ -3,6 +3,7 @@ import { cmd, state } from '../lib/store'
 import { Dropdown } from '../lib/Dropdown'
 import { appName, type ImportPanelState, type ImportPreview, type ImportSourceView } from '../../shared/modules/data'
 import '../themes/harbor.css'
+import './setup.css'
 
 type Step = 'welcome' | 'import' | 'ready'
 
@@ -29,6 +30,23 @@ function sourceSummary(s: ImportPanelState, v: ImportSourceView): string {
   return parts.length ? parts.join(' · ') : 'Nothing to bring in'
 }
 
+function CheckIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  )
+}
+
+function AlertIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v5m0 3.5h.01" />
+    </svg>
+  )
+}
+
 function ToggleChip(props: { label: string; detail?: string; on: boolean; disabled?: boolean; onToggle: () => void }) {
   return (
     <button
@@ -38,7 +56,11 @@ function ToggleChip(props: { label: string; detail?: string; on: boolean; disabl
       disabled={props.disabled}
       onClick={props.onToggle}
     >
-      <span class="harbor-setup-chip-check" aria-hidden="true">{props.on && !props.disabled ? '✓' : ''}</span>
+      <span class="harbor-setup-chip-check" aria-hidden="true">
+        <Show when={props.on && !props.disabled}>
+          <CheckIcon />
+        </Show>
+      </span>
       <span class="harbor-setup-chip-text">
         <strong>{props.label}</strong>
         <Show when={props.detail}><span>{props.detail}</span></Show>
@@ -52,10 +74,18 @@ export function FirstRunSetup() {
   const imp = () => state.data?.import ?? null
   const [step, setStep] = createSignal<Step>('welcome')
 
+  let shellEl: HTMLDivElement | undefined
+
+  const goStep = (next: Step) => {
+    setStep(next)
+    queueMicrotask(() => shellEl?.focus({ preventScroll: true }))
+  }
+
   const dismiss = () => void cmd({ do: 'settings.do', id: 'setup.dismiss' })
   const makeDefault = () => void cmd({ do: 'settings.do', id: 'general.default' })
 
   onMount(() => {
+    queueMicrotask(() => shellEl?.focus({ preventScroll: true }))
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !e.defaultPrevented) {
         e.preventDefault()
@@ -96,12 +126,17 @@ export function FirstRunSetup() {
           <div class="harbor-wall" aria-hidden="true" />
           <div class="harbor-shade" aria-hidden="true" />
 
-          <div class="harbor-setup-shell">
+          <div
+            ref={el => { shellEl = el }}
+            tabIndex={-1}
+            class="harbor-setup-shell plate plate-modal"
+          >
             <header class="harbor-setup-bar">
-              <div class="harbor-setup-steps" aria-label="Setup progress">
+              <div class="harbor-setup-steps" aria-label={`Setup progress: Step ${stepIndex() + 1} of 3`}>
                 <span class="harbor-setup-dot" classList={{ active: stepIndex() === 0, done: stepIndex() > 0 }} />
                 <span class="harbor-setup-dot" classList={{ active: stepIndex() === 1, done: stepIndex() > 1 }} />
                 <span class="harbor-setup-dot" classList={{ active: stepIndex() === 2 }} />
+                <span class="harbor-setup-step-label">Step {stepIndex() + 1} of 3</span>
               </div>
               <button type="button" class="harbor-setup-skip" onClick={dismiss} title="Skip setup   Esc">
                 Skip setup
@@ -117,10 +152,10 @@ export function FirstRunSetup() {
                     Bring your bookmarks, history, passwords, and extensions over from your current browser — or start with a clean slate.
                   </p>
                   <div class="harbor-setup-cta">
-                    <button type="button" class="harbor-primary harbor-setup-btn" onClick={() => setStep('import')}>
+                    <button type="button" class="harbor-primary harbor-setup-btn" onClick={() => goStep('import')}>
                       Import from another browser
                     </button>
-                    <button type="button" class="harbor-setup-secondary harbor-setup-btn" onClick={() => setStep('ready')}>
+                    <button type="button" class="harbor-setup-secondary harbor-setup-btn" onClick={() => goStep('ready')}>
                       Start fresh
                     </button>
                   </div>
@@ -283,7 +318,11 @@ export function FirstRunSetup() {
                                 <For each={said()}>
                                   {line => (
                                     <div class="harbor-setup-result" classList={{ bad: !line.ok }}>
-                                      <span>{line.ok ? '✓' : '!'}</span>
+                                      <span class="harbor-setup-result-icon" aria-hidden="true">
+                                        <Show when={line.ok} fallback={<AlertIcon />}>
+                                          <CheckIcon />
+                                        </Show>
+                                      </span>
                                       <span>{line.text}</span>
                                     </div>
                                   )}
@@ -298,7 +337,7 @@ export function FirstRunSetup() {
 
                   <div class="harbor-setup-actions">
                     <div class="harbor-setup-actions-left">
-                      <button type="button" class="harbor-setup-ghost" onClick={() => setStep('welcome')}>Back</button>
+                      <button type="button" class="harbor-setup-ghost" onClick={() => goStep('welcome')}>Back</button>
                       <button type="button" class="harbor-setup-ghost" disabled={imp()?.bringing} onClick={() => void cmd({ do: 'import.file' })}>
                         Import file…
                       </button>
@@ -307,12 +346,12 @@ export function FirstRunSetup() {
                       <Show
                         when={picked() && !imp()?.brought}
                         fallback={
-                          <button type="button" class="harbor-primary harbor-setup-btn" onClick={() => setStep('ready')}>
+                          <button type="button" class="harbor-primary harbor-setup-btn" onClick={() => goStep('ready')}>
                             {imp()?.brought ? 'Continue' : 'Skip for now'}
                           </button>
                         }
                       >
-                        <button type="button" class="harbor-setup-secondary harbor-setup-btn" onClick={() => setStep('ready')}>
+                        <button type="button" class="harbor-setup-secondary harbor-setup-btn" onClick={() => goStep('ready')}>
                           Skip
                         </button>
                         <button
