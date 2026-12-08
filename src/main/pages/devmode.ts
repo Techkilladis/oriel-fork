@@ -146,8 +146,8 @@ const INSET = 10 // from the page's bottom right corner (DevBar .padding(10))
  * says what was pressed and its size with console lines the main process
  * reads ("oriel-dev:"). */
 const barPage = `<!doctype html><meta charset=utf-8><style>
-:root{--ground:#FFFFFF;--ink:#171717;--muted:#8C8C8C;--hairline:#E8E8E8;--wash:#EFEFEF;--hover:#F6F6F6;color-scheme:light}
-:root.dark{--ground:#1C1C1C;--ink:#EDEDED;--muted:#949494;--hairline:#333333;--wash:#2D2D2D;--hover:#262626;color-scheme:dark}
+:root{--ground:#FCFBF7;--ink:#1E2421;--muted:#545D57;--hairline:rgba(30,36,33,.09);--wash:rgba(30,36,33,.075);--hover:rgba(30,36,33,.045);color-scheme:light}
+:root.dark{--ground:#222926;--ink:#EEECE5;--muted:#8B958F;--hairline:rgba(238,236,229,.10);--wash:rgba(238,236,229,.085);--hover:rgba(238,236,229,.055);color-scheme:dark}
 html,body{margin:0;background:transparent;overflow:hidden}
 body{font:12px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 #bar{position:absolute;left:${MARGIN}px;top:${MARGIN}px;display:flex;align-items:center;gap:2px;height:26px;box-sizing:border-box;

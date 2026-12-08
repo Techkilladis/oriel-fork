@@ -10,7 +10,7 @@ import { cmd } from '../lib/store'
 interface Row { space: string; name: string; icon: string; colour: number; digit: number | null }
 interface Data { url: string; title: string; address: string; rows: Row[]; marked: number; site: string | null; alwaysShown: boolean; queued: number }
 
-const colours = ['', '#4285F5', '#33A873', '#F59E33', '#E65466', '#9E66E6']
+const colours = ['', 'var(--space-blue)', 'var(--space-green)', 'var(--space-orange)', 'var(--space-red)', 'var(--space-violet)']
 
 export function AskPanel(p: { layer: OverlayLayer }) {
   const data = () => (p.layer as { data?: Data }).data!
@@ -38,7 +38,7 @@ export function AskPanel(p: { layer: OverlayLayer }) {
         <For each={data().rows}>
           {(r, i) => (
             <button class="ask-row" classList={{ marked: i() === marked() }} data-space={r.space} onClick={() => choose(i())} onMouseEnter={() => setMarked(i())}>
-              <span class="ask-dot" style={{ background: r.colour ? `${colours[r.colour]}2e` : 'var(--wash)', color: r.colour ? colours[r.colour] : 'var(--muted)' }}>{r.name.slice(0, 1).toUpperCase()}</span>
+              <span class="ask-dot" style={{ background: r.colour ? `color-mix(in srgb, ${colours[r.colour]} 18%, transparent)` : 'var(--wash)', color: r.colour ? colours[r.colour] : 'var(--muted)' }}>{r.name.slice(0, 1).toUpperCase()}</span>
               <span class="ask-name">{r.name}</span>
               <Show when={r.digit !== null}><span class="ask-digit">{r.digit}</span></Show>
             </button>

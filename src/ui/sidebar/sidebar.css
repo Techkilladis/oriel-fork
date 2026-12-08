@@ -341,7 +341,7 @@
 /* a pin's unread count: red, white bold, ringed in the square's grey, hung on the icon's corner */
 .square .glyph { position: relative; }
 .unread { position: absolute; right: 0; top: 0; transform: translate(65%, -38%); min-width: 1.6em; height: 1.6em; padding: 0 .3em; border-radius: .8em;
-  display: grid; place-items: center; background: rgb(237, 61, 54); color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
+  display: grid; place-items: center; background: var(--unread); color: var(--danger-ink); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
   box-shadow: 0 0 0 1.5px var(--frame); pointer-events: none; white-space: nowrap; }
 .fold-out.top { left: 0; right: 0; bottom: auto; box-shadow: 0 4px 40px rgba(0, 0, 0, .14); }
 .fold-out .sidebar { position: absolute; inset: 0; width: auto !important; }

@@ -12,8 +12,8 @@
 
 import { ipcMain, nativeTheme, type WebContents, type WebContentsView } from 'electron'
 
-/** The page card's ground in the dark (tokens.css, dark --ground). */
-export const DARK_GROUND = '#1C1C1C'
+/** The page card's ground in the dark (tokens.css, Linen & Stone Night --ground). */
+export const DARK_GROUND = '#151917'
 const WHITE = '#FFFFFF'
 
 /** Pages not painted yet, with the view whose ground waits for them. */
