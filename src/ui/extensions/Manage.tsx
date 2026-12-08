@@ -6,7 +6,7 @@
 
 import { createSignal, For, Show, onMount } from 'solid-js'
 import { state, cmd } from '../lib/store'
-import { ExtIcon, Ellipsis } from './parts'
+import { ExtIcon, Ellipsis, Folder, Store } from './parts'
 import type { ExtView } from '../../shared/modules/extensions'
 import { brand } from '../../shared/brand'
 
@@ -28,7 +28,7 @@ export function Manage() {
   return (
     <Show when={ext()?.manage}>
       <div class="ext-veil" onPointerDown={e => { if (e.target === e.currentTarget) close() }}>
-        <div class="ext-plate" ref={plate} tabindex={-1} onKeyDown={e => { if (e.key === 'Escape') close() }}>
+        <div class="ext-plate plate plate-modal" ref={plate} tabindex={-1} onKeyDown={e => { if (e.key === 'Escape') close() }}>
           <div class="ext-plate-head">
             <h1>Extensions</h1>
             <button class="ext-pill" onClick={close}>Done</button>
@@ -37,7 +37,8 @@ export function Manage() {
 
           <section class="ext-box">
             <div class="ext-box-title">
-              <span>Add from the Chrome Web Store</span>
+              <span class="icon-box-32"><Store size={16} /></span>
+              <span class="ext-box-heading">Add from the Chrome Web Store</span>
               <button class="ext-pill" onClick={() => void cmd({ do: 'ext.store' })}>Open the Store</button>
             </div>
             <div class="ext-field-row">
@@ -54,7 +55,7 @@ export function Manage() {
             <section class="ext-box ext-installed">
               <For each={ext()!.list}>{e => (
                 <div class="ext-line" data-ext={e.id}>
-                  <ExtIcon ext={e} size={22} />
+                  <span class="icon-box-32"><ExtIcon ext={e} size={16} /></span>
                   <div class="ext-line-text">
                     <span class="ext-line-name">{e.name}</span>
                     <span class="ext-line-detail">{detail(e)}</span>
@@ -72,6 +73,7 @@ export function Manage() {
           </Show>
 
           <section class="ext-box ext-line">
+            <span class="icon-box-32"><Folder size={16} /></span>
             <div class="ext-line-text">
               <span class="ext-line-name">Load an unpacked extension</span>
               <span class="ext-line-detail">A folder with a manifest.json: your own, or one exported from another browser. Reload picks up what you've changed in it since.</span>

@@ -1,0 +1,110 @@
+/* Shared 14px floating plate primitive (Spec #41 / #45):
+   --card-solid surface, 14px (--radius-xl) radius, 9-10% ink hairline, --shadow-lg,
+   trigger-anchored transform-origin (centered only for modal dialogs),
+   8px (--radius-md) inner rows, 32px neutral --frame monochrome icon boxes,
+   --ease-out 180ms enter / 140ms exit, and 0.97 active press scale. */
+
+.plate {
+  box-sizing: border-box;
+  background: var(--card-solid);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  transform-origin: var(--plate-origin, top left);
+  animation: plate-in var(--dur-popover-in, 180ms) var(--ease-out);
+}
+
+.plate.leaving {
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity var(--dur-popover-out, 140ms) var(--ease-out),
+    transform var(--dur-popover-out, 140ms) var(--ease-out);
+}
+
+.plate-modal {
+  transform-origin: center;
+  animation: plate-modal-in var(--dur-popover-in, 180ms) var(--ease-out);
+}
+
+.plate-instant,
+.plate-instant.leaving {
+  animation: none !important;
+  transition: none !important;
+}
+
+@keyframes plate-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-2px);
+  }
+}
+
+@keyframes plate-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.plate-row {
+  border-radius: var(--radius-md);
+  transition: background-color var(--dur-quick) var(--ease-out),
+    color var(--dur-quick) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.plate-btn {
+  border-radius: var(--radius-md);
+  transition: background-color var(--dur-quick) var(--ease-out),
+    border-color var(--dur-quick) var(--ease-out),
+    color var(--dur-quick) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.plate-btn:active:not(:disabled),
+.plate-row:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.icon-box-32 {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  background: var(--frame);
+  color: var(--secondary);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.icon-box-32 svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes plate-in {
+    from { opacity: 0; }
+  }
+  @keyframes plate-modal-in {
+    from { opacity: 0; }
+  }
+  .plate.leaving {
+    transform: none;
+    transition: opacity var(--dur-popover-out, 0ms) var(--ease-out);
+  }
+  .plate-btn:active:not(:disabled),
+  .plate-row:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .plate {
+    border: 1px solid ButtonBorder;
+  }
+}

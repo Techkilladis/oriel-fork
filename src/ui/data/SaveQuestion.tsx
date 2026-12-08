@@ -9,7 +9,13 @@ export function SaveQuestion() {
   return (
     <Show when={q()}>
       {s => (
-        <div class="data-offer">
+        <div class="data-offer plate">
+          <span class="icon-box-32" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="7.5" cy="15.5" r="5.5" />
+              <path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" />
+            </svg>
+          </span>
           <span class="data-offer-text">
             {s().changed
               ? `Update the password for ${s().user} on ${s().host}?`

@@ -10,9 +10,10 @@
 @keyframes peek-in { from { opacity: 0 } }
 .peek-shadow {
   position: absolute;
-  border-radius: var(--radius-md);
-  background: var(--ground-elevated);
-  box-shadow: var(--plate-shadow), 0 0 0 1px var(--hairline);
+  border-radius: var(--radius-xl);
+  background: var(--card-solid);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-lg);
   pointer-events: none;
 }
 .peek-knobs {
@@ -24,18 +25,19 @@
 .peek-knob {
   width: 28px;
   height: 28px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   display: grid;
   place-items: center;
   padding: 0;
   color: var(--ink);
-  background: var(--ground-elevated);
+  background: var(--card-solid);
   border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-sm);
   cursor: default;
   transition: background-color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) { .peek-knob:hover { background: var(--hover); } }
-.peek-knob:active { transform: scale(.96); }
+.peek-knob:active { transform: scale(.97); }
 
 /* Edit Site Style… (SiteStyles.swift StylePanel): a card under the strip. */
 .sitestyle {
@@ -51,31 +53,32 @@
   pointer-events: auto;
   width: 420px;
   max-width: calc(100vw - 28px);
-  background: var(--ground-elevated);
+  background: var(--card-solid);
   color: var(--ink);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  box-shadow: var(--plate-shadow);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
   padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   font: 13px/1.3 var(--font-ui);
   transform-origin: top right;
-  animation: sitestyle-in var(--dur-popover) var(--ease-out);
+  animation: sitestyle-in var(--dur-popover-in) var(--ease-out);
 }
-@keyframes sitestyle-in { from { opacity: 0; transform: scale(.96) translateY(-3px); } }
+@keyframes sitestyle-in { from { opacity: 0; transform: scale(.97) translateY(-2px); } }
+.sitestyle-head { display: flex; align-items: center; gap: 10px; }
 .sitestyle-title { font-weight: 600; font-size: 13px; }
 .sitestyle-caption { font-size: 11.5px; color: var(--muted); }
 .sitestyle-text {
-  height: 220px;
+  height: 200px;
   resize: vertical;
   min-height: 120px;
   font: 12px/1.45 var(--font-mono);
   color: var(--ink);
   background: var(--ground);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   padding: 8px;
   outline: none;
 }
@@ -85,14 +88,15 @@
   font: 12px/1 var(--font-ui);
   font-weight: 500;
   padding: 6px 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   border: 1px solid var(--hairline);
   background: var(--ground);
   color: var(--ink);
   transition: background-color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
-.sitestyle-foot button:active { transform: scale(.96); }
+.sitestyle-foot button:active { transform: scale(.97); }
 .sitestyle-foot button.filled { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   @keyframes sitestyle-in { from { opacity: 0; } }
+  .peek-knob:active, .sitestyle-foot button:active { transform: none; }
 }

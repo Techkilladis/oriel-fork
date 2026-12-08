@@ -92,11 +92,22 @@ export function BookmarksPopover() {
         {v => {
           const originX = () => (v().menu ? v().rect.x : v().room)
           const originY = () => (v().menu ? v().rect.y : v().room)
+          const plateOrigin = () => {
+            const { side, at } = v().arrow
+            const r = v().rect
+            const along = side === 'top' || side === 'bottom'
+              ? Math.max(18, Math.min(at - r.x, r.width - 18))
+              : Math.max(18, Math.min(at - r.y, r.height - 18))
+            return side === 'top' ? `${along}px top`
+              : side === 'bottom' ? `${along}px bottom`
+                : side === 'left' ? `left ${along}px`
+                  : `right ${along}px`
+          }
           return (
             <>
               <Arrow side={v().arrow.side} at={v().arrow.at} card={v().rect} roomX={originX()} roomY={originY()} />
-              <div class="bm-card" classList={{ 'bm-is-card': !!v().card }} data-bookmarks-popover
-                style={{ left: `${originX()}px`, top: `${originY()}px`, width: `${v().rect.width}px`, height: `${v().rect.height}px` }}>
+              <div class="bm-card plate" classList={{ 'bm-is-card': !!v().card }} data-bookmarks-popover
+                style={{ left: `${originX()}px`, top: `${originY()}px`, width: `${v().rect.width}px`, height: `${v().rect.height}px`, '--plate-origin': plateOrigin() }}>
                 <Show when={v().card} fallback={
                   <Show when={v().ask} fallback={<List lines={v().lines} height={v().listHeight} kept={v().kept} keepable={v().keepable}
                     root={v().root} menued={menued()?.line.id ?? null} menu={openMenu} />}>

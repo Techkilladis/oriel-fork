@@ -18,9 +18,9 @@ export function PermissionQuestion() {
   return (
     <Show when={ask()}>{q => (
       <div class="pq">
-        <div class="pq-card" role="alertdialog" aria-label={words(q().host, q().wants)} data-ask={q().id}>
+        <div class="pq-card plate" role="alertdialog" aria-label={words(q().host, q().wants)} data-ask={q().id}>
           <div class="pq-ask">
-            <Symbol name={icon(q().wants)} size={11} weight="medium" />
+            <span class="icon-box-32"><Symbol name={icon(q().wants)} size={16} weight="regular" /></span>
             <span class="pq-text">{words(q().host, q().wants)}</span>
           </div>
           <div class="pq-actions">

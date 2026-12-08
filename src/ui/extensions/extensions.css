@@ -18,84 +18,90 @@
 /* foot.extensions.hidden: width 0, clear, still where popups hang from (Extensions.swift:2553) */
 .ext-puzzle.hidden { width: 0 !important; min-width: 0; padding: 0; margin: 0; opacity: 0; pointer-events: none; overflow: hidden; }
 .ext-region { position: fixed; inset: 0; outline: none; }
-.ext-card { position: absolute; box-sizing: border-box; background: var(--ground-elevated); border-radius: var(--menu-radius);
-  box-shadow: 0 0 0 1px var(--hairline), var(--list-shadow); overflow: hidden; animation: ext-card-in var(--dur-popover) var(--ease-out); }
-.ext-arrow { position: absolute; width: 14px; height: 14px; background: var(--ground-elevated); transform: rotate(45deg); border-radius: 2px;
+.ext-card { position: absolute; box-sizing: border-box; background: var(--card-solid); border: 1px solid var(--hairline); border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg); overflow: hidden; transform-origin: var(--plate-origin, top left); animation: ext-card-in var(--dur-popover-in) var(--ease-out); }
+.ext-arrow { position: absolute; width: 14px; height: 14px; background: var(--card-solid); transform: rotate(45deg); border-radius: 2px;
   box-shadow: 0 0 0 1px var(--hairline); animation: ext-in var(--dur-quick) var(--ease-out); }
 @keyframes ext-in { from { opacity: 0 } to { opacity: 1 } }
-@keyframes ext-card-in { from { opacity: 0; transform: scale(.96) translateY(-2px); } }
-.ext-pop { background: var(--ground-elevated); }
+@keyframes ext-card-in { from { opacity: 0; transform: scale(.97) translateY(-2px); } }
+@keyframes ext-plate-in { from { opacity: 0; transform: scale(.97); } }
+.ext-pop { background: var(--card-solid); }
 
 /* the puzzle's list: 280 wide, padding 6, rows 30, 12.5, icon 16 */
 .ext-list { display: flex; flex-direction: column; padding: 6px; }
 .ext-rows { flex: 1 1 auto; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; }
-.ext-row { height: 30px; display: flex; align-items: center; gap: 9px; padding: 0 6px 0 7px; border-radius: var(--radius-sm); font-size: 12.5px; color: var(--ink); transition: background-color var(--dur-quick) var(--ease-out); }
+.ext-row { height: 30px; display: flex; align-items: center; gap: 9px; padding: 0 6px 0 7px; border-radius: var(--radius-md); font-size: 12.5px; color: var(--ink); transition: background-color var(--dur-quick) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .ext-row:hover { background: var(--wash); } }
 .ext-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ext-tool { width: 22px; height: 22px; border-radius: var(--radius-sm); display: grid; place-items: center; color: var(--muted); opacity: 0; pointer-events: none; transition: opacity var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.ext-tool { width: 22px; height: 22px; border-radius: var(--radius-md); display: grid; place-items: center; color: var(--muted); opacity: 0; pointer-events: none; transition: opacity var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .ext-tool:hover { background: var(--g-hover); color: var(--ink); } }
-.ext-tool:active { transform: scale(.94); }
+.ext-tool:active { transform: scale(.97); }
 .ext-row:hover .ext-tool, .ext-row:focus-within .ext-tool, .ext-row.pinned .ext-pin { opacity: 1; pointer-events: auto; }
 .ext-empty { margin: 0; padding: 14px; font-size: 12.5px; color: var(--muted); }
 .ext-foot { border-top: 1px solid var(--hairline); margin-top: 6px; padding-top: 6px; display: flex; flex-direction: column; }
-.ext-foot-item { height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: var(--radius-sm); font-size: 12.5px; color: var(--ink); text-align: left; }
+.ext-foot-item { height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: var(--radius-md); font-size: 12.5px; color: var(--ink); text-align: left; transition: background-color var(--dur-quick) var(--ease-out); }
 .ext-foot-item svg { width: 14px; color: var(--muted); }
 @media (hover: hover) and (pointer: fine) { .ext-foot-item:hover { background: var(--wash); } }
 
-/* managing them */
+/* managing them: unified 14px plate with hairline-divided flat sections (no nested bordered cards) */
 .ext-veil { position: fixed; inset: 0; background: var(--scrim-panel); display: grid; place-items: center; animation: ext-in var(--dur-quick) var(--ease-out); }
 .ext-plate { width: min(600px, calc(100vw - 48px)); max-height: calc(100vh - 64px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 22px;
-  background: var(--ground-elevated); border: 1px solid var(--hairline); border-radius: var(--plate-radius); box-shadow: var(--plate-shadow); display: flex; flex-direction: column; gap: 18px; outline: none; }
-.ext-plate-head { display: flex; align-items: center; justify-content: space-between; }
+  background: var(--card-solid); border: 1px solid var(--hairline); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 4px; outline: none;
+  transform-origin: center; animation: ext-plate-in var(--dur-popover-in) var(--ease-out); }
+.ext-plate-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; }
 .ext-plate-head h1 { margin: 0; font-size: var(--fs-panel-title); font-weight: 600; }
-.ext-said { margin: 0; font-size: var(--fs-detail); color: var(--muted); }
+.ext-said { margin: 0 0 8px; font-size: var(--fs-detail); color: var(--muted); }
 .ext-said.bad { color: var(--unsafe); }
-.ext-box { border: 1px solid var(--hairline); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.ext-box-title { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+.ext-box { border: 0; border-radius: 0; padding: 14px 0; border-top: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 10px; }
+.ext-box-title { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.ext-box-heading { flex: 1; min-width: 0; font-weight: 500; }
 .ext-field-row { display: flex; align-items: center; gap: 8px; }
-.ext-field { flex: 1; font: inherit; font-size: 12.5px; padding: 7px 10px; border-radius: var(--radius-sm); border: 1px solid var(--hairline); outline: none; background: var(--ground); color: var(--ink); user-select: text; }
+.ext-field { flex: 1; font: inherit; font-size: 12.5px; padding: 7px 10px; border-radius: var(--radius-md); border: 1px solid var(--hairline); outline: none; background: var(--ground); color: var(--ink); user-select: text; }
 .ext-field:focus { border-color: var(--accent); }
 .ext-note { margin: 0; font-size: var(--fs-detail); color: var(--muted); }
-.ext-none { margin: 0; font-size: 13px; color: var(--muted); }
-.ext-installed { padding: 0; gap: 0; }
-.ext-line { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.ext-none { margin: 0; padding: 14px 0; border-top: 1px solid var(--hairline); font-size: 13px; color: var(--muted); }
+.ext-installed { padding: 6px 0; gap: 2px; }
+.ext-line { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: var(--radius-md); transition: background-color var(--dur-quick) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .ext-installed .ext-line:hover { background: var(--hover); } }
 .ext-installed .ext-line + .ext-line { border-top: 1px solid var(--hairline); }
-.ext-box.ext-line { flex-direction: row; }
+.ext-box.ext-line { flex-direction: row; padding: 14px 0 4px; border-radius: 0; }
 .ext-line-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ext-line-name { font-size: 13px; color: var(--ink); }
 .ext-line-detail { font-size: 11.5px; color: var(--muted); }
 .ext-line-problem { font-size: 11.5px; color: var(--unsafe); user-select: text; }
-.ext-more { flex: none; }
+.ext-more { flex: none; border-radius: var(--radius-md); }
 
-.ext-pill { flex: none; font: inherit; font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: var(--radius-sm); background: var(--ground); border: 1px solid var(--hairline); color: var(--ink); transition: background-color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.ext-pill { flex: none; font: inherit; font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: var(--radius-md); background: var(--ground); border: 1px solid var(--hairline); color: var(--ink); transition: background-color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .ext-pill:hover:not(:disabled) { background: var(--hover); } }
-.ext-pill:active:not(:disabled) { transform: scale(.96); }
+.ext-pill:active:not(:disabled) { transform: scale(.97); }
 .ext-pill.full { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .ext-pill:disabled { opacity: .4; }
 .ext-spin { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--faint); border-top-color: var(--accent); animation: ext-spin .8s linear infinite; }
 @keyframes ext-spin { to { transform: rotate(360deg) } }
 
 .ext-switch { flex: none; width: 30px; height: 18px; border-radius: 999px; background: var(--faint); position: relative; transition: background var(--dur-quick) var(--ease-out); }
-.ext-switch span { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--ground-elevated); box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform var(--dur-quick) var(--ease-out); }
+.ext-switch span { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--card-solid); box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform var(--dur-quick) var(--ease-out); }
 .ext-switch.on { background: var(--accent); }
 .ext-switch.on span { transform: translateX(12px); background: var(--accent-ink); }
 
 .ext-store-region { position: fixed; inset: 0; }
 .ext-store { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); width: max-content; height: 44px; box-sizing: border-box;
-  display: flex; align-items: center; gap: 12px; padding: 9px 9px 9px 16px; border-radius: var(--radius-md);
-  background: var(--ground-elevated); box-shadow: 0 0 0 1px var(--hairline), var(--list-shadow); animation: ext-rise var(--dur-popover) var(--ease-out); }
+  display: flex; align-items: center; gap: 12px; padding: 9px 9px 9px 16px; border-radius: var(--radius-xl);
+  background: var(--card-solid); border: 1px solid var(--hairline); box-shadow: var(--shadow-lg); transform-origin: bottom center; animation: ext-rise var(--dur-popover-in) var(--ease-out); }
 @keyframes ext-rise { from { opacity: 0; transform: translate(-50%, 6px) } to { opacity: 1; transform: translate(-50%, 0) } }
 .ext-store-icon { display: block; width: 18px; height: 18px; border-radius: var(--radius-sm); object-fit: contain; flex: none; }
 .ext-store-glyph { display: grid; place-items: center; width: 18px; height: 18px; color: var(--muted); flex: none; }
 .ext-store-name { font-size: 12.5px; color: var(--ink); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ext-store-state { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
-.ext-store-button { flex: none; height: 26px; padding: 0 12px; border-radius: var(--radius-sm); font: inherit; font-size: 12px; font-weight: 500; line-height: 26px;
+.ext-store-button { flex: none; height: 26px; padding: 0 12px; border-radius: var(--radius-md); font: inherit; font-size: 12px; font-weight: 500; line-height: 26px;
   background: var(--accent); color: var(--accent-ink); white-space: nowrap; transition: opacity var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 .ext-store-button:hover { opacity: .9; }
-.ext-store-button:active { transform: scale(.96); }
+.ext-store-button:active { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) {
   @keyframes ext-card-in { from { opacity: 0; } }
+  @keyframes ext-plate-in { from { opacity: 0; } }
   @keyframes ext-rise { from { opacity: 0; } to { opacity: 1; } }
+  .ext-tool:active, .ext-pill:active:not(:disabled), .ext-store-button:active { transform: none; }
 }
 /* Not `.quiet`: sidebar.css's global .quiet (a row, 100% wide) stretched Remove out of the capsule. */
 .ext-store-button.ext-store-remove { background: var(--wash); color: var(--ink); }

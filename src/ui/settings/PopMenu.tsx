@@ -29,7 +29,7 @@ export function PopMenu(p: {
   const [leaving, setLeaving] = createSignal(false)
   const [hot, setHot] = createSignal(-1)
   const [at, setAt] = createSignal<{ x: number; y: number; right?: boolean } | null>(null)
-  const [place, setPlace] = createSignal<{ x: number; y: number } | null>(null)
+  const [place, setPlace] = createSignal<{ x: number; y: number; origin: string } | null>(null)
   const rows = () => (open() ? p.items() : [])
   const pickable = (i: number) => { const r = rows()[i]; return !!r && !r.disabled }
 
@@ -40,9 +40,14 @@ export function PopMenu(p: {
     const w = list.offsetWidth, h = list.offsetHeight, margin = 8
     let x = a.right ? a.x - w : a.x
     let y = a.y
-    if (y + h > room.h - margin) y = Math.max(margin, a.right && button ? button.getBoundingClientRect().top - 4 - h : room.h - margin - h)
+    let oy: 'top' | 'bottom' = 'top'
+    if (y + h > room.h - margin) {
+      y = Math.max(margin, a.right && button ? button.getBoundingClientRect().top - 4 - h : room.h - margin - h)
+      oy = 'bottom'
+    }
+    const ox = a.right || x + w > room.w - margin ? 'right' : 'left'
     x = Math.min(Math.max(margin, x), room.w - margin - w)
-    setPlace({ x, y })
+    setPlace({ x, y, origin: `${oy} ${ox}` })
   }
 
   let shut = 0
@@ -132,8 +137,8 @@ export function PopMenu(p: {
       </Show>
       <Show when={open()}>
         <Portal>
-          <div ref={list} id={id} class="dd-list popmenu" classList={{ placed: !!place(), leaving: leaving() }} role="menu" aria-label={p.label}
-            style={place() ? { left: `${place()!.x}px`, top: `${place()!.y}px` } : { left: '-9999px', top: '0px' }}
+          <div ref={list} id={id} class="dd-list popmenu plate" classList={{ placed: !!place(), leaving: leaving() }} role="menu" aria-label={p.label}
+            style={place() ? { left: `${place()!.x}px`, top: `${place()!.y}px`, '--plate-origin': place()!.origin } : { left: '-9999px', top: '0px' }}
             onPointerLeave={() => setHot(-1)} onContextMenu={e => e.preventDefault()}>
             <For each={rows()}>{(r, i) => (
               <Show when={r} fallback={<div class="dd-sep" role="separator" />}>

@@ -50,8 +50,9 @@ export function UpdatePopup() {
   return (
     <Show when={u()}>{v => (
       <div class="up-veil">
-        <div class="up-plate" role="dialog" aria-modal="true" aria-label={title()}>
+        <div class="up-plate plate plate-modal" role="dialog" aria-modal="true" aria-label={title()}>
           <div class="up-head">
+            <span class="icon-box-32"><Symbol name="arrow.down.circle" size={16} weight="regular" /></span>
             <h2 class="up-title">{title()}</h2>
             <button class="up-x" title="Later   esc" aria-label="Close" onClick={dismiss}><Symbol name="xmark" size={11} weight="medium" /></button>
           </div>

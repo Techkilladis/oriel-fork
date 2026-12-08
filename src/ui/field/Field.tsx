@@ -212,7 +212,7 @@ export const listShown = () => state.field.suggestions.length > 0 || !!state.fie
 export function FieldList(p: { class?: string }) {
   const f = () => state.field
   return (
-    <div class={p.class ? `field-list ${p.class}` : 'field-list'} role="listbox">
+    <div class={p.class ? `field-list plate ${p.class}` : 'field-list plate'} role="listbox">
       <Show when={f().offer}>{site => (
         <div class="field-row field-offer" aria-label={`Search ${site().name}, press Tab`}
           onPointerDown={e => e.preventDefault()} onClick={() => void cmd({ do: 'field.lock' })}>

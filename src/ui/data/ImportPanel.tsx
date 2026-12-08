@@ -4,9 +4,10 @@
 // Mac, macOS or the keychain.
 
 import { G } from '../sidebar/glyphs'
-import { For, Show, onCleanup, onMount } from 'solid-js'
+import { For, Show, onCleanup, onMount, type JSX } from 'solid-js'
 import { state, cmd } from '../lib/store'
 import { Dropdown } from '../lib/Dropdown'
+import { Symbol } from '../settings/symbols'
 import { appName, type ImportPanelState, type ImportPreview, type ImportSourceView } from '../../shared/modules/data'
 
 const n = (x: number) => x.toLocaleString('en-US')
@@ -72,9 +73,10 @@ function Switch(props: { on: boolean; none?: boolean; label: string; set: (on: b
   )
 }
 
-function Line(props: { title: string; detail?: string; children?: any }) {
+function Line(props: { title: string; detail?: string; icon?: string; children?: JSX.Element }) {
   return (
     <div class="bt-line">
+      <Show when={props.icon}>{name => <span class="icon-box-32"><Symbol name={name()} size={16} weight="regular" /></span>}</Show>
       <div class="bt-line-text">
         <div class="bt-line-title">{props.title}</div>
         <Show when={props.detail}><div class="bt-line-detail">{props.detail}</div></Show>
@@ -118,7 +120,7 @@ function Options(props: { s: ImportPanelState; v: ImportSourceView }) {
         </Line>
         <div class="bt-rule" />
       </Show>
-      <Line title="Passwords" detail={passwordsDetail(props.v, p(), waiting())}>
+      <Line title="Passwords" icon="key" detail={passwordsDetail(props.v, p(), waiting())}>
         <Show when={guided()}>
           <Show
             when={waiting()}
@@ -148,7 +150,7 @@ function Options(props: { s: ImportPanelState; v: ImportSourceView }) {
         </Line>
       </Show>
       <div class="bt-rule" />
-      <Line title="Bookmarks" detail={p()?.bookmarks === 0 ? `None in ${name()}` : `In a “${name()}” folder, or at the top if you have none yet`}>
+      <Line title="Bookmarks" icon="bookmark" detail={p()?.bookmarks === 0 ? `None in ${name()}` : `In a “${name()}” folder, or at the top if you have none yet`}>
         <Switch label="Bookmarks" on={wants().bookmarks} none={p()?.bookmarks === 0} set={set('bookmarks')} />
       </Line>
       <Show when={wants().bookmarks && p()?.bookmarks !== 0 && props.v.record}>
@@ -167,12 +169,12 @@ function Options(props: { s: ImportPanelState; v: ImportSourceView }) {
         )}
       </Show>
       <div class="bt-rule" />
-      <Line title="History" detail={p()?.places === 0 ? `None in ${name()}` : `The last ${n(p()?.places ?? 3000)} places`}>
+      <Line title="History" icon="clock" detail={p()?.places === 0 ? `None in ${name()}` : `The last ${n(p()?.places ?? 3000)} places`}>
         <Switch label="History" on={wants().history} none={p()?.places === 0} set={set('history')} />
       </Line>
       <Show when={(p()?.extensions.length ?? 0) > 0}>
         <div class="bt-rule" />
-        <Line title="Extensions" detail={`${p()!.extensions.length} found: installed fresh from the Chrome Web Store, you say yes to each one`
+        <Line title="Extensions" icon="puzzlepiece.extension" detail={`${p()!.extensions.length} found: installed fresh from the Chrome Web Store, you say yes to each one`
           + (elsewhere().length ? `. ${elsewhere().join(', ')} ${elsewhere().length === 1 ? 'is' : 'are'} from another store: look for ${elsewhere().length === 1 ? 'it' : 'them'} there by name` : '')}>
           <Switch label="Extensions" on={wants().extensions} set={set('extensions')} />
         </Line>
@@ -180,7 +182,7 @@ function Options(props: { s: ImportPanelState; v: ImportSourceView }) {
       {/* Only another store's own (Opera's add-ons): said, nothing to bring. */}
       <Show when={(p()?.extensions.length ?? 0) === 0 && elsewhere().length > 0}>
         <div class="bt-rule" />
-        <Line title="Extensions" detail={`${elsewhere().join(', ')}: from another store, not the Chrome Web Store. Look for ${elsewhere().length === 1 ? 'it' : 'them'} there by name`}>
+        <Line title="Extensions" icon="puzzlepiece.extension" detail={`${elsewhere().join(', ')}: from another store, not the Chrome Web Store. Look for ${elsewhere().length === 1 ? 'it' : 'them'} there by name`}>
           <span />
         </Line>
       </Show>
@@ -207,7 +209,7 @@ export function ImportPanel() {
     <Show when={s()}>
       {panel => (
         <div class="bt-veil bt-import-veil" onPointerDown={e => { if (e.target === e.currentTarget) void cmd({ do: 'import.close' }) }}>
-          <div class="bt-plate bt-import" role="dialog" aria-label="Bring things over">
+          <div class="bt-plate bt-import plate plate-modal" role="dialog" aria-label="Bring things over">
             <div class="bt-plate-head">
               <div class="bt-plate-title">Bring things over</div>
               <button class="bt-plate-close" title="Done   Esc" aria-label="Close" onClick={() => void cmd({ do: 'import.close' })}><G.xmark pt={11} weight="medium" /></button>
@@ -224,6 +226,7 @@ export function ImportPanel() {
                           <Show when={i() > 0}><div class="bt-rule" /></Show>
                           <button class="bt-source" classList={{ 'bt-chosen': panel().pick === v.id }} onClick={() => void cmd({ do: 'import.pick', source: v.id })}>
                             <span class="bt-dot" />
+                            <span class="icon-box-32"><Symbol name="globe" size={16} weight="regular" /></span>
                             <span class="bt-source-text">
                               <span class="bt-source-name">{v.name}</span>
                               <span class="bt-source-detail">{detail(panel(), v)}</span>

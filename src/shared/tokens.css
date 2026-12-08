@@ -126,11 +126,11 @@
   --field-width: 560px;
   --field-height: 52px;
   --field-pad-x: 18px;
-  --field-radius: var(--radius-md);
+  --field-radius: var(--radius-lg);
   --field-shadow: var(--shadow-md);
   --list-pad: 6px;
   --list-shadow: var(--shadow-md);
-  --plate-radius: var(--radius-md);
+  --plate-radius: var(--radius-xl);
   --plate-pad: 22px;
   --plate-shadow: var(--shadow-lg);
   --card-group-radius: var(--radius-md);
@@ -140,8 +140,8 @@
   --grip-lit: 40px;
   --bookmarks-bar: 30px;
   --menu-row: 24px;
-  --menu-radius: var(--radius-md);
-  --menu-highlight-radius: var(--radius-sm);
+  --menu-radius: var(--radius-xl);
+  --menu-highlight-radius: var(--radius-md);
   --settings-rail: 208px;
   --settings-column: 704px;
   --settings-text-inset: 52px;
@@ -153,7 +153,7 @@
   --ease-quick: var(--ease-out);
   --dur-press: 140ms;
   --dur-quick: 150ms;
-  --dur-exit: 130ms;
+  --dur-exit: 140ms;
   --dur-popover: 180ms;
   --dur-popover-in: 180ms;
   --dur-popover-out: 140ms;

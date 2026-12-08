@@ -22,7 +22,7 @@ export function StoreBar() {
     <Show when={offer()}>
       {o => (
         <div class="ext-store-region">
-          <div class="ext-store" ref={bar} data-ext={o().id}>
+          <div class="ext-store plate" ref={bar} data-ext={o().id}>
             <Show when={o().icon} fallback={<span class="ext-store-glyph"><Puzzle size={13} /></span>}>
               <img class="ext-store-icon" src={o().icon!} width={18} height={18} alt="" draggable={false} />
             </Show>

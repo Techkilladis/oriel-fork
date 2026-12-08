@@ -9,6 +9,16 @@ import { state, cmd } from '../lib/store'
 import { CARD_ROOM } from '../../shared/modules/extensions'
 import { ExtIcon, Arrow, PinIcon, PinFill, ReloadIcon, Store, Folder, Gear } from './parts'
 
+const plateOrigin = (side: 'top' | 'bottom' | 'left' | 'right', at: number, rect: { x: number; y: number; width: number; height: number }) => {
+  const along = side === 'top' || side === 'bottom'
+    ? Math.max(18, Math.min(at - rect.x, rect.width - 18))
+    : Math.max(18, Math.min(at - rect.y, rect.height - 18))
+  return side === 'top' ? `${along}px top`
+    : side === 'bottom' ? `${along}px bottom`
+      : side === 'left' ? `left ${along}px`
+        : `right ${along}px`
+}
+
 export function List() {
   const menu = () => state.ext?.menu ?? null
   const rows = () => (state.ext?.list ?? []).filter(e => e.enabled && e.action)
@@ -19,7 +29,7 @@ export function List() {
         <div class="ext-region" onPointerDown={e => { if (e.target === e.currentTarget) void cmd({ do: 'ext.menuClose' }) }}
           onKeyDown={e => { if (e.key === 'Escape') void cmd({ do: 'ext.menuClose' }) }} tabindex={-1}>
           <Arrow side={m().arrow.side} at={m().arrow.at} card={m().rect} room={CARD_ROOM} />
-          <div class="ext-card ext-list" style={{ left: `${CARD_ROOM}px`, top: `${CARD_ROOM}px`, width: `${m().rect.width}px`, height: `${m().rect.height}px` }}>
+          <div class="ext-card ext-list plate" style={{ left: `${CARD_ROOM}px`, top: `${CARD_ROOM}px`, width: `${m().rect.width}px`, height: `${m().rect.height}px`, '--plate-origin': plateOrigin(m().arrow.side, m().arrow.at, m().rect) }}>
             <div class="ext-rows">
               <Show when={rows().length} fallback={<p class="ext-empty">None of your extensions is on</p>}>
                 <For each={rows()}>{e => (
@@ -60,7 +70,7 @@ export function PopupFrame() {
       {p => (
         <div class="ext-region" onPointerDown={e => { if (e.target === e.currentTarget) void cmd({ do: 'ext.popupClose' }) }}>
           <Arrow side={p().arrow.side} at={p().arrow.at} card={p().rect} room={CARD_ROOM} />
-          <div class="ext-card ext-pop" style={{ left: `${CARD_ROOM}px`, top: `${CARD_ROOM}px`, width: `${p().rect.width}px`, height: `${p().rect.height}px` }} />
+          <div class="ext-card ext-pop plate" style={{ left: `${CARD_ROOM}px`, top: `${CARD_ROOM}px`, width: `${p().rect.width}px`, height: `${p().rect.height}px`, '--plate-origin': plateOrigin(p().arrow.side, p().arrow.at, p().rect) }} />
         </div>
       )}
     </Show>

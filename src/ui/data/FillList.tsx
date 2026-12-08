@@ -11,7 +11,7 @@ export function FillList() {
   return (
     <Show when={list()}>
       {l => (
-        <div class="accounts" role="listbox">
+        <div class="accounts plate" role="listbox">
           <For each={l().accounts}>
             {(a, i) => (
               <>

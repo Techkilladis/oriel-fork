@@ -21,8 +21,9 @@ export function DefaultOffer() {
   return (
     <Show when={o()}>{v => (
       <div class="up-veil">
-        <div class="up-plate df-plate" role="dialog" aria-label="Links from other apps.">
+        <div class="up-plate df-plate plate plate-modal" role="dialog" aria-label="Links from other apps.">
           <div class="up-head">
+            <span class="icon-box-32"><Symbol name="globe" size={16} weight="regular" /></span>
             <h2 class="up-title">Links from other apps.</h2>
             <button class="up-x" title="Not now   esc" aria-label="Close" onClick={dismiss}><Symbol name="xmark" size={11} weight="medium" /></button>
           </div>
