@@ -113,7 +113,7 @@ export function Nothing(p: { text: string }) {
 export function GroupBlock(p: { title: string; icon: string; children: JSX.Element; id?: string }) {
   return (
     <section class="st-group" data-group={p.id}>
-      <h3 class="st-group-head"><Symbol name={p.icon} size={10.5} weight="semibold" />{p.title.toUpperCase()}</h3>
+      <h3 class="st-group-head"><Symbol name={p.icon} size={12} strokeWidth={1.5} />{p.title}</h3>
       {p.children}
     </section>
   )
@@ -126,7 +126,7 @@ export function SettingRow(p: { id?: string; icon: string; title: string; detail
   return (
     <div class="sr" classList={{ lit: p.lit, dim: p.dim }} data-row={p.id} aria-disabled={p.dim}>
       <div class="sr-main">
-        <span class="sr-tile"><Symbol name={p.icon} size={12} weight="medium" /></span>
+        <span class="sr-tile"><Symbol name={p.icon} size={16} strokeWidth={1.5} /></span>
         <div class="sr-words">
           <div class="sr-title">
             <span>{p.title}</span>

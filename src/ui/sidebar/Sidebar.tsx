@@ -73,7 +73,7 @@ function Helm(p: { vertical?: boolean }) {
   const back = () => !!tab() && !tab()!.empty && tab()!.canGoBack
   const forward = () => !!tab() && !tab()!.empty && tab()!.canGoForward
   const web = () => !!tab() && !tab()!.empty && !tab()!.internal
-  const lights = () => (state.chrome === 'mac' && !state.fullScreen ? Math.max(0, Math.min(80, state.sidebar.width - 20 - 86 - (P.foldButton() ? 30 : 0))) : 0)
+  const lights = () => (state.chrome === 'mac' && !state.fullScreen ? Math.max(0, Math.min(80, state.sidebar.width - 20 - 104 - (P.foldButton() ? 36 : 0))) : 0)
   return (
     <div class="helm" classList={{ vertical: !!p.vertical }} style={{ 'padding-left': p.vertical ? undefined : `${10 + lights()}px` }}>
       <Show when={P.foldButton() && !p.vertical}>
@@ -176,7 +176,7 @@ export function Column() {
       }
       const square = to.classList.contains('square') || to.classList.contains('tile')
       pillEl.classList.toggle('on-square', square)
-      pillEl.style.borderRadius = square ? getComputedStyle(to).getPropertyValue('--r') || '9px' : '9px'
+      pillEl.style.borderRadius = square ? getComputedStyle(to).getPropertyValue('--r') || 'var(--radius-md)' : 'var(--radius-md)'
       paint(start)
       setGliding(id)
       chase = new Chase(Springs.glide, start, () => { const el = liveEl(state.activeID); return el ? rectIn(el) : null }, paint,
@@ -211,7 +211,7 @@ export function Column() {
   })
   onCleanup(() => setColumn(null))
 
-  // the edge (§5.3): 12 wide (Search 1.0.22), the pill 4 × 28, 40 lit; double click, 232
+  // the edge (§5.3): 12 wide (Search 1.0.22), the pill 4 × 28, 40 lit; double click, 240
   const [gripping, setGripping] = createSignal(false)
   const startResize = (e: PointerEvent) => {
     if (e.button !== 0 || icons() && !P.narrowIcons()) return
@@ -340,7 +340,7 @@ export function Column() {
       </div>
       <Show when={!doorsUp()}><Foot vertical={icons()} /></Show>
       <div class="grip" classList={{ held: gripping() }} onPointerDown={startResize}
-        onDblClick={() => { void cmd({ do: 'prefs.set', key: 'sidebar.narrowed', value: false }); void cmd({ do: 'sidebar.resize', width: 232 }) }}>
+        onDblClick={() => { void cmd({ do: 'prefs.set', key: 'sidebar.narrowed', value: false }); void cmd({ do: 'sidebar.resize', width: 240 }) }}>
         <span class="grip-pill" />
       </div>
     </aside>

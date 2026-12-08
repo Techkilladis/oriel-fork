@@ -65,7 +65,7 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 /* the page's card: the page view is laid exactly over it, with the same radius */
 .card {
   position: absolute; left: var(--side); top: var(--top, var(--card-gap)); right: var(--card-gap); bottom: var(--card-gap);
-  border-radius: var(--card-radius); background: var(--ground);
+  min-width: 0; overflow: hidden; border-radius: var(--card-radius); background: var(--ground);
   box-shadow: 0 0 0 1px var(--card-edge), var(--card-shadow);
 }
 .window:not(:has(.sidebar)) .card { left: var(--card-gap); }
@@ -87,16 +87,16 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 .window.col-right.room-right .card { right: calc(var(--side) + var(--room-w) + var(--card-gap)); }
 .window.col-right.room-right .side-room { right: var(--side); }
 /* Top-Border Loading Bar: 4px progressive indicator spanning the topmost edge
-   of the entire window in the text's colour (dark on light, white on dark). */
+   of the entire window in --accent. */
 .top-loading-bar {
   position: absolute; left: 0; right: 0; top: 0; height: 4px;
   pointer-events: none; z-index: 30; opacity: 1;
-  transition: opacity 220ms ease;
+  transition: opacity 220ms var(--ease-out);
 }
 .top-loading-bar.fading { opacity: 0; }
 .top-loading-bar span {
   display: block; height: 100%; width: 0%;
-  background: var(--accent); opacity: .92; border-radius: 0 2px 2px 0;
+  background: var(--accent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 .window.top .top-strip { display: none; }
 .window.top .card { left: 0; right: 0; bottom: 0; border-radius: 0; box-shadow: 0 -1px 0 var(--hairline); }
@@ -113,8 +113,7 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
    Window buttons); with the native frame they are Windows' own (drawn here
    only on a Mac). Each symbol on whole pixels in the middle of its box. */
 .caption-buttons { position: absolute; top: 0; right: 0; display: flex; z-index: 10;
-  --close-soft: rgba(196, 43, 28, .12); --close-ink: #C42B1C; }
-:root[data-look="dark"] .caption-buttons { --close-soft: rgba(232, 72, 56, .20); --close-ink: #FF6B5A; }
+  --close-soft: var(--danger-wash); --close-ink: var(--danger-text); }
 .caption-buttons button { position: relative; display: grid; place-items: center; color: var(--muted);
   transition: color var(--dur-quick) var(--ease-out), opacity var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 .caption-buttons button:not(:disabled):active { transform: scale(.96); }
@@ -141,7 +140,7 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 .caption-buttons.classic button:hover { color: var(--ink-hover-text); }
 .caption-buttons.classic button:hover .hl { background: var(--g-hover); }
 .caption-buttons.classic button:active .hl { background: var(--g-wash); }
-.caption-buttons.classic .close:hover { color: #fff; }
+.caption-buttons.classic .close:hover { color: #F8FAF7; }
 .caption-buttons.classic .close:hover .hl { background: var(--caption-close); }
 .caption-buttons.classic .close:active .hl { background: var(--caption-close-press); }
 .blurred .caption-buttons.classic button:not(:hover) { color: var(--caption-rest); }
@@ -161,9 +160,14 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 /* Full screen: the strip with the buttons that comes down from the top
    (chrome/register.tsx), in the overlay over the page: 52 with Inline (the
    doors on its middle), 40 with Classic. */
-.reveal-strip { position: fixed; left: 0; right: 0; top: 0; height: var(--caption-height); background: var(--frame);
-  display: flex; align-items: center; gap: 12px;
-  box-shadow: 0 1px 0 var(--hairline), 0 4px 12px rgba(20, 33, 61, .10); animation: reveal-in var(--dur-quick) var(--ease-out); }
+.reveal-strip { position: fixed; left: 0; right: 0; top: 0; height: var(--caption-height); background: var(--rail); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--hairline); border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  display: flex; align-items: center; gap: 12px; overflow: hidden;
+  box-shadow: var(--shadow-lg); animation: reveal-in var(--dur-quick) var(--ease-out); }
+:root[data-frame="drawn"][data-state="free"] .reveal-strip { border-radius: var(--window-radius) var(--window-radius) var(--radius-xl) var(--radius-xl); }
+@media (prefers-reduced-transparency: reduce) {
+  .reveal-strip { background: var(--frame); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
 @keyframes reveal-in { from { opacity: 0; transform: translateY(-100%); } }
 @media (prefers-reduced-motion: reduce) { @keyframes reveal-in { from { opacity: 0; } } }
 .reveal-nav { flex: none; display: flex; align-items: center; gap: var(--door-gap); padding-left: 10px; }
@@ -173,12 +177,18 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 .reveal-end { flex: none; display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .reveal-strip.inline .reveal-end { padding-right: 10px; }
 .reveal-strip .chrome-end, .reveal-strip .caption-buttons { position: static; }
+.fullscreen-clock { font-family: var(--font-mono); font-size: var(--fs-detail); font-variant-numeric: tabular-nums; font-weight: 500; color: var(--secondary); user-select: none; pointer-events: none; white-space: nowrap; }
+@media (max-width: 600px) {
+  .reveal-strip { gap: 8px; }
+  .reveal-end { gap: 8px; }
+  .reveal-strip .fullscreen-clock { display: none; }
+}
 /* The page's zoom (main/window/zoom.ts): the Mac's announcement, centred 30
    above the page's foot (studio/02 §4.6 Avviso: ground, hairline, 12, 15 / 9,
    black 10% radius 18 y 6). */
 .zoom-pill { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); padding: 8px 14px; border-radius: var(--radius-md);
   background: var(--ground-elevated); color: var(--ink); font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums; white-space: nowrap;
-  box-shadow: inset 0 0 0 1px var(--hairline), 0 6px 24px rgba(20, 33, 61, .12); }
+  box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-md); }
 .reveal-strip.inline { height: var(--strip); --top: var(--strip); }
 
 /* Grips: resizing starts just outside and just inside the visible edge. */
@@ -214,23 +224,32 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 
 /* Split View (studio/01 §8.13, §8.14): each page a card, a 7 pt gutter, a
    divider with a pill that lights after a short stay. */
-.card.stage { background: transparent; box-shadow: none; border-radius: 0; }
+.card.stage { background: transparent; box-shadow: none; border-radius: 0; overflow: visible; }
 .pane { position: absolute; top: 0; bottom: 0; border-radius: var(--card-radius); background: var(--ground); box-shadow: 0 0 0 1px var(--card-edge), var(--card-shadow); }
-.divider { position: absolute; top: 0; bottom: 0; width: 7px; cursor: col-resize; display: grid; place-items: center; -webkit-app-region: no-drag; }
-.divider .pill { width: var(--grip-w); height: var(--grip-rest); border-radius: calc(var(--grip-w) / 2); background: var(--faint); transition: height var(--dur-quick) var(--ease-quick), background-color var(--dur-quick) var(--ease-quick); }
+.pane.focused { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 3px var(--accent-ring), var(--card-shadow); z-index: 1; }
+.divider { position: absolute; top: 0; bottom: 0; width: 7px; z-index: 2; cursor: col-resize; display: grid; place-items: center; -webkit-app-region: no-drag; }
+.divider .pill { width: var(--grip-w); height: var(--grip-rest); padding: 0; border-radius: calc(var(--grip-w) / 2); background: var(--faint); transition: height var(--dur-quick) var(--ease-quick), background-color var(--dur-quick) var(--ease-quick); }
 .divider:hover .pill { transition-delay: 100ms; }
-.divider:hover .pill, .divider.held .pill { height: var(--grip-lit); background: var(--muted); }
+.divider:hover .pill { height: var(--grip-lit); background: var(--muted); }
+.divider.held .pill { height: var(--grip-lit); background: var(--accent); }
 :root[data-state="fullScreen"]:not([data-cards-full-screen="true"]) .card.stage { background: var(--ground); }
 :root[data-state="fullScreen"]:not([data-cards-full-screen="true"]) .pane { border-radius: 0; box-shadow: none; }
+:root[data-state="fullScreen"]:not([data-cards-full-screen="true"]) .pane.focused { box-shadow: inset 0 2px 0 var(--accent); }
+:root[data-state="fullScreen"]:not([data-cards-full-screen="true"]) .divider { background: var(--frame); }
 :root[data-state="fullScreen"]:not([data-cards-full-screen="true"]) .divider::before { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 1px; background: var(--hairline); }
 
-.error-page { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; }
-.error-page h1 { font-size: var(--fs-panel-title); font-weight: 600; }
-.error-page p { color: var(--muted); }
-/* A second line is a hint, drawn smaller: "Couldn't find this site." then
-   "Check the address or your connection." (Search 1.0.22, main/views/dns.ts). */
-.error-page h1 { white-space: pre-line; font-size: var(--fs-body); font-weight: 400; color: var(--muted); line-height: 1.6; }
-.error-page h1::first-line { font-size: var(--fs-panel-title); font-weight: 600; color: var(--ink); }
+.error-page { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--ground); overflow-y: auto; }
+.error-card { width: 100%; max-width: 440px; box-sizing: border-box; padding: 24px; border-radius: var(--radius-lg); background: var(--card-solid); border: 1px solid var(--hairline); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.error-icon { color: var(--unsafe); background: color-mix(in srgb, var(--unsafe) 12%, var(--frame)); border-color: color-mix(in srgb, var(--unsafe) 28%, var(--hairline)); }
+.error-copy { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }
+.error-page h1 { margin: 0; font-family: var(--font-ui); font-size: clamp(18px, 2.4vw, 20px); font-weight: 500; letter-spacing: -0.015em; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.error-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--secondary); overflow-wrap: anywhere; }
+.error-url { margin: 0; font-family: var(--font-mono); font-size: 12px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.error-retry { height: 36px; padding: 0 20px; border-radius: var(--radius-md); background: var(--accent); color: var(--accent-ink); font-family: var(--font-ui); font-size: 13px; font-weight: 500; white-space: nowrap; transition: opacity var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .error-retry:hover { opacity: 0.92; } }
+.error-retry:active { transform: scale(0.97); }
+.error-retry:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
+@media (max-width: 390px) { .error-card { padding: 18px; } }
 .pill { padding: 6px 14px; border-radius: var(--radius-sm); background: var(--accent); color: var(--accent-ink); font-weight: 500; justify-self: center; transition: opacity var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 .pill:active { transform: scale(.96); }
 
@@ -240,18 +259,18 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
    grounds (35%, 12%) are lifted to 65% and 82%: a page view can't be blurred
    under the overlay, and a dark Oriel over a white page left the titles
    light on light. */
-.split-drop { position: fixed; inset: 0; pointer-events: none; animation: split-drop-in var(--dur-quick, 140ms) cubic-bezier(0, 0, .58, 1); }
+.split-drop { position: fixed; inset: 0; pointer-events: none; animation: split-drop-in var(--dur-quick, 140ms) var(--ease-out); }
 @keyframes split-drop-in { from { opacity: 0 } to { opacity: 1 } }
-.split-band { position: absolute; top: 6px; bottom: 6px; border-radius: 10px; display: grid; place-items: center;
-  background: color-mix(in srgb, var(--ground) 65%, transparent); border: 1px solid rgb(var(--ink-rgb) / .18); color: rgb(var(--ink-rgb) / .55); }
+.split-band { position: absolute; top: 6px; bottom: 6px; border-radius: var(--radius-lg); display: grid; place-items: center;
+  background: var(--rail); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--hairline-strong); color: var(--secondary); }
 .split-band.left { left: 6px; }
 .split-band.right { right: 6px; }
 .split-preview { position: absolute; inset: 0; padding: 10px; display: flex; gap: 2px; background: color-mix(in srgb, var(--ground) 82%, transparent); }
-.split-half { flex: 1; min-width: 0; border-radius: 10px; display: grid; place-items: center; padding: 0 20px;
-  background: color-mix(in srgb, var(--ground) 42%, transparent); border: 1px solid rgb(var(--ink-rgb) / .12);
-  font-size: 13px; color: rgb(var(--ink-rgb) / .48); animation: split-drop-in var(--dur-quick, 140ms) cubic-bezier(0, 0, .58, 1); }
+.split-half { flex: 1; min-width: 0; border-radius: var(--radius-lg); display: grid; place-items: center; padding: 0 20px;
+  background: color-mix(in srgb, var(--ground) 42%, transparent); border: 1px solid var(--hairline);
+  font-size: 13px; color: var(--secondary); animation: split-drop-in var(--dur-quick, 140ms) var(--ease-out); }
 .split-half span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.split-half.carried { background: rgb(var(--ink-rgb) / .1); border-color: rgb(var(--ink-rgb) / .3); color: rgb(var(--ink-rgb) / .78); font-weight: 500; }
+.split-half.carried { background: var(--accent-wash); border-color: var(--accent); color: var(--ink); font-weight: 500; }
 
 /* The bookmarks bar (data/BookmarksBar.tsx) right above the page: the card,
    the room beside it and the loading line come down by its 30 (studio/01

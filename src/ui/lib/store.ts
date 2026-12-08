@@ -5,12 +5,13 @@
 import { batch } from 'solid-js'
 import { createStore, reconcile } from 'solid-js/store'
 import type { WindowPatch, WindowState } from '../../shared/state'
+import { syncRootTheme } from './theme'
 
 const empty: WindowState = {
   rev: -1, windowID: '', chrome: 'windows', look: 'light', focused: true, maximized: false, fullScreen: false,
   controlsWidth: 138, space: '', spaces: [], tabs: [], pins: [], pinFolders: [], groups: [], splits: [],
   activeID: null,
-  sidebar: { layout: 'side', width: 232, folded: false, side: 'left', icons: false },
+  sidebar: { layout: 'side', width: 240, folded: false, side: 'left', icons: false },
   field: { open: false, target: 'new', text: '', suggestions: [], selected: 0, refused: 0 },
   extensions: [], downloads: [], prefs: {},
 }
@@ -28,7 +29,7 @@ export function apply(patch: WindowPatch): void {
     }
     setState('rev', patch.rev)
   })
-  document.documentElement.dataset.look = state.look
+  syncRootTheme(state.look, state.prefs?.['canopy.palette'])
   document.documentElement.dataset.chrome = state.chrome
   document.documentElement.dataset.maximized = String(state.maximized || state.fullScreen)
 }

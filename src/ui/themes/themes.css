@@ -6,11 +6,14 @@
 .home-bg { position: absolute; inset: 0; overflow: hidden; background: var(--ground); pointer-events: none; border-radius: inherit; }
 .home-bg-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .home-bg-veil { position: absolute; inset: 0; background: var(--ground); }
+.blank-night { position: absolute; inset: 0; border-radius: inherit; background: var(--ground); pointer-events: none; }
 
 /* on the blank tab: the card's own corners; the breath stops over a theme
    (Omnibox.swift UnlessThemed: "the wall moves the eye already") */
-.empty-page:has(> .blank-wall) { border-radius: inherit; }
-.empty-page:has(> .blank-wall:not([data-shown="off"])) .field-breath { display: none; }
+.empty-page:has(> .blank-wall),
+.empty-page:has(> .blank-night) { border-radius: inherit; }
+.empty-page:has(> .blank-wall:not([data-shown="off"])) .field-breath,
+.empty-page:has(> .blank-night) .field-breath { display: none; }
 
 /* the door to Settings: the column's door (26, radius 8, muted, ink 70% on
    the hover grey), 14 in from the card's bottom right corner */
@@ -26,7 +29,33 @@
 .blank-door.themed:hover { background: var(--hover); }
 
 /* Settings › Themes: one column, 16 apart */
-.th { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; color: var(--ink); }
+.th { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; color: var(--ink); width: 100%; }
+.th-section { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; }
+.th-label { font-size: 12px; font-weight: 500; line-height: 1.25; color: var(--secondary); }
+.th-scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.th-scene { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 82px; padding: 8px 10px; border-radius: var(--radius-md); border: 1px solid var(--hairline); background: var(--frame); overflow: hidden; text-align: left; transition: border-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.th-scene:active { transform: scale(.98); }
+.th-scene[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-ring); }
+.th-scene-bg { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .88; }
+.th-scene-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(21, 25, 23, 0.72), rgba(21, 25, 23, 0.12)); }
+.th-scene-copy { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1px; color: #F8FAF7; }
+.th-scene-name { font-size: 12.5px; font-weight: 500; line-height: 1.25; }
+.th-scene-sub { font-size: 11px; line-height: 1.2; opacity: .86; }
+.th-palettes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.th-palette { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--radius-md); border: 1px solid var(--hairline); background: var(--ground); color: var(--ink); text-align: left; transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.th-palette:hover { background: var(--hover); }
+.th-palette:active { transform: scale(.98); }
+.th-palette[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-ring); background: var(--card-solid); }
+.th-palette-dots { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.th-palette-dots i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--hairline); display: block; }
+.th-palette-name { font-size: 12.5px; font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) {
+  .th-scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .th-palettes { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .th-scene:active, .th-palette:active { transform: none; }
+}
 .th-note { font-size: 12px; line-height: 14.3px; color: var(--muted); }
 .th-small { font-size: 11px; line-height: 13.1px; color: var(--muted); }
 

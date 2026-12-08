@@ -23,7 +23,7 @@ export function HarborTimer(p: {
   const complete = () => timer().remaining === 0
   const progress = () => {
     const total = FOCUS_DURATIONS[timer().mode]
-    return Math.max(0, Math.min(100, ((total - timer().remaining) / total) * 100))
+    return Math.max(0, Math.min(1, (total - timer().remaining) / total))
   }
   const label = () =>
     running()
@@ -47,28 +47,30 @@ export function HarborTimer(p: {
   }))
 
   return <>
-    <section class="harbor-center harbor-focus vellum-focus-sheet" aria-label="Focus timer" hidden={!p.visible}>
-      <div class="vellum-focus-head">
-        <h2>{timer().mode === 'break' ? 'Restorative Break' : 'Deep Focus Session'}</h2>
-        <Show when={complete()}><span class="canopy-focus-badge">Complete</span></Show>
+    <section class="harbor-center harbor-focus harbor-focus-sheet" aria-label="Focus timer">
+      <div class="harbor-focus-head">
+        <h2>{timer().mode === 'break' ? 'Restorative break' : 'Deep focus session'}</h2>
+        <span class="harbor-focus-badge" classList={{ running: running() && !complete() }}>
+          {complete() ? 'Complete' : running() ? 'In progress' : 'Ready'}
+        </span>
       </div>
 
       <div class="harbor-timer" role="timer" aria-live="off" aria-label={`${Math.floor(seconds() / 60)} minutes and ${seconds() % 60} seconds remaining`}>{digits()}</div>
 
-      <div class="vellum-progress-track" aria-hidden="true">
-        <div class="vellum-progress-fill" style={{ width: `${progress()}%` }} />
+      <div class="harbor-progress-track" aria-hidden="true">
+        <div class="harbor-progress-fill" style={{ transform: `scaleX(${progress()})` }} />
       </div>
 
-      <p class="canopy-focus-prompt">
-        {complete() ? 'Focus block complete. Take a quiet breath before your next block.' : 'What is your main focus for this block?'}
-      </p>
+      <label for="harbor-focus-intention" class="harbor-focus-prompt">
+        {complete() ? 'Session complete. Take a quiet breath before starting the next block.' : 'Current task'}
+      </label>
 
       <input
+        id="harbor-focus-intention"
         type="text"
-        class="canopy-focus-input"
-        aria-label="Current focus task"
+        class="harbor-focus-input"
         value={timer().intention}
-        placeholder="e.g. Review quarterly design notes"
+        placeholder="One task for this block"
         onInput={e => newTabStore.setIntention(e.currentTarget.value)}
       />
 
@@ -95,6 +97,8 @@ export function HarborTimer(p: {
         >{p.resetIcon}</button>
       </div>
     </section>
-    <span class="harbor-sr-only" role="status">{notice()}</span>
+    <Show when={p.visible}>
+      <span class="harbor-sr-only" role="status">{notice()}</span>
+    </Show>
   </>
 }

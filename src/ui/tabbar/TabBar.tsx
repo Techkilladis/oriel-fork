@@ -109,7 +109,7 @@ const measure = (() => {
     if (cache.has(text)) return cache.get(text)!
     ctx ??= document.createElement('canvas').getContext('2d')
     if (!ctx) return text.length * 7
-    ctx.font = '500 12.5px Inter Variable, Inter, sans-serif'
+    ctx.font = '500 12.5px "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'
     const w = Math.ceil(ctx.measureText(text).width)
     cache.set(text, w)
     return w
@@ -166,7 +166,7 @@ export function TabBar() {
   // Always show the address bar (address.shown): its row, Small 220 or Medium
   // 340, before the tabs, 8 and the band's gap after (AddressLine.after, §4.3).
   const addressShown = () => pref('address.shown', false)
-  const addressWidth = () => (pref<string>('address.width', 'small') === 'medium' ? 340 : 220)
+  const addressWidth = () => Math.min(pref<string>('address.width', 'small') === 'medium' ? 340 : 220, Math.max(120, Math.floor(width() * 0.28)))
   const addressRoom = () => (addressShown() ? addressWidth() + AFTER + GAP : 0)
   const controls = () => (state.chrome === 'windows' ? state.controlsWidth : 0)
   // TabBar.swift:656-690: the room, what the pins, names and bands spend, each tab's width.
@@ -410,7 +410,7 @@ function StripTab(p: { tab: TabView; width: number; titled: boolean; gliding: bo
         </Show>
       </div>
       <Show when={stripMark()?.id === t().id}><span class="strip-drop" classList={{ after: stripMark()!.after }} /></Show>
-      <Show when={!t().empty}><Mark tab={{ ...t(), label: label(t()) }} size={15} /></Show>
+      <Show when={!t().empty} fallback={<span class="tab-dot" aria-hidden="true" />}><Mark tab={{ ...t(), label: label(t()) }} size={15} /></Show>
       <Show when={addressing()}><TabField /></Show>
       {/* A private tab (§2.35): the column's eye, here too. */}
       <Show when={t().shy && titled() && !addressing()}><G.eyeSlash pt={9} class="sign" /></Show>
@@ -429,6 +429,7 @@ function StripTab(p: { tab: TabView; width: number; titled: boolean; gliding: bo
             {t().muted ? <G.speakerSlash pt={8} /> : <G.speaker pt={8} />}
           </button>
         </Show>
+        <Show when={live() && !t().empty && !addressing() && !named() && !t().loading && !speaker()}><span class="tab-dot" aria-hidden="true" /></Show>
         <span class="strip-slot"><Show when={t().loading}><Ring /></Show></span>
       </Show>
       <Show when={(titled() || live()) && !addressing() && !named()}>

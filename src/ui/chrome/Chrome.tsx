@@ -23,6 +23,7 @@ export function ChromeRoot() {
   let frameEl!: HTMLDivElement
   let roomEl: HTMLDivElement | undefined
   const [stageWidth, setStageWidth] = createSignal(0)
+  const [winWidth, setWinWidth] = createSignal(window.innerWidth)
   // studio/01 §8: the split the page with the keys belongs to.
   const split = () => state.splits.find(s => s.tabs.includes(state.activeID ?? ''))
 
@@ -53,11 +54,13 @@ export function ChromeRoot() {
 
   onMount(() => {
     setStageWidth(Math.round(slot.getBoundingClientRect().width))
+    setWinWidth(window.innerWidth)
+    const onWinResize = () => { setWinWidth(window.innerWidth); measure() }
     const ro = new ResizeObserver(measure)
     ro.observe(slot)
-    window.addEventListener('resize', measure)
+    window.addEventListener('resize', onWinResize)
     const unwire = wireFrame(frameEl)
-    onCleanup(() => { ro.disconnect(); window.removeEventListener('resize', measure); unwire() })
+    onCleanup(() => { ro.disconnect(); window.removeEventListener('resize', onWinResize); unwire() })
   })
   createEffect(() => {
     void state.activeID; void activeTab()?.empty; void state.sidebar.width; void state.sidebar.folded; void state.sidebar.layout; void state.sidebar.side; void state.sidebar.icons; void state.prefs?.['tabs.compact']; void state.maximized
@@ -86,7 +89,10 @@ export function ChromeRoot() {
   // Ctrl+S slides the column off the edge and back, the card's edge beside
   // it every frame, the page measured there each frame (slide.ts).
   const slide = foldSlide(() => measure())
-  const docked = () => (state.sidebar.icons ? 52 : state.sidebar.width)
+  const docked = () => {
+    const raw = state.sidebar.icons ? 52 : state.sidebar.width
+    return winWidth() > 0 && winWidth() < 560 ? Math.min(raw, Math.max(52, winWidth() - 280)) : raw
+  }
   const gap = () => (where() === 'fullScreen' && !pref('layout.cardsFullScreen') ? 0 : parseFloat(getComputedStyle(frameEl).getPropertyValue('--card-gap')) || 0)
   const side = () => {
     const o = slide.out()
@@ -135,7 +141,7 @@ export function ChromeRoot() {
         <div class="card" ref={slot} classList={{ stage: !!split() }}>
           <Show when={split()} fallback={<>
             <Show when={activeTab()?.empty}>
-              <div class="empty-page" classList={{ "harbor-home": !activeTab()?.shy }}>
+              <div class="empty-page" classList={{ "harbor-home": !activeTab()?.shy, "private-page": !!activeTab()?.shy }}>
                 <For each={outlet('blank.under')}>{C => <C />}</For>
                 <Show when={!activeTab()?.shy} fallback={<Field place="page" />}>
                   <HarborHome />
@@ -144,7 +150,29 @@ export function ChromeRoot() {
               </div>
             </Show>
             <Show when={activeTab()?.error}>
-              {e => <div class="error-page"><h1>{e().description}</h1><p>{e().url}</p><button class="pill" onClick={() => cmd({ do: 'tab.reload' })}>Try again</button></div>}
+              {e => {
+                const [headline, ...rest] = e().description.split('\n')
+                const hint = rest.join(' ').trim()
+                return (
+                  <div class="error-page">
+                    <div class="error-card">
+                      <span class="icon-box-32 error-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M12 8v5" />
+                          <path d="M12 16h.01" />
+                        </svg>
+                      </span>
+                      <div class="error-copy">
+                        <h1>{headline}</h1>
+                        <Show when={hint}><p class="error-hint">{hint}</p></Show>
+                        <Show when={e().url}><p class="error-url">{e().url}</p></Show>
+                      </div>
+                      <button class="error-retry" onClick={() => cmd({ do: 'tab.reload' })}>Try again</button>
+                    </div>
+                  </div>
+                )
+              }}
             </Show>
           </>}>
             {s => <Panes split={s()} width={stageWidth()} onLaid={() => queueMicrotask(measure)} />}

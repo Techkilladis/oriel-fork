@@ -157,7 +157,7 @@ export function Field(p: { place: 'page' | 'overlay' | 'line' | 'reveal'; home?:
     <div class="field-wrap" classList={{ [`field-on-${p.place}`]: true }}>
       <div class="field" ref={box}>
         <div class="field-breath" />
-        <Show when={p.home && !f().chip}><span class="harbor-field-icon"><Lens size={18} /></span></Show>
+        <Show when={p.home && !f().chip}><span class="harbor-field-icon"><Lens size={16} /></span></Show>
         <Show when={f().chip}>{chip => (
           <span class="field-chip" role="group" aria-label={`Searching ${chip().name}`}>
             <span class="field-chip-icon">
@@ -173,7 +173,7 @@ export function Field(p: { place: 'page' | 'overlay' | 'line' | 'reveal'; home?:
             <span class="field-chip-name">{chip().name}</span>
           </span>
         )}</Show>
-        <input ref={input} spellcheck={false} autocomplete="off" placeholder={p.home ? 'Search or enter a URL' : f().placeholder ?? 'Enter a web address'}
+        <input ref={input} spellcheck={false} autocomplete="off" placeholder={p.home ? 'Search or enter a web address' : f().placeholder ?? 'Enter a web address'}
           aria-label={f().label ?? 'Address'}
           onBeforeInput={e => { deleting = e.inputType.startsWith('delete') }}
           onInput={() => { if (!composing) void send() }}
@@ -181,10 +181,13 @@ export function Field(p: { place: 'page' | 'overlay' | 'line' | 'reveal'; home?:
           onCompositionEnd={() => { composing = false; void send() }}
           onKeyDown={key}
           onContextMenu={e => void contextMenu(e)} />
+        <Show when={p.home && !f().text && !f().chip}>
+          <kbd class="harbor-field-kbd" aria-hidden="true">Ctrl+L</kbd>
+        </Show>
         <Show when={p.home}>
           <button class="harbor-icon harbor-submit" type="button" aria-label="Open address or search"
             onClick={() => { if (input.value.trim()) void cmd({ do: 'field.submit', text: input.value, newTab: false, front: false }); else input.focus() }}>
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
           </button>
         </Show>
       </div>
@@ -209,7 +212,7 @@ export const listShown = () => state.field.suggestions.length > 0 || !!state.fie
 export function FieldList(p: { class?: string }) {
   const f = () => state.field
   return (
-    <div class={p.class ? `field-list ${p.class}` : 'field-list'} role="listbox">
+    <div class={p.class ? `field-list plate ${p.class}` : 'field-list plate'} role="listbox">
       <Show when={f().offer}>{site => (
         <div class="field-row field-offer" aria-label={`Search ${site().name}, press Tab`}
           onPointerDown={e => e.preventDefault()} onClick={() => void cmd({ do: 'field.lock' })}>

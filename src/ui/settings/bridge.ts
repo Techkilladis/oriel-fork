@@ -9,6 +9,7 @@ export interface OrielBridge {
   cmd(command: Command): Promise<unknown>
   on(listener: (update: { kind: string; value: unknown }) => void): () => void
   platform: string
+  theme?: { look: string; palette: string }
 }
 
 declare global { interface Window { oriel?: OrielBridge } }

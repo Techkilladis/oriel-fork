@@ -46,7 +46,7 @@ export const cornerDoorsWidth = () => Math.max(0, cornerDoors() * 28 - 2)
  * Classic's 46s don't. */
 function fitsInBand(): boolean {
   const helm = ['back', 'forward', 'reload'].filter(d => !pref(`helm.${d}.hidden`, false)).length
-  const used = 10 + helm * 26 + Math.max(0, helm - 1) * 4 + (P.foldButton() ? 30 : 0)
+  const used = 10 + helm * 32 + Math.max(0, helm - 1) * 4 + (P.foldButton() ? 36 : 0)
   return state.sidebar.width - used - state.controlsWidth >= 2 + Math.max(26, cornerDoorsWidth()) + CORNER_GAP
 }
 

@@ -206,13 +206,13 @@ const families: Record<string, string> = {
   text: 'text.cursor', play: 'play.rectangle', pin: 'pin', eye: 'eye', moon: 'moon', clock: 'clock', envelope: 'envelope',
 }
 
-export function Symbol(p: { name: string; size?: number; weight?: 'regular' | 'medium' | 'semibold'; class?: string; style?: JSX.CSSProperties }) {
+export function Symbol(p: { name: string; size?: number; weight?: 'regular' | 'medium' | 'semibold'; strokeWidth?: number; class?: string; style?: JSX.CSSProperties }) {
   const size = p.size ?? 12
   // §7.1: stroke ≈ size × 0.085 / 0.10 / 0.115 for regular, medium, semibold;
   // the box is size × 1.1, drawn here in 16 units.
   const box = Math.round(size * 1.15 * 10) / 10
   const k = p.weight === 'semibold' ? 0.115 : p.weight === 'regular' ? 0.085 : 0.1
-  const stroke = Math.max(1, (size * k * 16) / box)
+  const stroke = p.strokeWidth ?? Math.max(1, (size * k * 16) / box)
   const list = () => paths[p.name] ?? paths[families[p.name.split('.')[0]] ?? ''] ?? ['M3.5 3.5h9v9h-9z']
   return (
     <svg width={box} height={box} viewBox="0 0 16 16" class={p.class} style={p.style} aria-hidden="true" data-symbol={p.name}

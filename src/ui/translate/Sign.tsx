@@ -72,7 +72,7 @@ export function TranslateMenu() {
       onKeyDown={e => { if (e.key === 'Escape') close() }}>
       <Show when={mark()}>
         {m => (
-          <div class="tr-card" ref={card} tabindex={-1} data-translate-menu>
+          <div class="tr-card plate" ref={card} tabindex={-1} data-translate-menu>
             <div class="tr-heading" classList={{ alone: m().phase === 'failed' }}>{heading(m())}</div>
             <Show when={m().phase !== 'failed'}>
               <div class="tr-items">

@@ -57,9 +57,9 @@ export function CardPicture(p: { card: boolean }) {
 /** Drawn in the look itself, not the one Oriel is in now; Auto is both halves. */
 export function LookPicture(p: { look: 'light' | 'dark' | 'system' }) {
   const win = (dark: boolean) => {
-    const ground = dark ? '#1C1C1C' : '#FFFFFF'
-    const wash = dark ? '#2D2D2D' : '#EDEDED'
-    const i = (a: number) => (dark ? `rgba(237,237,237,${a})` : `rgba(23,23,23,${a})`)
+    const ground = dark ? '#151917' : '#F6F3EC'
+    const wash = dark ? '#1B201E' : '#ECE7DD'
+    const i = (a: number) => (dark ? `rgba(238,236,229,${a})` : `rgba(30,36,33,${a})`)
     return (
       <span class="mini mini-row" style={{ background: wash }}>
         <span class="mini-column" style={{ width: '16px', 'padding-top': '8px' }}>{cap(14, 3.5, i(0.55))}{cap(14, 3.5, i(0.2))}</span>
@@ -101,14 +101,14 @@ export function ButtonsPicture(p: { style: 'inline' | 'classic' }) {
         <span style={{ position: 'absolute', right: '4px', top: '5px', display: 'flex', gap: '2px' }}>
           {(['min', 'max', 'close'] as const).map(n => (
             <span style={{ width: '9px', height: '9px', 'border-radius': '3px', display: 'grid', 'place-items': 'center',
-              background: n === 'close' ? 'rgba(196, 43, 28, .16)' : 'transparent', color: n === 'close' ? '#C42B1C' : 'var(--muted)' }}>{glyph(n, 5)}</span>
+              background: n === 'close' ? 'var(--danger-wash)' : 'transparent', color: n === 'close' ? 'var(--danger-text)' : 'var(--muted)' }}>{glyph(n, 5)}</span>
           ))}
         </span>
       ) : (
         <span style={{ position: 'absolute', right: '0', top: '0', display: 'flex' }}>
           {(['min', 'max', 'close'] as const).map(n => (
-            <span style={{ width: '10px', height: '12px', display: 'grid', 'place-items': 'center', color: n === 'close' ? '#fff' : 'var(--muted)', position: 'relative' }}>
-              {n === 'close' ? <i style={{ position: 'absolute', inset: '1.5px', 'border-radius': '2px 4px 2px 2px', background: '#C42B1C', display: 'block' }} /> : null}
+            <span style={{ width: '10px', height: '12px', display: 'grid', 'place-items': 'center', color: n === 'close' ? 'var(--danger-ink)' : 'var(--muted)', position: 'relative' }}>
+              {n === 'close' ? <i style={{ position: 'absolute', inset: '1.5px', 'border-radius': '2px 4px 2px 2px', background: 'var(--caption-close)', display: 'block' }} /> : null}
               <span style={{ position: 'relative' }}>{glyph(n, 4)}</span>
             </span>
           ))}

@@ -1,113 +1,36 @@
 ---
-name: Pane New Tab — Architectural Blueprint & Vellum
-description: Warm drafting-vellum daylight and cyanotype-night operational start surface for the Pane desktop browser.
-colors:
-  vellum-ground: "#f4f1ea"
-  vellum-surface: "#eae5da"
-  vellum-card: "#ffffff"
-  vellum-ink: "#14213d"
-  vellum-muted: "#475569"
-  vellum-accent: "#2563eb"
-  cyanotype-ground: "#0e1a2b"
-  cyanotype-surface: "#142338"
-  cyanotype-card: "#182b45"
-  cyanotype-ink: "#eff4fb"
-  cyanotype-muted: "#94a3b8"
-  cyanotype-accent: "#60a5fa"
-typography:
-  display:
-    fontFamily: "Segoe UI, system-ui, -apple-system, sans-serif"
-    fontSize: "clamp(22px, 2.8vw, 30px)"
-    fontWeight: 650
-    lineHeight: 1.1
-    letterSpacing: "-0.025em"
-  clock:
-    fontFamily: "ui-monospace, Cascadia Mono, Consolas, monospace"
-    fontSize: "clamp(24px, 3vw, 32px)"
-    fontWeight: 500
-    lineHeight: 1
-    letterSpacing: "-0.02em"
-  body:
-    fontFamily: "Segoe UI, system-ui, -apple-system, sans-serif"
-    fontSize: "13px"
-    fontWeight: 500
-    lineHeight: 1.2
-  label:
-    fontFamily: "ui-monospace, Cascadia Mono, Consolas, monospace"
-    fontSize: "11.5px"
-    fontWeight: 600
-    letterSpacing: "0.08em"
-rounded:
-  sm: "3px"
-  md: "4px"
-spacing:
-  rail-pad: "28px"
-  grid-gap: "10px"
-components:
-  button-primary:
-    backgroundColor: "{colors.vellum-accent}"
-    textColor: "#ffffff"
-    rounded: "{rounded.sm}"
-    padding: "0 20px"
-    height: "36px"
-  home-tile:
-    backgroundColor: "{colors.vellum-surface}"
-    textColor: "{colors.vellum-ink}"
-    rounded: "{rounded.md}"
-    padding: "0 28px 0 12px"
-    height: "62px"
-  search-field:
-    backgroundColor: "{colors.vellum-card}"
-    textColor: "{colors.vellum-ink}"
-    rounded: "{rounded.md}"
-    padding: "0 12px 0 16px"
-    height: "52px"
+name: Pane New Tab — Sunlit Study (Linen & Stone)
+description: Calm, atmospheric New Tab sanctuary anchored in Sunlit Study photography across Daylight, Evening, Night, and Rain variations over the Linen & Stone palette, designed in OpenPencil (design/pane-home.fig) and prototyped in prototype/cozy-sanctuary.html.
 ---
 
 ## Overview
 
-Pane's New Tab surface follows an **Architectural Blueprint & Vellum** visual system: a fast, hairline-ruled operational workbench that switches polarity between warm drafting vellum in daylight (`morning`, `afternoon`) and deep cyanotype blueprint at dusk and night (`evening`, `night`).
+Pane's New Tab surface follows a **Sunlit Study (Linen & Stone)** aesthetic: a calm, grounded, distraction-free workspace that keeps the existing three-band layout and controls intact while replacing flat wireframe fills with full-bleed *Sunlit Study* photography across four time and weather variations (**Daylight**, **Evening**, **Night**, and **Rain**).
 
-## Colors
+- **OpenPencil Source:** `design/pane-home.fig` (`Cozy Sanctuary Concept` page — 4 screens covering Daylight, Evening, Night Focus Mode, and Rain Atmosphere Picker)
+- **Interactive Prototype:** `prototype/cozy-sanctuary.html` (backed by `prototype/assets/scenes/sunlit-study.jpg`, `sunlit-evening.jpg`, `sunlit-night.jpg`, `sunlit-rain.jpg`)
 
-- **Daylight Vellum:** Ground `#f4f1ea`, secondary rail/tile surface `#eae5da`, elevated card/field `#ffffff`, primary ink `#14213d`, muted ink `#475569`, blueprint cobalt accent `#2563eb`.
-- **Night Cyanotype:** Ground `#0e1a2b`, secondary rail/tile surface `#142338`, elevated card/field `#182b45`, primary ink `#eff4fb`, muted ink `#94a3b8`, luminous blueprint blue accent `#60a5fa`.
-- **Custom Theme Scrim:** When a custom wallpaper or theme is active (`data-custom-wall="true"`), a calibrated translucent scrim (`rgba(244, 241, 234, 0.72)` light / `rgba(14, 26, 43, 0.76)` dark) preserves `>= 4.5:1` text contrast.
+## Colors & Scene Variations
+
+- **Daylight (`sunlit-study.jpg`):** `#F6F3EC` ground, `#ECE7DD` frame, `#FCFBF7` (`rgba(252, 251, 247, 0.90)`) card, `#1E2421` ink, `#4B554F` secondary, `#67706A` muted, `#3F5E46` moss accent.
+- **Evening (`sunlit-evening.jpg`):** Shares `Linen & Stone` Daylight surfaces with a warm amber-linen radial scrim (`rgba(246, 238, 224, 0.70)` center to `0.14` edge).
+- **Night (`sunlit-night.jpg`):** `#151917` ground, `#1B201E` frame, `#222926` (`rgba(28, 34, 31, 0.88)`) card, `#EEECE5` ink, `#B0B9B3` secondary, `#8B958F` muted, `#84A98C` sage accent.
+- **Rain (`sunlit-rain.jpg`):** `#F2F4F1` misty slate-linen ground, `#E6EBE6` frame, `#FCFBF7` card, `#1E2421` ink, `#3F5E46` moss accent.
+- **Calibrated Radial Scrim:** User-selectable `Soft` (`0.72`), `Balanced` (`1.0`), or `Crisp` (`0.92` full-plane wash) keeps the center column legible (`>= 4.5:1`) while leaving the oak desk, coffee mug, notebook, and indoor plants visible around the perimeter.
+- **Quiet Chrome:** Surfaces rely on `9–10%` ink hairlines and neutral shadows (`0 1px 2px` / `0 8px 24px`) with monochrome `currentColor` website icons inside `32px` neutral `--frame` boxes—reserving `--accent` strictly for primary actions (`Submit`, `Start focus`), active tab/focus dots, and active selection rings.
 
 ## Typography
 
-- **Greeting & UI:** System UI sans (`Segoe UI`, `system-ui`) with tight `-0.025em` tracking on headings.
-- **Telemetry & Time:** Tabular monospace (`ui-monospace, Cascadia Mono, Consolas, monospace`, `font-variant-numeric: tabular-nums`) reserved strictly for the wall clock, focus timer countdown, sheet tag, and `Home Grid` coordinate indices (`A1`–`D4`).
+- **Headline & UI:** `Plus Jakarta Sans Variable` (`24–28px` weight `500`, `-0.02em` tracking on period-free date headlines like `Monday, December 7`; `13px` weight `500` on tile titles/active items and `400` on secondary labels/hosts).
+- **Clock, Keycaps & Timer:** `JetBrains Mono` / `Cascadia Mono` with `font-variant-numeric: tabular-nums`.
 
 ## Layout
 
-- **Three-band grid:** `56px` top dimension-ruled utility rail, `1fr` centered operational workspace (`min(720px, calc(100% - 28px))`), and `72px` bottom Focus & Dock deck.
-- **Drafting Grid:** Optional `32px x 32px` 1px hairline drafting grid on `.vellum-stage` (toggled via `data-grid="on|off"`).
-- **Home Grid:** 4-column matrix (`repeat(4, minmax(0, 1fr))`, `10px` gap) collapsing to 2 columns below `640px`.
+- **App Shell & Three-Band Grid:** Collapsible `240px` left tab sidebar + main page card (`56px` top utility rail, `minmax(0, 1fr)` centered scrollable workspace, `64px` bottom Focus & Dock deck).
+- **In-Flow Sanctuary Column (`min(704px, 100%)`):** Period-free date headline + clock (`24H`/`12H`), single-line `Focus` intention bar (`40px`, synced with Focus Mode and launched via `Begin`), `52px` search `Field` (unified `:focus-within` ring, no inner input outline), and 4-column `Home Grid` (`12px` gap, `2` columns `<= 680px`, `1` column `<= 360px`).
+- **Removed Clutter:** No ambient sound controls, no bottom keyboard shortcut hint bar, no rainbow tile badges, and no AI sparkle icons.
 
-## Elevation & Depth
+## Shapes & Motion
 
-- Flat tonal layering (`ground` -> `surface` -> `card`) bounded by `1px` rules (`--vellum-rule`) and `1.5px` strong frames (`--vellum-rule-strong`) on the active search `Field`, Focus sheet, and Atmosphere popover.
-
-## Shapes
-
-- Crisp architectural radii: `3px` for controls, chips, buttons, and icon badges; `4px` for the search `Field`, `Home Grid` tiles, dock, and popovers.
-
-## Components
-
-- **Search Field (`.field`):** `52px` tall framed input with `1.5px` strong border and `#2563eb` / `#60a5fa` focus ring.
-- **Home Grid Tile (`.home-tile`):** `62px` tall tile showing coordinate index (`A1`–`D4`), favicon/monogram, title, domain host, and hover-revealed 3-dot SVG action menu.
-- **Focus Sheet (`.vellum-focus-sheet`):** `460px` max-width card with mode heading, `tabular-nums` timer, horizontal hairline progress track, intention input, preset buttons (`15m`, `25m`, `45m`, `Break`), and primary Start/Pause + Reset controls.
-- **New Tab Dock (`.harbor-dock`):** Bottom-center segmented bar (`Overview`, `Focus`, `Bookmarks`).
-
-## Do's and Don'ts
-
-### Do:
-- **Do** use `font-variant-numeric: tabular-nums` on all time, timer, and coordinate readouts.
-- **Do** keep `1px` rules and `3px`/`4px` radii consistent across all New Tab controls.
-- **Do** preserve `prefers-reduced-motion: reduce` by disabling transitions.
-
-### Don't:
-- **Don't** add eyebrow/kicker labels above headings.
-- **Don't** use gradient text, blurred pill blobs, or unicode glyphs in place of SVG icons.
-- **Don't** add news feeds, promotional cards, or decorative chrome that competes with `Field` and `Home Grid`.
+- **Concentric Radii (4px grid):** `6px` (`--radius-sm`) for keycaps and small chips, `8px` (`--radius-md`) for rail controls, sidebar rows, dock buttons, tile icon badges, and focus anchor bar, `12px` (`--radius-lg`) for the page card, bookmark tiles, search field, and dock container, `14px` (`--radius-xl`) for the Atmosphere popover and Focus sheet.
+- **Motion:** Unified curve `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`; `140ms` press scale (`0.97`), `180ms`/`140ms` interruptible origin-aware popover (`top left`), `200ms` sliding dock/scrim indicators, `400ms` dual-layer backdrop crossfade, `220ms`/`150ms` `Overview <-> Focus` view swap, `180ms` initial mount rise (`0–80ms` stagger), 1-frame `.theme-switching` suppression on polarity changes, no animation on keyboard shortcuts (`Ctrl+L` / `Ctrl+S`), and `@media (prefers-reduced-motion: reduce)` opacity-only fallbacks.

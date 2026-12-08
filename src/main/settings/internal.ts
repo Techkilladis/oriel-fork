@@ -150,6 +150,19 @@ allowPage('history', { commands: ['history.list', 'history.forget', 'history.cle
 const hostOf = (url: string) => { try { return new URL(url).host } catch { return '' } }
 const fits = (list: string[], name: string) => list.some(a => (a.endsWith('.') ? name.startsWith(a) : name === a))
 
+function trackPage(wc: WebContents): void {
+  if (pages.has(wc)) return
+  pages.add(wc)
+  wc.once('destroyed', () => pages.delete(wc))
+}
+
+function pageTheme(): { look: string; palette: string } {
+  return {
+    look: model.pref<string>('look') || 'system',
+    palette: model.pref<string>('canopy.palette') || 'linen',
+  }
+}
+
 ipcMain.handle('oriel:command', async (event, command: Command) => {
   const frame = event.senderFrame
   if (!frame || frame !== event.sender.mainFrame || !isInternal(frame.url)) throw new Error('not an Oriel page')
@@ -157,10 +170,7 @@ ipcMain.handle('oriel:command', async (event, command: Command) => {
   const name = String(command?.do ?? '')
   const grant = grants.get(page)
   if (!fits(common, name) && !(grant && fits(grant.commands, name))) throw new Error(`not for oriel://${page}: ${name}`)
-  if (!pages.has(event.sender)) {
-    pages.add(event.sender)
-    event.sender.once('destroyed', () => pages.delete(event.sender))
-  }
+  trackPage(event.sender)
   const where = tabOf(event.sender)
   if (name === 'internal.state') {
     const slice = String((command as { slice?: string }).slice ?? '')
@@ -181,14 +191,25 @@ export function tellPages(kind: string, value: unknown, only?: string | ((wc: We
   }
 }
 
-// Text size (Settings › Appearance): Oriel's pages ask as they start, and hear when it changes.
-// (Only Oriel's pages ask, from their preload; the answer is a number and nothing else.)
-ipcMain.on('oriel:text-scale', e => { e.returnValue = textScale() })
+// Text size & theme (Settings › Appearance): Oriel's pages ask as they start, and hear when it changes.
+// (Only Oriel's pages ask, from their preload; answers are primitives and nothing else.)
+ipcMain.on('oriel:text-scale', e => {
+  if (e.senderFrame === e.sender.mainFrame && isInternal(e.senderFrame.url)) trackPage(e.sender)
+  e.returnValue = textScale()
+})
+ipcMain.on('oriel:theme', e => {
+  if (e.senderFrame === e.sender.mainFrame && isInternal(e.senderFrame.url)) trackPage(e.sender)
+  e.returnValue = pageTheme()
+})
 let scaleTold = 0
+let themeTold = ''
 model.on('window-changed', (_id: string, slices: string[]) => {
   if (!slices.includes('prefs') || !pages.size) return
   const now = textScale()
   if (now !== scaleTold) { scaleTold = now; tellPages('textScale', now) }
+  const theme = pageTheme()
+  const sig = `${theme.look}:${theme.palette}`
+  if (sig !== themeTold) { themeTold = sig; tellPages('theme', theme) }
 })
 
 let prefsTimer: NodeJS.Timeout | null = null

@@ -31,7 +31,7 @@ const page = (dark: boolean) => `<!doctype html><meta charset=utf-8><style>
 html,body{margin:0;background:transparent;overflow:hidden;font:12px system-ui,"Segoe UI",sans-serif}
 #c{position:absolute;bottom:6px;display:inline-block;max-width:calc(100% - 24px);height:26px;line-height:26px;padding:0 11px;box-sizing:border-box;
 border-radius:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;
-background:${dark ? '#1c1c1c' : '#ffffff'};color:${dark ? '#ededed' : '#171717'};border:1px solid ${dark ? '#333333' : '#e8e8e8'};box-shadow:0 3px 12px rgba(0,0,0,.08)}
+background:${dark ? '#222926' : '#FCFBF7'};color:${dark ? '#EEECE5' : '#1E2421'};border:1px solid ${dark ? 'rgba(238,236,229,.10)' : 'rgba(30,36,33,.09)'};box-shadow:${dark ? '0 8px 24px rgba(0,0,0,.28)' : '0 8px 24px rgba(30,36,33,.07)'}}
 #c.l{left:12px}#c.r{right:12px}
 </style><span id=c class=l></span><script>
 window.set=(t,r)=>{const c=document.getElementById('c');c.textContent=t;c.className=r?'r':'l';return Math.ceil(c.getBoundingClientRect().width)}

@@ -13,11 +13,11 @@
 import { ipcRenderer, webFrame } from 'electron'
 import { markdownPage } from './markdown'
 
-const DARK = 'color-scheme:dark;--r-ground:#1c1c1c;--r-ink:#e0e0e0;--r-quiet:#8a8a8a;--r-aside:#a8a8a8;--r-rule:#333;--r-code:#2a2a2a;--r-picture:brightness(.92)'
+const DARK = 'color-scheme:dark;--r-ground:#151917;--r-ink:#EEECE5;--r-quiet:#8B958F;--r-aside:#B0B9B3;--r-rule:rgba(238,236,229,.12);--r-code:#222926;--r-picture:brightness(.92)'
 const SANS = 'system-ui,"Segoe UI",sans-serif'
 const R = '#oriel-reader'
 const SHEET = [
-  ':root{color-scheme:light;--r-ground:#fff;--r-ink:#171717;--r-quiet:#a3a3a3;--r-aside:#555;--r-rule:#e8e8e8;--r-code:#f5f5f5;--r-picture:none}',
+  ':root{color-scheme:light;--r-ground:#FCFBF7;--r-ink:#1E2421;--r-quiet:#545D57;--r-aside:#4B554F;--r-rule:rgba(30,36,33,.10);--r-code:#ECE7DD;--r-picture:none}',
   `@media (prefers-color-scheme:dark){:root:not([data-oriel-look=light]){${DARK}}}`,
   `:root[data-oriel-look=dark]{${DARK}}`,
   'html,body{background:var(--r-ground) !important;margin:0 !important;padding:0 !important}',

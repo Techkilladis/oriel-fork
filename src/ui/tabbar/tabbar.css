@@ -1,18 +1,22 @@
 /* Tabs across the top (studio/02 §4.3, studio/01 §4.3-§4.18). On the page's
    white: the greys are Greys.white (tokens' defaults, not .on-frame). */
 
-.tabbar { position: absolute; left: 0; right: 0; top: 0; height: var(--strip); background: var(--frame); isolation: isolate;
+.tabbar { position: absolute; left: 0; right: 0; top: 0; height: var(--strip); background: var(--rail); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); isolation: isolate;
   padding-right: var(--controls, 0px); font-size: var(--fs-tab); border-bottom: 1px solid var(--hairline); }
+.fold-out.top .tabbar { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; }
+@media (prefers-reduced-transparency: reduce) {
+  .tabbar { background: var(--frame); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
 .tabbar .wash { position: absolute; }
 /* Shorter tab bar (tabs.compact, Design.swift Metrics.strip): 36, the band 3 from the top */
 .tabbar.compact { height: var(--strip-compact); }
 .tabbar.compact .strip-band { top: 3px; }
-.strip-band { position: absolute; left: 0; right: var(--controls, 0px); top: 11px; height: var(--band); display: flex; align-items: center; gap: var(--tab-gap); }
+.strip-band { position: absolute; left: 0; right: var(--controls, 0px); top: 11px; height: var(--band); min-width: 0; overflow: hidden; display: flex; align-items: center; gap: var(--tab-gap); }
 .strip-lights { flex: none; height: 100%; }
 .strip-row { position: relative; flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: var(--tab-gap);
   overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-app-region: no-drag; }
 .strip-row::-webkit-scrollbar { display: none; }
-.strip-spring { flex: 1 0 40px; height: 100%; }
+.strip-spring { flex: 1 1 0; min-width: 0; height: 100%; }
 /* Always show the address bar: before the tabs, 8 after it and the band's gap (AddressLine.after) */
 .strip-band > .address-line { margin-right: 8px; }
 .strip-far { flex: none; display: flex; align-items: center; gap: 2px; margin-right: 12px; -webkit-app-region: no-drag; }
@@ -22,15 +26,15 @@
 .strip-near { flex: none; display: flex; -webkit-app-region: no-drag; }
 .strip-near .strip-helm { margin-right: 0; }
 
-.strip-pill { position: absolute; left: 0; top: 0; opacity: 0; border-radius: var(--row-radius); background: var(--g-wash); pointer-events: none; }
+.strip-pill { position: absolute; left: 0; top: 0; opacity: 0; border-radius: var(--radius-md); background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); pointer-events: none; }
 .strip-pill.on { opacity: 1; }
 
 /* a tab: 28 in the band of 30; air 11, mark 15, 6, title, 6, spring ≥ 2, 6, slot 15, air 7 */
-.strip-tab { position: relative; flex: none; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 7px 0 11px; border-radius: var(--row-radius); }
-.strip-tab .ground { position: absolute; inset: 0; border-radius: var(--row-radius); overflow: hidden; transition: background-color var(--dur-quick) var(--ease-quick); }
+.strip-tab { position: relative; flex: none; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 7px 0 11px; border-radius: var(--radius-md); }
+.strip-tab .ground { position: absolute; inset: 0; border-radius: var(--radius-md); overflow: hidden; transition: background-color var(--dur-quick) var(--ease-quick); }
 .strip-tab:hover .ground { background: var(--g-hover); }
 .strip-tab:not(.titled) .ground { background: var(--g-tile); }
-.strip-tab.live .ground { background: var(--g-wash); }
+.strip-tab.live .ground { background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); }
 .strip-tab.picked .ground { background: var(--g-wash); box-shadow: inset 0 0 0 1px var(--ink-picked-outline); }
 .strip-tab.gliding .ground { background: transparent; }
 .strip-tab:not(.titled) { justify-content: center; padding: 0; }
@@ -38,7 +42,8 @@
 .strip-title { flex: 1; min-width: 0; display: grid; margin-right: 8px; }
 .strip-title .title, .strip-title .rest { grid-area: 1 / 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-tab); color: var(--g-muted); transition: opacity var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick); }
 .strip-tab:hover .title { color: var(--ink-hover-text); }
-.strip-tab.live .title { color: var(--ink); opacity: 0; }
+.strip-tab.live .title { color: var(--ink); font-weight: 500; opacity: 0; }
+.strip-tab.titled:hover .tab-dot { opacity: 0; }
 .strip-tab.live:not(:has(.rest)) .title { opacity: 1; }
 .strip-tab.live:hover .title { opacity: 1; }
 .strip-tab.live:hover .rest { opacity: 0; }
@@ -71,7 +76,7 @@
 .strip-tab.in-pair.pair-last::before { border-right-width: 1px; border-radius: 0 calc(var(--row-radius) + 1px) calc(var(--row-radius) + 1px) 0; }
 .strip-tab.in-pair.pair-live::before { background: var(--g-wash); }
 .strip-tab.in-pair:not(.titled) .ground { background: transparent; }
-.strip-tab.in-pair.live .ground { background: var(--g-wash); }
+.strip-tab.in-pair.live .ground { background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); }
 .strip-tab.in-pair.live.gliding .ground { background: transparent; }
 .strip-tab.in-pair:not(.live):hover .ground { background: var(--g-hover-on-tile); }
 .strip-tab.in-pair.pair-live:not(.live) .title { color: var(--ink-hover-text); }
@@ -92,9 +97,9 @@
 
 /* a pin: a square of 30, its letter 12 medium, its icon 16 */
 .strip-pin { position: relative; flex: none; width: var(--tab-pin); height: 28px; display: grid; place-items: center; }
-.strip-pin .ground { position: absolute; inset: 0; border-radius: var(--row-radius); background: var(--g-tile); transition: background-color var(--dur-quick) var(--ease-quick); }
+.strip-pin .ground { position: absolute; inset: 0; border-radius: var(--radius-md); background: var(--g-tile); transition: background-color var(--dur-quick) var(--ease-quick); }
 .strip-pin:hover .ground { background: var(--g-hover); }
-.strip-pin.live .ground { background: var(--g-pin-live); }
+.strip-pin.live .ground { background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); }
 .strip-pin.gliding .ground { background: var(--g-tile); }
 .strip-pin > :not(.ground) { position: relative; }
 /* its letter in the tab's own colour (TabBar.swift:1014, 1265-1268): the grey of

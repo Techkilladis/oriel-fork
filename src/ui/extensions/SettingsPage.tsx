@@ -116,8 +116,8 @@ function ExtensionRow(q: { ext: Row }) {
     <div class="extset-row" data-ext={e().id} onContextMenu={ev => { ev.preventDefault(); openAt?.({ x: ev.clientX, y: ev.clientY }) }}>
       <div class="extset-row-main">
         <span class="extset-icon">
-          <Show when={e().enabled && e().image} fallback={<Symbol name="puzzlepiece.extension" size={14} weight="medium" />}>
-            <img src={e().image!} width={22} height={22} alt="" draggable={false} />
+          <Show when={e().enabled && e().image} fallback={<Symbol name="puzzlepiece.extension" size={16} strokeWidth={1.5} />}>
+            <img src={e().image!} width={18} height={18} alt="" draggable={false} />
           </Show>
         </span>
         <div class="extset-words">

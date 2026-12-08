@@ -12,7 +12,7 @@ import type { DownloadEntry } from '../../shared/modules/settings'
 import type { OverlayLayer } from '../../shared/state'
 import { state, cmd } from '../lib/store'
 import { announce, call, onUpdate, said } from './bridge'
-import { Caption, Card, Hunt, Nothing, Pill, PlatePage } from './controls'
+import { Card, Nothing, Pill } from './controls'
 import { Symbol } from './symbols'
 
 export interface Listed { current: DownloadEntry[]; completed: DownloadEntry[]; folder: string; folderName: string }
@@ -55,7 +55,7 @@ export function when(ms: number): string {
   return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 }
 
-/** The kind of file, from its name: its tile's label and colour. */
+/** The kind of file, from its name: selects a monochrome 1.5px-stroke SVG icon. */
 const KINDS: [RegExp, string][] = [
   [/^(zip|rar|7z|tar|gz|tgz|bz2|xz|zst|cab|iso|img|dmg)$/, 'archive'],
   [/^(exe|msi|msix|appx|msixbundle|bat|cmd|ps1|apk)$/, 'app'],
@@ -64,16 +64,67 @@ const KINDS: [RegExp, string][] = [
   [/^(mp3|wav|flac|m4a|aac|ogg|opus|wma)$/, 'sound'],
   [/^(pdf|docx?|xlsx?|pptx?|odt|ods|odp|rtf|txt|md|csv|epub)$/, 'document'],
 ]
-function fileKind(name: string): { label: string; kind: string } {
+function fileKind(name: string): string {
   const dot = name.lastIndexOf('.')
   const ext = dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toLowerCase() : ''
-  const kind = KINDS.find(([re]) => re.test(ext))?.[1] ?? 'other'
-  return { label: ext && ext.length <= 4 ? ext.toUpperCase() : 'FILE', kind }
+  return KINDS.find(([re]) => re.test(ext))?.[1] ?? 'other'
 }
 
-function Tile(p: { name: string; gone?: boolean }) {
-  const k = () => fileKind(p.name)
-  return <span class="dl-tile" data-kind={k().kind} classList={{ gone: p.gone }} aria-hidden="true">{k().label}</span>
+function KindIcon(p: { kind: string; failed?: boolean }) {
+  if (p.failed) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10" /><path d="M12 8v4m0 4h.01" />
+      </svg>
+    )
+  }
+  switch (p.kind) {
+    case 'archive':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m7.5 4.27 9 5.15M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+          <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
+        </svg>
+      )
+    case 'app':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="3" /><path d="M12 8v8m-3-3 3 3 3-3" />
+        </svg>
+      )
+    case 'picture':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+        </svg>
+      )
+    case 'video':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="5" width="15" height="14" rx="2" /><path d="m17 10 5-3v10l-5-3Z" />
+        </svg>
+      )
+    case 'sound':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
+        </svg>
+      )
+    default:
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" />
+        </svg>
+      )
+  }
+}
+
+function Tile(p: { name: string; gone?: boolean; active?: boolean; failed?: boolean }) {
+  return (
+    <span class="icon-box-32" classList={{ gone: p.gone, 'dl-icon-active': p.active, 'dl-icon-failed': p.failed }} aria-hidden="true">
+      <KindIcon kind={fileKind(p.name)} failed={p.failed} />
+    </span>
+  )
 }
 
 /** One of a row's round buttons, with what it does in its tooltip. */
@@ -132,7 +183,7 @@ function FetchRow(p: { e: DownloadEntry; run: (c: string) => void }) {
   return (
     <div class="dl-row live" data-download={p.e.id} data-state={p.e.state} classList={{ stalled: !!p.e.stalled && p.e.state === 'downloading' }}
       onContextMenu={e => { if (!p.e.synthetic && p.e.url) { e.preventDefault(); copy() } }}>
-      <Tile name={p.e.name} />
+      <Tile name={p.e.name} active={p.e.state === 'downloading'} failed={p.e.state === 'failed'} />
       <div class="dl-words">
         <div class="dl-top">
           <span class="dl-name" title={p.e.name}>{p.e.name}</span>
@@ -232,7 +283,7 @@ export function DownloadsList(p: { data: Listed | null; run: (command: string, i
       <div class="dl-list">
         <Show when={p.data!.current.length}>
           <div class="dl-section">
-            <Caption text="In progress" />
+            <div class="group-label">In progress</div>
             <Card>
               <For each={p.data!.current}>{(e, i) => <><Show when={i() > 0}><div class="st-rule" /></Show><FetchRow e={e} run={c => p.run(c, e.id)} /></>}</For>
             </Card>
@@ -240,7 +291,7 @@ export function DownloadsList(p: { data: Listed | null; run: (command: string, i
         </Show>
         <Show when={p.data!.completed.length}>
           <div class="dl-section">
-            <Caption text="Completed" />
+            <div class="group-label">Completed</div>
             <Card>
               <For each={p.data!.completed}>{(e, i) => <><Show when={i() > 0}><div class="st-rule" /></Show><KeptRow e={e} run={c => p.run(c, e.id)} /></>}</For>
             </Card>
@@ -251,17 +302,40 @@ export function DownloadsList(p: { data: Listed | null; run: (command: string, i
   )
 }
 
-/** oriel://downloads: the plate in a tab, 560 wide. */
+/** oriel://downloads: 56px header + 704px centered column + 44px search. */
 export function DownloadsPage() {
   const [data, setData] = createSignal<Listed | null>(null)
   const [query, setQuery] = createSignal('')
+  let huntEl: HTMLInputElement | undefined
   const load = lister(() => call<Listed>({ do: 'download.list' }), setData)
   onMount(() => {
     document.title = 'Downloads'
     void load()
-    onCleanup(onUpdate('downloads', () => void load()))
+    const offUpdate = onUpdate('downloads', () => void load())
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+      e.preventDefault()
+      huntEl?.focus()
+      huntEl?.select()
+    }
+    window.addEventListener('keydown', onKey)
+    onCleanup(() => {
+      offUpdate()
+      window.removeEventListener('keydown', onKey)
+    })
   })
   const hasAny = () => !!data() && (data()!.current.length > 0 || data()!.completed.length > 0)
+  const countsText = () => {
+    const d = data()
+    if (!d) return '0 downloads'
+    const active = d.current.length
+    const kept = d.completed.length
+    if (active && kept) return `${active} active · ${kept} kept`
+    if (active) return `${active} active`
+    return kept === 1 ? '1 kept' : `${kept} kept`
+  }
   const filtered = createMemo(() => {
     const d = data()
     const q = query().trim().toLowerCase()
@@ -272,24 +346,53 @@ export function DownloadsPage() {
   // What a command says (Address copied) shows at the page's foot, as Settings' do.
   const run = (command: string, id?: string) => void call<{ said?: string } | null>({ do: command, ...(id ? { id } : {}) } as never).then(r => { announce(r?.said); return load() })
   return (
-    <PlatePage title="Downloads" foot={
-      <>
-        <span>{data()?.completed.length ? 'Clearing the list leaves the files where they are' : `Files land in ${data()?.folderName ?? 'Downloads'}`}</span>
-        <span class="dl-foot-pills">
-          <Pill title="Open Folder" act={() => run('download.folder')} />
-          <Show when={data()?.completed.length}><Pill title="Clear list" act={() => run('download.clear')} /></Show>
-        </span>
-      </>
-    }>
-      <div class="dl-summary" classList={{ busy: !!data()?.current.some(e => e.state === 'downloading') }}>{summaryOf(data())}</div>
-      <Show when={hasAny()}>
-        <div style={{ 'margin-bottom': '12px' }}>
-          <Hunt value={query()} set={setQuery} prompt="Search downloads" />
+    <div class="inner-page">
+      <header class="inner-header">
+        <div class="inner-header-left">
+          <h1>Downloads</h1>
+          <span class="count-chip">{countsText()}</span>
         </div>
-      </Show>
-      <DownloadsList data={filtered()} run={run} emptyText={query().trim() ? 'Nothing matches.' : undefined} />
-      <Show when={said()}>{s => <div class="st-said" data-n={s().n}>{s().text}</div>}</Show>
-    </PlatePage>
+        <div class="dl-head-actions">
+          <button type="button" class="btn" onClick={() => run('download.folder')}>Open folder</button>
+          <Show when={data()?.completed.length}>
+            <button type="button" class="btn" onClick={() => run('download.clear')}>Clear completed</button>
+          </Show>
+        </div>
+      </header>
+      <div class="inner-scroll">
+        <div class="col-704">
+          <div class="dl-summary" classList={{ busy: !!data()?.current.some(e => e.state === 'downloading') }}>{summaryOf(data())}</div>
+          <Show when={hasAny()}>
+            <search>
+              <div class="compact-search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style={{ color: 'var(--secondary)' }} aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+                </svg>
+                <input
+                  ref={huntEl}
+                  type="search"
+                  placeholder="Filter downloads"
+                  aria-label="Filter downloads"
+                  value={query()}
+                  onInput={e => setQuery(e.currentTarget.value)}
+                  onKeyDown={e => {
+                    if (e.key !== 'Escape') return
+                    if (query()) { e.preventDefault(); setQuery('') }
+                    else e.currentTarget.blur()
+                  }}
+                />
+                <span class="keycap">/</span>
+              </div>
+            </search>
+          </Show>
+          <DownloadsList data={filtered()} run={run} emptyText={query().trim() ? 'Nothing matches.' : undefined} />
+          <div class="dl-page-foot">
+            <span>{data()?.completed.length ? 'Clearing the list leaves the files where they are' : `Files land in ${data()?.folderName ?? 'Downloads'}`}</span>
+          </div>
+          <Show when={said()}>{s => <div class="st-said" data-n={s().n}>{s().text}</div>}</Show>
+        </div>
+      </div>
+    </div>
   )
 }
 

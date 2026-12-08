@@ -28,6 +28,12 @@ export const defaults = {
   'home.theme.image': '',
   'home.tuning': '',
   'home.shuffle': false,
+  'canopy.palette': 'linen',
+  'canopy.scene': 'daylight',
+  'canopy.scrim': 'balanced',
+  'canopy.use24h': true,
+  'canopy.focusIntention': '',
+  'canopy.focusAnchor': true,
   // Appearance › Light and dark
   'look': 'system', // light | dark | system
   /** Text size of Oriel's own interface and pages, 1 to 1.4 (Settings › Appearance › Text size). */
@@ -191,7 +197,7 @@ export const defaults = {
   'agents': false,
   // hidden (studio/06 §1.15)
   'settings.page': 'general',
-  'sidebar.width': 232,
+  'sidebar.width': 240,
   'sidepanel.width': 380,
   'autocorrect': true,
 } as const

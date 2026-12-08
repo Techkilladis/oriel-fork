@@ -172,7 +172,7 @@ function KeyBox(q: { line: ShortcutLine }) {
   onCleanup(stop)
   return (
     <button class="kbset-key" classList={{ listening: listening(), changed: q.line.changed, none: !q.line.key && !listening() }}
-      title="Click, then press the new shortcut" onClick={listen} onBlur={stop}>
+      aria-label={`${q.line.title}: ${label()}`} title="Click, then press the new shortcut" onClick={listen} onBlur={stop}>
       {label()}
     </button>
   )

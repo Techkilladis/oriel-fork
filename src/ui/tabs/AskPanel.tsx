@@ -10,8 +10,6 @@ import { cmd } from '../lib/store'
 interface Row { space: string; name: string; icon: string; colour: number; digit: number | null }
 interface Data { url: string; title: string; address: string; rows: Row[]; marked: number; site: string | null; alwaysShown: boolean; queued: number }
 
-const colours = ['', '#4285F5', '#33A873', '#F59E33', '#E65466', '#9E66E6']
-
 export function AskPanel(p: { layer: OverlayLayer }) {
   const data = () => (p.layer as { data?: Data }).data!
   const [marked, setMarked] = createSignal(data().marked)
@@ -29,16 +27,24 @@ export function AskPanel(p: { layer: OverlayLayer }) {
   }
   onMount(() => el.focus())
   return (
-    <div class="ask-panel" ref={el} tabindex={-1} onKeyDown={keys} data-ask>
+    <div class="ask-panel plate plate-modal" ref={el} tabindex={-1} onKeyDown={keys} data-ask>
       <div class="ask-head">
-        <div class="ask-title">{data().title}</div>
-        <div class="ask-address">{data().address}</div>
+        <span class="icon-box-32" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+          </svg>
+        </span>
+        <div class="ask-head-copy">
+          <div class="ask-title">{data().title}</div>
+          <div class="ask-address">{data().address}</div>
+        </div>
       </div>
       <div class="ask-rows">
         <For each={data().rows}>
           {(r, i) => (
             <button class="ask-row" classList={{ marked: i() === marked() }} data-space={r.space} onClick={() => choose(i())} onMouseEnter={() => setMarked(i())}>
-              <span class="ask-dot" style={{ background: r.colour ? `${colours[r.colour]}2e` : 'var(--wash)', color: r.colour ? colours[r.colour] : 'var(--muted)' }}>{r.name.slice(0, 1).toUpperCase()}</span>
+              <span class="ask-dot">{r.name.slice(0, 1).toUpperCase()}</span>
               <span class="ask-name">{r.name}</span>
               <Show when={r.digit !== null}><span class="ask-digit">{r.digit}</span></Show>
             </button>

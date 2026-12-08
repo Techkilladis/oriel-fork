@@ -1,6 +1,5 @@
 import { createSignal } from 'solid-js'
 import { cmd, state } from '../lib/store'
-import { canopyAudio } from './canopyAudio'
 import { CANOPY_PREF_KEYS, createNewTabStore } from './newTabStore'
 
 const [rev, setRev] = createSignal(0)
@@ -13,7 +12,7 @@ function readPrefWithLegacy<T>(key: string): T | undefined {
     try {
       const legacy = localStorage.getItem(key)
       if (legacy !== null) {
-        if (key === CANOPY_PREF_KEYS.use24h || key === CANOPY_PREF_KEYS.particles) {
+        if (key === CANOPY_PREF_KEYS.use24h || key === CANOPY_PREF_KEYS.focusAnchor) {
           return (legacy !== 'false') as unknown as T
         }
         return legacy as unknown as T
@@ -30,7 +29,6 @@ export const newTabStore = createNewTabStore({
       void cmd({ do: 'prefs.set', key, value })
     },
   },
-  audio: canopyAudio,
   onChange: () => setRev(r => r + 1),
 })
 

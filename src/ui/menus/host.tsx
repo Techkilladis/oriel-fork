@@ -147,7 +147,9 @@ type PanelProps = { at: { x: number; y: number }; data?: any; room: { w: number;
 function place(at: { x: number; y: number }, w: number, h: number, room: { w: number; h: number }): JSX.CSSProperties {
   const x = Math.max(8, Math.min(at.x, room.w - w - 8))
   const y = Math.max(8, Math.min(at.y, room.h - h - 8))
-  return { left: `${x}px`, top: `${y}px` }
+  const ox = x < at.x ? 'right' : 'left'
+  const oy = y < at.y ? 'bottom' : 'top'
+  return { left: `${x}px`, top: `${y}px`, '--plate-origin': `${oy} ${ox}` }
 }
 
 /** SpaceGradient.presets, as the main process keeps them (model.spaceGradients). */
@@ -169,7 +171,7 @@ function Swatches(p: PanelProps) {
   const space = () => (p.data?.kind === 'space' ? state.spaces.find(s => s.id === p.data.id) : undefined)
   const preset = () => { const g = space()?.gradient?.colours?.join(','); return Object.keys(gradients).find(k => gradients[k].join(',') === g) }
   return (
-    <div class="popover" style={place(p.at, 22 * 6 + 50 + 32, p.data?.kind === 'space' ? 150 : 54, p.room)} data-tabs-ui="swatches">
+    <div class="popover plate" style={place(p.at, 22 * 6 + 50 + 32, p.data?.kind === 'space' ? 150 : 54, p.room)} data-tabs-ui="swatches">
       <div class="swatches">
         <For each={spaceColours}>{(c, i) => (
           <button class="swatch" classList={{ none: i() === 0, chosen: !preset() && chosen() === i() }} title={colourNames[i()]}
@@ -212,10 +214,10 @@ function AskName(p: PanelProps) {
     close(true)
   }
   return (
-    <div class="popover ask" style={place(p.at, 332, 170, p.room)} data-tabs-ui="ask">
+    <div class="popover plate ask" style={place(p.at, 332, 170, p.room)} data-tabs-ui="ask">
       <Show when={p.data?.kind === 'space.new'}>
         <div style={{ display: 'flex', gap: '10px', 'align-items': 'center' }}>
-          <button class="icon-cell chosen" style={{ width: '44px', height: '40px', 'border-radius': '10px' }} title="Choose an icon" onClick={() => setPicking(!picking())}>
+          <button class="icon-cell chosen" style={{ width: '40px', height: '40px', 'border-radius': 'var(--radius-md)' }} title="Choose an icon" onClick={() => setPicking(!picking())}>
             <Glyph name={icon()} pt={20} weight="medium" />
           </button>
           <div><h2>New space</h2><p style={{ 'margin-top': '2px' }}>Its own tabs.</p></div>
@@ -249,7 +251,7 @@ function Sure(p: PanelProps) {
   let button!: HTMLButtonElement
   onMount(() => setTimeout(() => button.focus(), 30))
   return (
-    <div class="popover ask" style={place(p.at, 332, 150, p.room)} data-tabs-ui="sure"
+    <div class="popover plate ask" style={place(p.at, 332, 150, p.room)} data-tabs-ui="sure"
       onKeyDown={e => { if (e.key === 'Escape') close(true) }}>
       <h2>Delete “{p.data?.name}”?</h2>
       <p style={{ 'margin-top': '-4px', 'font-size': '12px' }}>{own()

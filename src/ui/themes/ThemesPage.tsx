@@ -12,13 +12,25 @@ import {
 } from './model'
 import { HomeBackground } from './Background'
 import { picture } from './live'
+import {
+  NATURAL_PALETTES,
+  SCENE_VARIANTS,
+  SCRIM_OPTIONS,
+  isNaturalPalette,
+  isSceneVariant,
+  isScrimCalm,
+  type NaturalPaletteId,
+  type SceneVariant,
+  type ScrimCalm,
+} from './newTabStore'
+import { SCENE_IMAGES } from './sceneAssets'
 
 type Prefs = Record<string, unknown>
 
 export function ThemesPage() {
   const [prefs, setPrefs] = createSignal<Prefs>({})
   const [ready, setReady] = createSignal(false)
-  const [accent, setAccent] = createSignal('#007AFF')
+  const [accent, setAccent] = createSignal('#3F5E46')
   const tp = () => themePrefs(prefs())
   /** The family on show: one with nothing chosen yet (no picture) can be on
    * show without being on the wall. */
@@ -51,11 +63,69 @@ export function ThemesPage() {
   }
 
   const grid = (cards: JSX.Element[]) => <div class="th-grid">{cards}</div>
+  const scene = (): SceneVariant => {
+    const raw = prefs()['canopy.scene']
+    return isSceneVariant(raw) ? raw : 'daylight'
+  }
+  const scrim = (): ScrimCalm => {
+    const raw = prefs()['canopy.scrim']
+    return isScrimCalm(raw) ? raw : 'balanced'
+  }
+  const palette = (): NaturalPaletteId => {
+    const raw = prefs()['canopy.palette']
+    return isNaturalPalette(raw) ? raw : 'linen'
+  }
+  const selectScene = async (v: SceneVariant, look: 'light' | 'dark') => {
+    await set('canopy.scene', v)
+    await set('look', look)
+  }
 
   return (
     <Show when={ready()}>
       <div class="th" style={{ '--th-accent': accent() }}>
-        <Mock prefs={prefs()} />
+        <div class="th-section">
+          <div class="th-label">Sunlit Study variations</div>
+          <div class="th-scenes" role="group" aria-label="Sunlit Study variations">
+            <For each={SCENE_VARIANTS}>{v => (
+              <button type="button" class="th-scene" aria-pressed={scene() === v.id} onClick={() => void selectScene(v.id, v.look)}>
+                <span class="th-scene-bg" style={{ 'background-image': `url("${SCENE_IMAGES[v.id]}")` }} aria-hidden="true" />
+                <span class="th-scene-copy">
+                  <span class="th-scene-name">{v.name}</span>
+                  <span class="th-scene-sub">{v.subtitle}</span>
+                </span>
+              </button>
+            )}</For>
+          </div>
+        </div>
+
+        <div class="th-section">
+          <div class="th-label">Backdrop calm</div>
+          <Segmented value={scrim()} set={v => void set('canopy.scrim', v)} options={SCRIM_OPTIONS.map(o => [o.id, o.label] as [ScrimCalm, string])} />
+        </div>
+
+        <div class="th-section">
+          <div class="th-label">Color palettes</div>
+          <div class="th-palettes" role="group" aria-label="Color palettes">
+            <For each={NATURAL_PALETTES}>{pal => {
+              const mode = () => (scene() === 'night' || prefs()['look'] === 'dark' ? pal.dark : pal.light)
+              return (
+                <button type="button" class="th-palette" aria-pressed={palette() === pal.id} onClick={() => void set('canopy.palette', pal.id)}>
+                  <span class="th-palette-dots" aria-hidden="true">
+                    <i style={{ background: mode().ground }} />
+                    <i style={{ background: mode().frame }} />
+                    <i style={{ background: mode().accent }} />
+                  </span>
+                  <span class="th-palette-name">{pal.name}</span>
+                </button>
+              )
+            }}</For>
+          </div>
+        </div>
+
+        <div class="th-section">
+          <div class="th-label">Custom background</div>
+          <Mock prefs={prefs()} />
+        </div>
 
         <Segmented value={family()} set={choose} options={families} />
 

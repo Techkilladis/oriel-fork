@@ -97,7 +97,7 @@ function Tile(p: { tab: TabView; still: boolean; gliding: boolean; pair?: PairSl
       live: live(), picked: picked(t().id), gliding: p.gliding, asleep: t().asleep,
       'in-pair': !!p.pair, 'pair-first': p.pair?.index === 0, 'pair-last': !!p.pair && p.pair.index === p.pair.count - 1, 'pair-live': !!p.pair?.live,
     }}
-      style={{ '--r': '9px' }} title={tileTip(t())}
+      style={{ '--r': 'var(--radius-md)' }} title={tileTip(t())}
       onPointerEnter={() => setOver(true)} onPointerLeave={() => setOver(false)}
       onPointerDown={e => { if (e.button === 0 && !live() && !(e.target as HTMLElement).closest('.tile-x, .corner-speaker')) void cmd({ do: 'tab.select', id: t().id }) }}
       onDblClick={() => { if (live()) void cmd({ do: 'field.open', target: 'here' }) }}
