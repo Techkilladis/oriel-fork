@@ -14,7 +14,7 @@ import type { TabView } from '../../shared/state'
 import { label, monogram } from '../sidebar/derive'
 import { Mark } from '../sidebar/Row'
 import { G } from '../sidebar/glyphs'
-import { Chase, Springs, type Box } from '../sidebar/motion'
+import type { Box } from '../sidebar/motion'
 import { claim, release, room } from '../menus/host'
 
 export function Switcher() {
@@ -37,8 +37,8 @@ function Panel() {
   const index = () => state.switcher?.index ?? 0
   const W = () => room().w || window.innerWidth
   const H = () => room().h || window.innerHeight
-  // Five a row as on the Mac, more when the window is wide (8 at most).
-  const cols = () => Math.min(cards().length, Math.max(5, Math.min(8, Math.floor((W() - 88 + 8) / (176 + 8)))))
+  // Five a row at desktop width, adapting down cleanly on narrow viewports (8 at most).
+  const cols = () => Math.max(1, Math.min(cards().length, Math.min(8, Math.floor((W() - 88 + 8) / (176 + 8)))))
   // TabSwitcher.swift: card ≤ 176, the picture (w − 16) × 0.62, card + 39.
   const cardW = () => Math.min(176, (W() - 64 - (cols() - 1) * 8) / cols())
   const picH = () => (cardW() - 16) * 0.62
@@ -46,18 +46,14 @@ function Panel() {
   const pos = (i: number): Box => ({ x: (i % cols()) * (cardW() + 8), y: Math.floor(i / cols()) * (cardH() + 8), w: cardW(), h: cardH() })
   const pictures = () => state.switcherPictures ?? {}
 
-  // the chosen card's grey, gliding
-  let chase: Chase | null = null
-  let at: Box | null = null
+  // Zero-animation selection highlight for instant Ctrl+Tab switching.
   createEffect(on(index, i => {
-    const goal = pos(i)
-    const paint = (b: Box) => { at = b; hi.style.transform = `translate(${b.x}px, ${b.y}px)`; hi.style.width = `${b.w}px`; hi.style.height = `${b.h}px` }
-    if (!at) { paint(goal); return }
-    chase?.stop()
-    chase = new Chase(Springs.glide, at, () => pos(index()), paint, () => { chase = null })
-    chase.start()
+    const b = pos(i)
+    if (!hi) return
+    hi.style.transform = `translate(${b.x}px, ${b.y}px)`
+    hi.style.width = `${b.w}px`
+    hi.style.height = `${b.h}px`
   }))
-  onCleanup(() => chase?.stop())
 
   // Rows past the window's height scroll, the chosen card kept in sight:
   // at once as the panel comes up, gliding after.
@@ -67,9 +63,8 @@ function Panel() {
     if (!scroller || !scroller.clientHeight) return
     // The grid sits 4 inside the scroller's padding (switcher.css).
     const b = pos(i), top = scroller.scrollTop, room = scroller.clientHeight
-    const behavior: ScrollBehavior = shown ? 'smooth' : 'auto'
-    if (b.y < top) scroller.scrollTo({ top: b.y, behavior })
-    else if (b.y + b.h + 8 > top + room) scroller.scrollTo({ top: b.y + b.h + 8 - room, behavior })
+    if (b.y < top) scroller.scrollTo({ top: b.y, behavior: 'auto' })
+    else if (b.y + b.h + 8 > top + room) scroller.scrollTo({ top: b.y + b.h + 8 - room, behavior: 'auto' })
   }
   onMount(() => requestAnimationFrame(() => { inSight(index()); shown = true }))
   createEffect(on(index, i => { if (shown) inSight(i) }, { defer: true }))

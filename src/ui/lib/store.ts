@@ -11,7 +11,7 @@ const empty: WindowState = {
   rev: -1, windowID: '', chrome: 'windows', look: 'light', focused: true, maximized: false, fullScreen: false,
   controlsWidth: 138, space: '', spaces: [], tabs: [], pins: [], pinFolders: [], groups: [], splits: [],
   activeID: null,
-  sidebar: { layout: 'side', width: 232, folded: false, side: 'left', icons: false },
+  sidebar: { layout: 'side', width: 240, folded: false, side: 'left', icons: false },
   field: { open: false, target: 'new', text: '', suggestions: [], selected: 0, refused: 0 },
   extensions: [], downloads: [], prefs: {},
 }

@@ -68,7 +68,7 @@ export function TopLoadingBar(p: { onVisible?: (visible: boolean) => void }) {
 
     if (wasLoading && !tabChanged) {
       clearTimers()
-      setEasing('ease-out')
+      setEasing('cubic-bezier(0.22, 1, 0.36, 1)')
       setDurationMs(180)
       setWidth(100)
 

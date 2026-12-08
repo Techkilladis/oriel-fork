@@ -195,7 +195,7 @@ export const defaults = {
   'agents': false,
   // hidden (studio/06 §1.15)
   'settings.page': 'general',
-  'sidebar.width': 232,
+  'sidebar.width': 240,
   'sidepanel.width': 380,
   'autocorrect': true,
 } as const
