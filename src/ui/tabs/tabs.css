@@ -1,6 +1,6 @@
 /* The tabs module's pieces of the interface (Settings' area B). */
 
-/* HomeGrid: 4 columns, coordinate-indexed drafting tiles under the search field. */
+/* HomeGrid: 4 columns, tactile bookmark tiles under the search field. */
 .home-grid {
   position: absolute;
   top: calc(50% + 14px);
@@ -12,58 +12,58 @@
   gap: 10px;
   z-index: 2;
 }
+.home-grid.home-grid-flow {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  width: 100%;
+  z-index: 1;
+}
 .home-tile-wrap { position: relative; min-width: 0; }
 .home-tile {
   width: 100%;
-  height: 62px;
-  padding-inline: 12px 28px;
-  border-radius: 4px;
-  border: 1px solid var(--vellum-rule, var(--hairline));
-  background: var(--vellum-surface, transparent);
+  min-height: 64px;
+  padding: 10px 30px 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  background: var(--ground-elevated);
   display: flex;
   align-items: center;
   gap: 10px;
   text-align: start;
   font: inherit;
-  color: var(--vellum-ink, var(--ink));
+  color: var(--ink);
   cursor: pointer;
-  transition: background-color 140ms var(--ease-quick), border-color 140ms var(--ease-quick), transform 140ms var(--ease-quick);
+  transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
   .home-tile:hover {
-    background: var(--vellum-card, var(--hover));
-    border-color: var(--vellum-rule-strong, var(--hairline));
+    background: var(--ground-elevated);
+    border-color: var(--rule-strong);
+    box-shadow: var(--card-shadow);
   }
 }
 .home-tile:not(:disabled):active {
   transform: scale(0.96);
 }
 .home-tile:focus-visible {
-  outline: 2px solid var(--vellum-accent, currentColor);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-.home-tile-coord {
-  flex: none;
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 10.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--vellum-accent-text, var(--muted));
-  letter-spacing: 0.02em;
 }
 .home-tile-icon {
   flex: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 3px;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
   display: grid;
   place-items: center;
-  background: var(--vellum-ground, var(--wash));
-  border: 1px solid var(--vellum-rule, transparent);
+  background: var(--frame);
+  border: 1px solid var(--hairline);
   overflow: hidden;
 }
-.home-tile-icon img { width: 15px; height: 15px; display: block; object-fit: contain; }
-.home-tile-letter { font-size: 11px; font-weight: 700; color: var(--vellum-ink, var(--muted)); line-height: 1; }
+.home-tile-icon img { width: 16px; height: 16px; display: block; object-fit: contain; }
+.home-tile-letter { font-size: 12.5px; font-weight: 700; color: var(--accent-text); line-height: 1; }
 .home-tile-meta {
   flex: 1;
   min-width: 0;
@@ -74,15 +74,16 @@
 .home-tile-title {
   font-size: 13px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.25;
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .home-tile-host {
-  font-size: 11px;
-  line-height: 1.2;
-  color: var(--vellum-muted, var(--muted));
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -90,77 +91,107 @@
 .home-tile-more {
   position: absolute;
   top: 50%;
-  inset-inline-end: 4px;
+  inset-inline-end: 6px;
   transform: translateY(-50%);
   width: 24px;
   height: 24px;
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--vellum-muted, var(--muted));
+  color: var(--muted);
   display: grid;
   place-items: center;
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 120ms var(--ease-quick), background-color 120ms var(--ease-quick), transform 120ms var(--ease-quick);
+  transition: opacity 120ms var(--ease-out), background-color 120ms var(--ease-out), color 120ms var(--ease-out), transform 120ms var(--ease-out);
 }
 .home-tile-wrap:hover .home-tile-more,
 .home-tile-wrap:focus-within .home-tile-more { opacity: 1; pointer-events: auto; }
 @media (hover: hover) and (pointer: fine) {
   .home-tile-more:hover {
-    background: var(--vellum-ground, var(--wash));
-    border-color: var(--vellum-rule, transparent);
-    color: var(--vellum-ink, var(--ink));
+    background: var(--frame);
+    border-color: var(--hairline);
+    color: var(--ink);
   }
 }
 .home-tile-more:active { transform: translateY(-50%) scale(.94); }
 .home-tile-more:focus-visible {
-  outline: 2px solid var(--vellum-accent, currentColor);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .home-tile-menu {
   position: absolute;
   top: calc(100% + 4px);
   inset-inline-end: 0;
-  z-index: 10;
+  z-index: 25;
   min-width: 156px;
   padding: 4px;
-  border-radius: 4px;
-  border: 1px solid var(--vellum-rule-strong, var(--hairline));
-  background: var(--vellum-card, var(--ground));
-  box-shadow: 0 10px 24px rgba(10, 18, 30, 0.22);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--rule-strong);
+  background: var(--ground-elevated);
+  box-shadow: var(--list-shadow);
   display: grid;
   gap: 2px;
   transform-origin: top right;
-  animation: tile-menu-in var(--dur-quick) var(--ease-quick);
+  animation: tile-menu-in var(--dur-quick) var(--ease-out);
 }
 @keyframes tile-menu-in { from { opacity: 0; transform: scale(.96) translateY(-2px); } }
 .home-tile-menu button {
   width: 100%;
-  padding: 6px 10px;
+  padding: 7px 10px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: transparent;
   font: inherit;
   font-size: 12px;
-  color: var(--vellum-ink, var(--ink));
+  color: var(--ink);
   text-align: start;
   cursor: pointer;
-  transition: background-color 120ms var(--ease-quick), transform 120ms var(--ease-quick);
+  transition: background-color 120ms var(--ease-out), transform 120ms var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .home-tile-menu button:hover { background: var(--vellum-surface, var(--hover)); }
+  .home-tile-menu button:hover { background: var(--frame); }
 }
 .home-tile-menu button:active { transform: scale(.98); }
 .home-tile-menu button:focus-visible {
-  outline: 2px solid var(--vellum-accent, currentColor);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.home-tile-menu button.danger { color: var(--vellum-danger, #b91c1c); }
+.home-tile-menu button.danger { color: var(--danger); }
+
+.home-empty {
+  width: 100%;
+  padding: 18px 20px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--hairline);
+  background: color-mix(in srgb, var(--ground-elevated) 55%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+.home-empty-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.home-empty-detail {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 48ch;
+  text-wrap: pretty;
+}
 
 @media (max-width: 640px) {
   .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 340px) {
+  .home-grid { grid-template-columns: 1fr; }
 }
 
 /* LinkChooserPanel.swift: 360 wide, padding 6, radius 14, hairline, shadow .16 r24 y8. */
@@ -176,7 +207,7 @@
 .ask-head { padding: 8px 12px 6px; }
 .ask-title { font-size: 13px; font-weight: 600; color: var(--ink); }
 .ask-address { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ask-rows { overflow: auto; }
+.ask-rows { overflow: auto; overscroll-behavior: contain; }
 .ask-row { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 13px; color: var(--ink); text-align: left; }
 .ask-row.marked { background: var(--wash); }
 .ask-dot { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
@@ -186,12 +217,11 @@
 .ask-always { font-size: 12px; color: var(--ink); display: flex; gap: 8px; align-items: center; }
 .ask-keys { font-size: 10.5px; color: var(--muted); }
 
-/* A private tab's blank page says so: a plate above the field, as the field
-   stands on the ground with a hairline so it reads over any wall. */
+/* A private tab's blank page says so */
 .private-note {
   position: absolute; left: 50%; bottom: calc(50% + 77px); translate: -50% 0; max-width: min(440px, calc(100% - 28px));
   display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 14px;
-  background: var(--ground); box-shadow: inset 0 0 0 1px var(--hairline), var(--field-shadow); color: var(--ink);
+  background: var(--ground-elevated); box-shadow: inset 0 0 0 1px var(--hairline), var(--field-shadow); color: var(--ink);
 }
 .private-mark { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--wash); color: var(--muted); }
 .private-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

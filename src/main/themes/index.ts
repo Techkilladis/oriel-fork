@@ -98,7 +98,7 @@ function accent(): string {
     const c = systemPreferences.getAccentColor?.()
     if (c && /^[0-9a-f]{6,8}$/i.test(c)) return '#' + c.slice(0, 6).toUpperCase()
   } catch {}
-  return '#007AFF'
+  return '#3F5E46'
 }
 
 handle('themes.facts', () => ({ accent: accent(), dark: nativeTheme.shouldUseDarkColors }))

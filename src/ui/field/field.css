@@ -22,6 +22,8 @@
   flex: 1; min-width: 0; height: 22px; margin-right: 4px; /* RoomyField: 4 kept clear past the caret */
   font-size: var(--fs-field); line-height: 22px; color: var(--ink); caret-color: var(--ink); user-select: text;
 }
+/* .field:focus-within draws the accent focus border for the composite search control. */
+.field input:focus-visible { outline: none; }
 .field input::placeholder { color: var(--ink-placeholder); opacity: 1; }
 .field input::selection { background: var(--ink-selection); color: var(--ink); }
 

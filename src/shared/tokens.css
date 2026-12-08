@@ -1,64 +1,66 @@
-/* Search design tokens, from studio/02-aspetto.md §11 (values from
-   Design.swift and friends). Owned by the orchestrator.
+/* Design tokens for Pane (Daylight & Dusk across 4 Natural Color Themes).
    Window corners: Windows 11 draws its own (8 px) around a native frame. The
    page card's radius is derived so nested corners stay concentric:
-   inner = outer − distance. data-chrome="mac" keeps the Mac's geometry. */
+   inner = outer - distance. data-chrome="mac" keeps the Mac's geometry. */
 :root {
-  /* palette: Daylight Vellum (Architectural Blueprint & Vellum) */
-  --ground: #F4F1EA;
-  --ground-elevated: #FFFFFF;
-  --ink: #14213D;
-  --ink-rgb: 20 33 61;
-  --muted: #475569;
-  --faint: #94A3B8;
-  --hairline: rgba(20, 33, 61, 0.16);
-  --wash: rgba(20, 33, 61, 0.08);
-  --hover: rgba(20, 33, 61, 0.045);
-  --frame: #EAE5DA;
-  --resting-light: #CBD5E1;
-  --accent: #14213D;
-  --accent-text: #14213D;
-  --accent-ink: #FFFFFF;
-  --danger: #B91C1C;
-  --safe: #15803D;
-  --unsafe: #B45309;
-  --unread: #B91C1C;
-  --underpage-dusk: #0E1A2B;
+  color-scheme: light;
 
-  /* transparent ink layers on vellum */
-  --g-wash: rgba(20, 33, 61, .075);
-  --g-hover: rgba(20, 33, 61, .042);
-  --g-tile: rgba(20, 33, 61, .038);
-  --g-pin-live: rgba(20, 33, 61, .11);
-  --g-wash-on-tile: rgba(20, 33, 61, .032);
-  --g-hover-on-tile: rgba(20, 33, 61, .012);
-  --g-muted: rgba(20, 33, 61, .58);
-  --g-faint: rgba(20, 33, 61, .22);
+  /* Default Natural Theme: Linen & Stone (Daylight) */
+  --ground: #F6F3EC;
+  --ground-elevated: #FCFBF7;
+  --frame: #ECE7DD;
+  --ink: #1E2421;
+  --ink-rgb: 30 36 33;
+  --muted: #545D57;
+  --faint: #8F9791;
+  --hairline: rgba(30, 36, 33, 0.14);
+  --rule-strong: rgba(30, 36, 33, 0.34);
+  --wash: rgba(30, 36, 33, 0.075);
+  --hover: rgba(30, 36, 33, 0.045);
+  --resting-light: #D5D0C5;
+  --accent: #3F5E46;
+  --accent-text: #34503B;
+  --accent-ink: #F8FAF7;
+  --accent-wash: rgba(63, 94, 70, 0.11);
+  --accent-ring: rgba(63, 94, 70, 0.24);
+  --danger: #B44332;
+  --safe: #2F6B48;
+  --unsafe: #A66528;
+  --unread: #B44332;
+  --underpage-dusk: #151917;
+
+  /* transparent ink layers */
+  --g-wash: rgba(30, 36, 33, .075);
+  --g-hover: rgba(30, 36, 33, .042);
+  --g-tile: rgba(30, 36, 33, .038);
+  --g-pin-live: rgba(30, 36, 33, .11);
+  --g-wash-on-tile: rgba(30, 36, 33, .032);
+  --g-hover-on-tile: rgba(30, 36, 33, .012);
+  --g-muted: rgba(30, 36, 33, .62);
+  --g-faint: rgba(30, 36, 33, .28);
 
   /* recurring ink opacities */
   --ink-reading: rgb(var(--ink-rgb) / .06);
   --ink-mark-bg: rgb(var(--ink-rgb) / .07);
   --ink-close-disc: rgb(var(--ink-rgb) / .08);
   --ink-selection: rgb(var(--ink-rgb) / .14);
-  --ink-placeholder: rgb(var(--ink-rgb) / .42);
+  --ink-placeholder: rgb(var(--ink-rgb) / .48);
   --ink-picked-outline: rgb(var(--ink-rgb) / .38);
-  --ink-hover-text: rgb(var(--ink-rgb) / .78);
-  --scrim-field: rgb(244 241 234 / .82);
-  --scrim-panel: rgba(20, 33, 61, .18);
+  --ink-hover-text: rgb(var(--ink-rgb) / .82);
+  --scrim-field: rgb(246 243 236 / .84);
+  --scrim-panel: rgba(30, 36, 33, .18);
 
   /* card & architectural radii */
-  --card-edge: rgba(20, 33, 61, .14);
-  --card-shadow: 0 1px 12px rgba(20, 33, 61, .07);
-  --radius-sm: 3px;
-  --radius-md: 4px;
+  --card-edge: rgba(30, 36, 33, .14);
+  --card-shadow: 0 1px 12px rgba(30, 36, 33, .06);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
 
-  /* tipografia */
+  /* typography */
   --font-ui: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  /* Plus Jakarta Sans (chosen 24 Nov 2026 in place of SF Pro, which only
-     Apple's platforms may use) takes SF Pro's room as it is: "Rec…" 31.4 px,
-     "Wea…" 35.1 px at 12.5, against 32 and 35 on the Mac (Design.swift:224). */
   --tracking-ui: 0em;
-  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
   --fs-tab: 12.5px;
   --fs-tab-roomy: 14px;
   --fs-detail: 11.5px;
@@ -68,14 +70,14 @@
   --fs-page-title: 22px;
   --fs-heading: 26px;
   --fs-hero: 34px;
-  --fs-caption: 10.5px;
-  --lh-k: 1.193;
+  --fs-caption: 11px;
+  --lh-k: 1.25;
 
-  /* misure */
+  /* layout metrics */
   --strip: 52px;
   --strip-compact: 36px;
   --band: 30px;
-  --lights-x: 26px;          /* centro del primo semaforo */
+  --lights-x: 26px;
   --lights-gap: 23px;
   --lights-size: 14px;
   --tabs-start: 100px;
@@ -89,7 +91,7 @@
   --row: 28px;
   --row-roomy: 36px;
   --row-gap: 2px;
-  --row-radius: var(--radius-md);
+  --row-radius: 8px;
   --mark: 15px;
   --mark-roomy: 17px;
   --pin-max: 34px;
@@ -106,15 +108,15 @@
   --tab-pin: 30px;
   --close: 15px;
   --field-width: 560px;
-  --field-height: 50px;
-  --field-pad-x: 22px;
+  --field-height: 52px;
+  --field-pad-x: 18px;
   --field-radius: var(--radius-md);
-  --field-shadow: 0 8px 36px rgba(20, 33, 61, .07);
+  --field-shadow: 0 8px 30px rgba(30, 36, 33, .08);
   --list-pad: 6px;
-  --list-shadow: 0 6px 32px rgba(20, 33, 61, .09);
+  --list-shadow: 0 10px 32px rgba(30, 36, 33, .12);
   --plate-radius: var(--radius-md);
   --plate-pad: 22px;
-  --plate-shadow: 0 12px 48px rgba(20, 33, 61, .16);
+  --plate-shadow: 0 14px 44px rgba(30, 36, 33, .16);
   --card-group-radius: var(--radius-md);
   --hairline-w: 1px;
   --grip-w: 4px;
@@ -128,7 +130,7 @@
   --settings-column: 600px;
   --settings-text-inset: 52px;
 
-  /* motion (Emil Design-Eng + Architectural Blueprint) */
+  /* motion */
   --ease-out: cubic-bezier(.23, 1, .32, 1);
   --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   --ease-drawer: cubic-bezier(.32, .72, 0, 1);
@@ -149,55 +151,62 @@
   --dur-breath: 2.6s;
   --dur-ring: .85s;
 
-  /* lavaggio degli spazi (Subtle) */
+  /* spaces wash */
   --wash-subtle: .07;
   --wash-rich: .18;
   --wash-vivid: .30;
   --grain-opacity: .035;
-  --space-blue: #4285F5;
-  --space-green: #33A873;
-  --space-orange: #F59E33;
-  --space-red: #E65466;
-  --space-violet: #9E66E6;
+  --space-blue: #4B749F;
+  --space-green: #3F5E46;
+  --space-orange: #B86B35;
+  --space-red: #B44332;
+  --space-violet: #71638E;
+
+  accent-color: var(--accent);
 }
 
-/* dark: Night Cyanotype (Architectural Blueprint & Vellum) */
+/* Dark: Linen & Stone (Dusk) */
 :root[data-look="dark"] {
-  --ground: #0E1A2B;
-  --ground-elevated: #182B45;
-  --ink: #EFF4FB;
-  --ink-rgb: 239 244 251;
-  --muted: #94A3B8;
-  --faint: #475569;
-  --hairline: rgba(239, 244, 251, 0.16);
-  --wash: rgba(239, 244, 251, 0.09);
-  --hover: rgba(239, 244, 251, 0.055);
-  --frame: #142338;
-  --resting-light: #334155;
-  --accent: #60A5FA;
-  --accent-text: #60A5FA;
-  --accent-ink: #0E1A2B;
-  --danger: #F87171;
-  --safe: #4ADE80;
-  --unsafe: #FBBF24;
-  --unread: #F87171;
+  color-scheme: dark;
+  --ground: #151917;
+  --ground-elevated: #222926;
+  --frame: #1B201E;
+  --ink: #EEECE5;
+  --ink-rgb: 238 236 229;
+  --muted: #9FA8A2;
+  --faint: #5B645E;
+  --hairline: rgba(238, 236, 229, 0.14);
+  --rule-strong: rgba(238, 236, 229, 0.32);
+  --wash: rgba(238, 236, 229, 0.085);
+  --hover: rgba(238, 236, 229, 0.05);
+  --resting-light: #2D3531;
+  --accent: #84A98C;
+  --accent-text: #9BC0A2;
+  --accent-ink: #111613;
+  --accent-wash: rgba(132, 169, 140, 0.15);
+  --accent-ring: rgba(132, 169, 140, 0.28);
+  --danger: #DF7A66;
+  --safe: #7AB893;
+  --unsafe: #DFA05E;
+  --unread: #DF7A66;
+  --underpage-dusk: #101412;
 
-  --g-wash: rgba(239, 244, 251, .09);
-  --g-hover: rgba(239, 244, 251, .055);
-  --g-tile: rgba(239, 244, 251, .045);
-  --g-pin-live: rgba(239, 244, 251, .13);
-  --g-wash-on-tile: rgba(239, 244, 251, .04);
-  --g-hover-on-tile: rgba(239, 244, 251, .015);
-  --g-muted: rgba(239, 244, 251, .60);
-  --g-faint: rgba(239, 244, 251, .24);
+  --g-wash: rgba(238, 236, 229, .09);
+  --g-hover: rgba(238, 236, 229, .055);
+  --g-tile: rgba(238, 236, 229, .045);
+  --g-pin-live: rgba(238, 236, 229, .13);
+  --g-wash-on-tile: rgba(238, 236, 229, .04);
+  --g-hover-on-tile: rgba(238, 236, 229, .015);
+  --g-muted: rgba(238, 236, 229, .62);
+  --g-faint: rgba(238, 236, 229, .26);
 
-  --scrim-field: rgb(14 26 43 / .82);
-  --scrim-panel: rgba(5, 10, 18, .45);
-  --card-edge: rgba(239, 244, 251, .14);
+  --scrim-field: rgb(21 25 23 / .84);
+  --scrim-panel: rgba(8, 10, 9, .5);
+  --card-edge: rgba(238, 236, 229, .14);
   --card-shadow: 0 1px 12px rgba(0, 0, 0, .28);
-  --field-shadow: 0 8px 36px rgba(0, 0, 0, .26);
-  --list-shadow: 0 6px 32px rgba(0, 0, 0, .32);
-  --plate-shadow: 0 12px 48px rgba(0, 0, 0, .42);
+  --field-shadow: 0 8px 32px rgba(0, 0, 0, .28);
+  --list-shadow: 0 10px 32px rgba(0, 0, 0, .36);
+  --plate-shadow: 0 14px 48px rgba(0, 0, 0, .44);
 
   --wash-subtle: .11;
   --wash-rich: .22;
@@ -205,51 +214,199 @@
   --grain-opacity: .04;
 }
 
-/* grigi per ciò che sta sul fondo "frame" (colonna e barra con la pagina a scheda) */
+/* Natural Theme 2: Botanical Mist */
+:root[data-palette="mist"] {
+  --ground: #F1F5F1;
+  --ground-elevated: #FAFCFA;
+  --frame: #E4ECE5;
+  --ink: #17251E;
+  --ink-rgb: 23 37 30;
+  --muted: #495E52;
+  --faint: #84998D;
+  --hairline: rgba(23, 37, 30, 0.14);
+  --rule-strong: rgba(23, 37, 30, 0.32);
+  --wash: rgba(23, 37, 30, 0.075);
+  --hover: rgba(23, 37, 30, 0.045);
+  --accent: #285943;
+  --accent-text: #214D39;
+  --accent-ink: #F5FAF6;
+  --accent-wash: rgba(40, 89, 67, 0.11);
+  --accent-ring: rgba(40, 89, 67, 0.24);
+  --scrim-field: rgb(241 245 241 / .84);
+  --card-edge: rgba(23, 37, 30, .14);
+}
+:root[data-palette="mist"][data-look="dark"] {
+  --ground: #101915;
+  --ground-elevated: #1D2C24;
+  --frame: #16221C;
+  --ink: #E8F0EA;
+  --ink-rgb: 232 240 234;
+  --muted: #98ADA0;
+  --faint: #55685D;
+  --hairline: rgba(232, 240, 234, 0.14);
+  --rule-strong: rgba(232, 240, 234, 0.32);
+  --wash: rgba(232, 240, 234, 0.085);
+  --hover: rgba(232, 240, 234, 0.05);
+  --accent: #76B592;
+  --accent-text: #8CC9A7;
+  --accent-ink: #0D1611;
+  --accent-wash: rgba(118, 181, 146, 0.15);
+  --accent-ring: rgba(118, 181, 146, 0.28);
+  --scrim-field: rgb(16 25 21 / .84);
+  --card-edge: rgba(232, 240, 234, .14);
+}
+
+/* Natural Theme 3: Cedar & Clay */
+:root[data-palette="cedar"] {
+  --ground: #F6F0E8;
+  --ground-elevated: #FCF9F4;
+  --frame: #EDE3D7;
+  --ink: #2A1F1A;
+  --ink-rgb: 42 31 26;
+  --muted: #635249;
+  --faint: #9E8D83;
+  --hairline: rgba(42, 31, 26, 0.14);
+  --rule-strong: rgba(42, 31, 26, 0.32);
+  --wash: rgba(42, 31, 26, 0.075);
+  --hover: rgba(42, 31, 26, 0.045);
+  --accent: #9C4527;
+  --accent-text: #8C3B1F;
+  --accent-ink: #FDF9F5;
+  --accent-wash: rgba(156, 69, 39, 0.11);
+  --accent-ring: rgba(156, 69, 39, 0.24);
+  --scrim-field: rgb(246 240 232 / .84);
+  --card-edge: rgba(42, 31, 26, .14);
+}
+:root[data-palette="cedar"][data-look="dark"] {
+  --ground: #191411;
+  --ground-elevated: #2B221D;
+  --frame: #221B17;
+  --ink: #F2EAE1;
+  --ink-rgb: 242 234 225;
+  --muted: #B2A195;
+  --faint: #6D5E55;
+  --hairline: rgba(242, 234, 225, 0.14);
+  --rule-strong: rgba(242, 234, 225, 0.32);
+  --wash: rgba(242, 234, 225, 0.085);
+  --hover: rgba(242, 234, 225, 0.05);
+  --accent: #D6835E;
+  --accent-text: #E39774;
+  --accent-ink: #1A120E;
+  --accent-wash: rgba(214, 131, 94, 0.15);
+  --accent-ring: rgba(214, 131, 94, 0.28);
+  --scrim-field: rgb(25 20 17 / .84);
+  --card-edge: rgba(242, 234, 225, .14);
+}
+
+/* Natural Theme 4: Vellum & Ink */
+:root[data-palette="vellum"] {
+  --ground: #F4F1EA;
+  --ground-elevated: #FFFFFF;
+  --frame: #EAE5DA;
+  --ink: #14213D;
+  --ink-rgb: 20 33 61;
+  --muted: #475569;
+  --faint: #94A3B8;
+  --hairline: rgba(20, 33, 61, 0.16);
+  --rule-strong: rgba(20, 33, 61, 0.35);
+  --wash: rgba(20, 33, 61, 0.08);
+  --hover: rgba(20, 33, 61, 0.045);
+  --accent: #14213D;
+  --accent-text: #14213D;
+  --accent-ink: #FFFFFF;
+  --accent-wash: rgba(20, 33, 61, 0.10);
+  --accent-ring: rgba(20, 33, 61, 0.24);
+  --danger: #B91C1C;
+  --safe: #15803D;
+  --unsafe: #B45309;
+  --unread: #B91C1C;
+  --underpage-dusk: #0E1A2B;
+  --scrim-field: rgb(244 241 234 / .84);
+  --card-edge: rgba(20, 33, 61, .14);
+}
+:root[data-palette="vellum"][data-look="dark"] {
+  --ground: #0E1A2B;
+  --ground-elevated: #1A2D47;
+  --frame: #142338;
+  --ink: #EFF4FB;
+  --ink-rgb: 239 244 251;
+  --muted: #94A8C2;
+  --faint: #4E607A;
+  --hairline: rgba(239, 244, 251, 0.16);
+  --rule-strong: rgba(239, 244, 251, 0.34);
+  --wash: rgba(239, 244, 251, 0.09);
+  --hover: rgba(239, 244, 251, 0.055);
+  --accent: #7FB3F0;
+  --accent-text: #95C2F5;
+  --accent-ink: #0B1524;
+  --accent-wash: rgba(127, 179, 240, 0.15);
+  --accent-ring: rgba(127, 179, 240, 0.28);
+  --danger: #F87171;
+  --safe: #4ADE80;
+  --unsafe: #FBBF24;
+  --unread: #F87171;
+  --scrim-field: rgb(14 26 43 / .84);
+  --card-edge: rgba(239, 244, 251, .14);
+}
+
+/* Frame grays */
 .on-frame {
-  --g-wash: rgba(0,0,0,.0628);
-  --g-hover: rgba(0,0,0,.0419);
-  --g-tile: rgba(0,0,0,.0314);
-  --g-pin-live: rgba(0,0,0,.0995);
-  --g-wash-on-tile: rgba(0,0,0,.0324);
-  --g-hover-on-tile: rgba(0,0,0,.0108);
-  --g-muted: rgba(0,0,0,.4241);
-  --g-faint: rgba(0,0,0,.1309);
+  --g-wash: rgb(var(--ink-rgb) / .075);
+  --g-hover: rgb(var(--ink-rgb) / .045);
+  --g-tile: rgb(var(--ink-rgb) / .035);
+  --g-pin-live: rgb(var(--ink-rgb) / .11);
+  --g-wash-on-tile: rgb(var(--ink-rgb) / .032);
+  --g-hover-on-tile: rgb(var(--ink-rgb) / .012);
+  --g-muted: rgb(var(--ink-rgb) / .56);
+  --g-faint: rgb(var(--ink-rgb) / .24);
 }
 :root[data-look="dark"] .on-frame {
-  --g-wash: rgba(255,255,255,.0865);
-  --g-hover: rgba(255,255,255,.0595);
-  --g-tile: rgba(255,255,255,.0432);
-  --g-pin-live: rgba(255,255,255,.1243);
-  --g-wash-on-tile: rgba(255,255,255,.0452);
-  --g-hover-on-tile: rgba(255,255,255,.0169);
-  --g-muted: rgba(255,255,255,.5459);
-  --g-faint: rgba(255,255,255,.2649);
+  --g-wash: rgb(var(--ink-rgb) / .09);
+  --g-hover: rgb(var(--ink-rgb) / .055);
+  --g-tile: rgb(var(--ink-rgb) / .045);
+  --g-pin-live: rgb(var(--ink-rgb) / .13);
+  --g-wash-on-tile: rgb(var(--ink-rgb) / .045);
+  --g-hover-on-tile: rgb(var(--ink-rgb) / .016);
+  --g-muted: rgb(var(--ink-rgb) / .62);
+  --g-faint: rgb(var(--ink-rgb) / .26);
+}
+
+/* Suppress smeared transitions during theme / polarity switches */
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-press: 0ms; --dur-quick: 0ms; --dur-exit: 0ms; --dur-popover: 0ms; --dur-panel: 0ms; --dur-glide: 0ms; --dur-settle: 0ms; --dur-fold-out: 0ms; --dur-fold-in: 0ms; --dur-light: 0ms; }
 }
 
-/* The window (owned by the window module). As on the Mac (chosen 23 Nov 2026:
-   as close to Search as possible): drawn by Search itself, frameless and
-   transparent, 17.5 px corners, the page card 8 in with radius 10
-   (studio/02 §4.1, §4.7), and a shadow of its own in a clear margin around
-   it (the margin is the main process's, window/frame.ts ROOM). Maximized,
-   snapped and full screen windows have square corners and no shadow, as
-   Windows 11 has them. The native-frame fallback (Windows 11's own 8 px
-   corners) derives the card so corners stay concentric. */
+@media (forced-colors: active) {
+  :root {
+    --ground: Canvas;
+    --ground-elevated: Canvas;
+    --frame: Canvas;
+    --ink: CanvasText;
+    --muted: GrayText;
+    --hairline: ButtonBorder;
+    --rule-strong: ButtonBorder;
+    --accent: Highlight;
+    --accent-text: LinkText;
+    --accent-ink: HighlightText;
+    --card-edge: ButtonBorder;
+  }
+}
+
+/* The window (owned by the window module). */
 :root {
   --window-radius: 17.5px;
   --card-gap: 8px;
   --card-radius: 10px;
-  /* hairline round the window, and macOS-like key / resting shadows */
   --window-edge: rgba(0,0,0,.20);
   --window-inner-edge: transparent;
   --window-shadow: 0 0 0 .5px var(--window-edge), 0 2px 6px rgba(0,0,0,.10), 0 16px 44px rgba(0,0,0,.26);
   --window-shadow-rest: 0 0 0 .5px var(--window-edge), 0 1px 4px rgba(0,0,0,.07), 0 8px 26px rgba(0,0,0,.15);
-  /* Windows 11 caption buttons (Fluent: SubtleFillColorSecondary / Tertiary,
-     TextFillColorDisabled; close is always #C42B1C) */
   --caption-width: 46px;
   --caption-height: 40px;
   --caption-hover: rgba(0,0,0,.0353);
@@ -277,9 +434,7 @@
   --window-radius: 0px;
 }
 
-/* Scroll bars in the app's look on Oriel's own pages and the interface (What's
-   New, Settings, History...): thin, rounded, the ink at low strength, no arrows
-   and no white track. Websites get the same from preload/page/scrollbar.ts. */
+/* Scroll bars in the app's look on Pane's own pages and the interface. */
 * { scrollbar-width: auto; scrollbar-color: auto; }
 ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-track-piece, ::-webkit-scrollbar-corner { background: transparent; }

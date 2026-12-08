@@ -18,7 +18,7 @@ type Prefs = Record<string, unknown>
 export function ThemesPage() {
   const [prefs, setPrefs] = createSignal<Prefs>({})
   const [ready, setReady] = createSignal(false)
-  const [accent, setAccent] = createSignal('#007AFF')
+  const [accent, setAccent] = createSignal('#3F5E46')
   const tp = () => themePrefs(prefs())
   /** The family on show: one with nothing chosen yet (no picture) can be on
    * show without being on the wall. */

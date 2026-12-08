@@ -173,7 +173,7 @@ export function Field(p: { place: 'page' | 'overlay' | 'line' | 'reveal'; home?:
             <span class="field-chip-name">{chip().name}</span>
           </span>
         )}</Show>
-        <input ref={input} spellcheck={false} autocomplete="off" placeholder={p.home ? 'Search or enter a URL' : f().placeholder ?? 'Enter a web address'}
+        <input ref={input} spellcheck={false} autocomplete="off" placeholder={p.home ? 'Search or enter a web address' : f().placeholder ?? 'Enter a web address'}
           aria-label={f().label ?? 'Address'}
           onBeforeInput={e => { deleting = e.inputType.startsWith('delete') }}
           onInput={() => { if (!composing) void send() }}
@@ -181,6 +181,9 @@ export function Field(p: { place: 'page' | 'overlay' | 'line' | 'reveal'; home?:
           onCompositionEnd={() => { composing = false; void send() }}
           onKeyDown={key}
           onContextMenu={e => void contextMenu(e)} />
+        <Show when={p.home && !f().text && !f().chip}>
+          <kbd class="harbor-field-kbd" aria-hidden="true">Ctrl+L</kbd>
+        </Show>
         <Show when={p.home}>
           <button class="harbor-icon harbor-submit" type="button" aria-label="Open address or search"
             onClick={() => { if (input.value.trim()) void cmd({ do: 'field.submit', text: input.value, newTab: false, front: false }); else input.focus() }}>

@@ -1,8 +1,10 @@
 // The window, the column's size and folding, layout. Owned by the window module.
 
+import { nativeTheme } from 'electron'
 import { handle } from '../router'
 import { model } from '../model/model'
 import { need, openWindow } from '../context'
+import { testEnv } from '../testhooks'
 import { allControllers } from '../views/window'
 
 // the column
@@ -58,6 +60,11 @@ handle('window.menu', () => {})
 
 handle('layout.slots', ({ slots }, ctx) => need(ctx).setSlots(slots))
 handle('overlay.region', ({ rect, focus }, ctx) => need(ctx).setOverlayRegion(rect, focus))
-handle('prefs.set', ({ key, value }) => model.setPref(key, value))
+handle('prefs.set', ({ key, value }) => {
+  model.setPref(key, value)
+  if (key === 'look' && !testEnv('SEARCH_LOOK')) {
+    nativeTheme.themeSource = value === 'light' || value === 'dark' ? value : 'system'
+  }
+})
 handle('page.data', () => null)
 handle('menu.pick', () => {})

@@ -1,5 +1,5 @@
 import { createEffect, For, on, onCleanup, Show, type JSX } from 'solid-js'
-import { FOCUS_DURATIONS, type FocusMode } from './newTabStore'
+import { FOCUS_DURATIONS, SOUND_OPTIONS, type FocusMode } from './newTabStore'
 import { newTabStore, useNewTabRev } from './newTabInstance'
 
 const MODE_LABELS: { id: FocusMode; label: string }[] = [
@@ -17,13 +17,15 @@ export function HarborTimer(p: {
   const timer = () => { rev(); return newTabStore.getTimer() }
   const notice = () => { rev(); return newTabStore.getNotice() }
   const status = () => { rev(); return newTabStore.timerStatus() }
+  const ambientOn = () => { rev(); return newTabStore.isAmbientOn() }
+  const sound = () => { rev(); return newTabStore.getSound() }
   const seconds = () => Math.ceil(timer().remaining / 1000)
   const digits = () => status().digits
   const running = () => status().running
   const complete = () => timer().remaining === 0
   const progress = () => {
     const total = FOCUS_DURATIONS[timer().mode]
-    return Math.max(0, Math.min(100, ((total - timer().remaining) / total) * 100))
+    return Math.max(0, Math.min(1, (total - timer().remaining) / total))
   }
   const label = () =>
     running()
@@ -47,28 +49,32 @@ export function HarborTimer(p: {
   }))
 
   return <>
-    <section class="harbor-center harbor-focus vellum-focus-sheet" aria-label="Focus timer" hidden={!p.visible}>
-      <div class="vellum-focus-head">
-        <h2>{timer().mode === 'break' ? 'Restorative Break' : 'Deep Focus Session'}</h2>
-        <Show when={complete()}><span class="canopy-focus-badge">Complete</span></Show>
+    <section class="harbor-center harbor-focus harbor-focus-sheet" aria-label="Focus timer" hidden={!p.visible}>
+      <div class="harbor-focus-head">
+        <h2>{timer().mode === 'break' ? 'Restorative break' : 'Deep focus session'}</h2>
+        <Show when={complete() || running()}>
+          <span class="harbor-focus-badge" classList={{ running: running() && !complete() }}>
+            {complete() ? 'Complete' : 'In progress'}
+          </span>
+        </Show>
       </div>
 
       <div class="harbor-timer" role="timer" aria-live="off" aria-label={`${Math.floor(seconds() / 60)} minutes and ${seconds() % 60} seconds remaining`}>{digits()}</div>
 
-      <div class="vellum-progress-track" aria-hidden="true">
-        <div class="vellum-progress-fill" style={{ width: `${progress()}%` }} />
+      <div class="harbor-progress-track" aria-hidden="true">
+        <div class="harbor-progress-fill" style={{ transform: `scaleX(${progress()})` }} />
       </div>
 
-      <p class="canopy-focus-prompt">
-        {complete() ? 'Focus block complete. Take a quiet breath before your next block.' : 'What is your main focus for this block?'}
-      </p>
+      <label for="harbor-focus-intention" class="harbor-focus-prompt">
+        {complete() ? 'Session complete. Take a quiet breath before starting the next block.' : 'What matters most in this block?'}
+      </label>
 
       <input
+        id="harbor-focus-intention"
         type="text"
-        class="canopy-focus-input"
-        aria-label="Current focus task"
+        class="harbor-focus-input"
         value={timer().intention}
-        placeholder="e.g. Review quarterly design notes"
+        placeholder="e.g. Finalize design tokens"
         onInput={e => newTabStore.setIntention(e.currentTarget.value)}
       />
 
@@ -81,6 +87,27 @@ export function HarborTimer(p: {
             onClick={() => { if (!running() && timer().mode !== m.id) newTabStore.resetTimer(m.id) }}
           >{m.label}</button>
         )}</For>
+      </div>
+
+      <div class="harbor-focus-sound" role="group" aria-label="Ambient soundscape">
+        <span class="harbor-focus-sound-label">Ambient sound</span>
+        <div class="harbor-focus-sound-pills">
+          <button
+            type="button"
+            aria-pressed={!ambientOn()}
+            onClick={() => { if (ambientOn()) newTabStore.toggleAmbient() }}
+          >Off</button>
+          <For each={SOUND_OPTIONS}>{opt => (
+            <button
+              type="button"
+              aria-pressed={ambientOn() && sound() === opt.id}
+              onClick={() => {
+                newTabStore.setSound(opt.id)
+                if (!ambientOn()) newTabStore.toggleAmbient()
+              }}
+            >{opt.label}</button>
+          )}</For>
+        </div>
       </div>
 
       <div class="harbor-actions">

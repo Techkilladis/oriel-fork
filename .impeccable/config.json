@@ -1,3 +1,27 @@
 {
-  "buildPath": "comp"
+  "buildPath": "comp",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "prototype/cozy-sanctuary.html"
+        ],
+        "createdAt": "2026-12-07T05:17:17.629Z",
+        "reason": "Project DESIGN.md and src/shared/tokens.css specify Linen & Stone (#F6F3EC/#ECE7DD) as the repo's canonical Daylight tokens alongside full-bleed cozy scene photography."
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "prototype/pane-system.html"
+        ],
+        "createdAt": "2026-12-07T07:52:33.135Z",
+        "reason": "user confirmed: DESIGN.md explicitly specifies the Linen & Stone (#F6F3EC / #ECE7DD / #FCFBF7) palette across all Pane surfaces"
+      }
+    ]
+  }
 }

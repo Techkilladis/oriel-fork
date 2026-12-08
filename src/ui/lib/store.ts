@@ -17,6 +17,24 @@ const empty: WindowState = {
 
 export const [state, setState] = createStore<WindowState>(empty)
 
+const PALETTES = new Set(['linen', 'mist', 'cedar', 'vellum'])
+
+function syncRootTheme(look: string, rawPalette: unknown): void {
+  const root = document.documentElement
+  const palette = typeof rawPalette === 'string' && PALETTES.has(rawPalette) ? rawPalette : 'linen'
+  const changed = root.dataset.look !== look || root.dataset.palette !== palette
+  if (changed && root.dataset.look) {
+    root.classList.add('theme-switching')
+    root.dataset.look = look
+    root.dataset.palette = palette
+    void root.offsetHeight
+    requestAnimationFrame(() => root.classList.remove('theme-switching'))
+  } else {
+    root.dataset.look = look
+    root.dataset.palette = palette
+  }
+}
+
 export function apply(patch: WindowPatch): void {
   if (patch.rev <= state.rev && patch.rev !== 0) return
   // One update for the whole patch: the tabs, the tab in front and the space
@@ -28,7 +46,7 @@ export function apply(patch: WindowPatch): void {
     }
     setState('rev', patch.rev)
   })
-  document.documentElement.dataset.look = state.look
+  syncRootTheme(state.look, state.prefs?.['canopy.palette'])
   document.documentElement.dataset.chrome = state.chrome
   document.documentElement.dataset.maximized = String(state.maximized || state.fullScreen)
 }

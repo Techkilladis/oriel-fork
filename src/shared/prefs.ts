@@ -28,6 +28,10 @@ export const defaults = {
   'home.theme.image': '',
   'home.tuning': '',
   'home.shuffle': false,
+  'canopy.palette': 'linen',
+  'canopy.sound': 'rain',
+  'canopy.use24h': true,
+  'canopy.particles': true,
   // Appearance › Light and dark
   'look': 'system', // light | dark | system
   /** Text size of Oriel's own interface and pages, 1 to 1.4 (Settings › Appearance › Text size). */

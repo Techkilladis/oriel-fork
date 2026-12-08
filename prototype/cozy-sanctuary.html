@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="en" data-look="light" data-variant="daylight" data-scrim="balanced">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pane — Sunlit Study</title>
+  <link rel="icon" type="image/svg+xml" href="./pane-icon.svg" />
+  <style>
+    :root {
+      color-scheme: light;
+      /* Warm Linen & Stone neutral ramp + single moss accent */
+      --ground: #F6F3EC;
+      --frame: #ECE7DD;
+      --card: rgba(252, 251, 247, 0.90);
+      --card-solid: #FCFBF7;
+      --card-hover: rgba(252, 251, 247, 0.98);
+      --raised: rgba(236, 231, 221, 0.88);
+      --rail: rgba(246, 243, 236, 0.82);
+
+      --ink: #1E2421;
+      --secondary: #4B554F;
+      --muted: #67706A;
+      --hairline: rgba(30, 36, 33, 0.09);
+      --hairline-strong: rgba(30, 36, 33, 0.22);
+      --resting: #D5D0C5;
+
+      --accent: #3F5E46;
+      --accent-text: #2F4A35;
+      --accent-ink: #F8FAF7;
+      --accent-wash: rgba(63, 94, 70, 0.11);
+      --accent-ring: rgba(63, 94, 70, 0.26);
+
+      --scrim-center: rgba(246, 243, 236, 0.72);
+      --scrim-mid: rgba(246, 243, 236, 0.48);
+      --scrim-edge: rgba(246, 243, 236, 0.16);
+
+      --shadow-sm: 0 1px 2px rgba(30, 36, 33, 0.05);
+      --shadow-md: 0 8px 24px rgba(30, 36, 33, 0.07);
+      --shadow-lg: 0 14px 36px rgba(30, 36, 33, 0.12);
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 14px;
+
+      --font-ui: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur-press: 140ms;
+      --dur-quick: 160ms;
+      --dur-popover-in: 180ms;
+      --dur-popover-out: 140ms;
+    }
+
+    :root[data-variant="evening"] {
+      --scrim-center: rgba(246, 238, 224, 0.70);
+      --scrim-mid: rgba(246, 238, 224, 0.46);
+      --scrim-edge: rgba(246, 238, 224, 0.14);
+    }
+
+    :root[data-variant="rain"] {
+      --ground: #F2F4F1;
+      --frame: #E6EBE6;
+      --rail: rgba(242, 244, 241, 0.82);
+      --scrim-center: rgba(242, 244, 241, 0.70);
+      --scrim-mid: rgba(242, 244, 241, 0.48);
+      --scrim-edge: rgba(242, 244, 241, 0.14);
+    }
+
+    :root[data-look="dark"] {
+      color-scheme: dark;
+      --ground: #151917;
+      --frame: #1B201E;
+      --card: rgba(28, 34, 31, 0.88);
+      --card-solid: #222926;
+      --card-hover: rgba(34, 41, 38, 0.96);
+      --raised: rgba(34, 41, 38, 0.88);
+      --rail: rgba(21, 25, 23, 0.80);
+
+      --ink: #EEECE5;
+      --secondary: #B0B9B3;
+      --muted: #8B958F;
+      --hairline: rgba(238, 236, 229, 0.10);
+      --hairline-strong: rgba(238, 236, 229, 0.24);
+      --resting: #2D3531;
+
+      --accent: #84A98C;
+      --accent-text: #9BC0A2;
+      --accent-ink: #111613;
+      --accent-wash: rgba(132, 169, 140, 0.15);
+      --accent-ring: rgba(132, 169, 140, 0.28);
+
+      --scrim-center: rgba(18, 22, 20, 0.66);
+      --scrim-mid: rgba(18, 22, 20, 0.44);
+      --scrim-edge: rgba(18, 22, 20, 0.14);
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.18);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.24);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.36);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    ::selection { background: var(--accent); color: var(--accent-ink); }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--frame);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow: hidden;
+    }
+
+    :root.theme-switching *,
+    :root.theme-switching *::before,
+    :root.theme-switching *::after {
+      transition: none !important;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Browser Shell */
+    .app-window {
+      height: 100%;
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 8px;
+      padding: 8px;
+      background: var(--frame);
+    }
+
+    .app-window.sidebar-folded {
+      grid-template-columns: 0px minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .app-window.sidebar-folded .sidebar {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sidebar-top {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .helm-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 36px;
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .nav-btn:hover { background: var(--hairline); color: var(--ink); }
+    }
+    .nav-btn:not(:disabled):active { transform: scale(0.97); }
+    .nav-btn svg { width: 16px; height: 16px; }
+
+    .pinned-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .pin-tile {
+      height: 40px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline);
+      background: var(--card);
+      color: var(--secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: border-color var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .pin-tile:hover { border-color: var(--hairline-strong); background: var(--card-solid); color: var(--ink); }
+    }
+    .pin-tile:not(:disabled):active { transform: scale(0.97); }
+
+    .tab-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .tab-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding-inline: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 400;
+      text-align: start;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .tab-row:hover { background: var(--hairline); color: var(--ink); }
+    }
+    .tab-row:not(:disabled):active { transform: scale(0.98); }
+    .tab-row.active {
+      background: var(--card-solid);
+      border-color: var(--hairline);
+      color: var(--ink);
+      font-weight: 500;
+      box-shadow: var(--shadow-sm);
+    }
+    .tab-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex: none;
+    }
+    .tab-row.active .tab-dot { background: var(--accent); }
+    .tab-label { overflow: hidden; text-overflow: ellipsis; }
+
+    .sidebar-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .space-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding-inline: 8px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .space-pill:hover { background: var(--hairline); color: var(--ink); }
+    }
+    .space-pill:not(:disabled):active { transform: scale(0.97); }
+    .space-pill svg { width: 16px; height: 16px; color: var(--accent-text); }
+
+    /* Main Page Card */
+    .page-card {
+      position: relative;
+      display: grid;
+      grid-template-rows: 56px minmax(0, 1fr) 64px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--hairline);
+      background: var(--ground);
+      overflow: hidden;
+      container-type: size;
+    }
+
+    /* Sunlit Study Photo Backdrop (the hero visual moment) */
+    .scene-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transform: scale(1.015);
+      transition: opacity 400ms var(--ease-out), filter 320ms var(--ease-out), transform 400ms var(--ease-out);
+      pointer-events: none;
+    }
+    .scene-backdrop.is-active { opacity: 1; }
+    .page-card.focus-mode .scene-backdrop.is-active {
+      filter: blur(8px) saturate(1.04);
+      transform: scale(1.04);
+    }
+
+    .scene-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(ellipse 74% 68% at 50% 48%, var(--scrim-center) 0%, var(--scrim-mid) 56%, var(--scrim-edge) 100%);
+      transition: opacity 240ms var(--ease-out);
+    }
+    :root[data-scrim="soft"] .scene-scrim { opacity: 0.72; }
+    :root[data-scrim="balanced"] .scene-scrim { opacity: 1; }
+    :root[data-scrim="crisp"] .scene-scrim {
+      background: linear-gradient(180deg, var(--scrim-center) 0%, var(--scrim-center) 100%);
+      opacity: 0.92;
+    }
+
+    /* Top Utility Rail */
+    .top-rail {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-inline: 24px;
+      background: var(--rail);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .rail-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding-inline: 8px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline);
+      background: var(--card);
+      box-shadow: var(--shadow-sm);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: border-color var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .chip-btn:hover { border-color: var(--hairline-strong); background: var(--card-hover); }
+    }
+    .chip-btn:not(:disabled):active { transform: scale(0.97); }
+    .chip-btn[aria-expanded="true"] {
+      background: var(--card-solid);
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+    .chip-btn svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
+
+    .scene-thumb-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      background-size: cover;
+      background-position: center;
+      outline: 1px solid oklch(0 0 0 / 0.1);
+      outline-offset: -1px;
+      flex: none;
+    }
+    :root[data-look="dark"] .scene-thumb-dot {
+      outline-color: oklch(1 0 0 / 0.1);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline);
+      background: var(--card);
+      box-shadow: var(--shadow-sm);
+      color: var(--secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex: none;
+      transition: border-color var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .icon-btn:hover { border-color: var(--hairline-strong); background: var(--card-hover); color: var(--ink); }
+    }
+    .icon-btn:not(:disabled):active { transform: scale(0.97); }
+    .icon-btn:disabled { opacity: 0.42; cursor: default; }
+    .icon-btn svg { width: 16px; height: 16px; }
+
+    .rail-sidebar-unfold { display: none; }
+    .app-window.sidebar-folded .rail-sidebar-unfold { display: grid; }
+
+    /* Popover */
+    .scene-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      inset-inline-start: 0;
+      z-index: 40;
+      width: min(336px, calc(100cqi - 32px));
+      max-height: calc(100cqh - 120px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 16px;
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--hairline-strong);
+      background: var(--card-solid);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transform-origin: top left;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: scale(0.97) translateY(-4px);
+      transition:
+        opacity var(--dur-popover-out) var(--ease-out),
+        transform var(--dur-popover-out) var(--ease-out),
+        visibility 0ms linear var(--dur-popover-out);
+    }
+    .scene-popover[data-open="true"] {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: scale(1) translateY(0);
+      transition:
+        opacity var(--dur-popover-in) var(--ease-out),
+        transform var(--dur-popover-in) var(--ease-out),
+        visibility 0ms linear 0ms;
+    }
+
+    .popover-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .popover-title { font-size: 14px; font-weight: 500; color: var(--ink); }
+    .popover-sub { font-size: 12px; color: var(--muted); }
+
+    .scene-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .scene-card {
+      position: relative;
+      height: 76px;
+      padding: 8px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--hairline);
+      background: var(--frame);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      text-align: start;
+      cursor: pointer;
+      transition: border-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .scene-card:hover { border-color: var(--hairline-strong); }
+      .scene-card:hover .scene-card-bg { transform: scale(1.03); }
+    }
+    .scene-card:not(:disabled):active { transform: scale(0.97); }
+    .scene-card[aria-pressed="true"] {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-ring);
+    }
+    .scene-card-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      transition: transform 260ms var(--ease-out);
+    }
+    .scene-card-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(14, 18, 16, 0.08) 0%, rgba(14, 18, 16, 0.78) 100%);
+    }
+    .scene-card-title {
+      position: relative;
+      z-index: 1;
+      font-size: 12px;
+      font-weight: 500;
+      color: #FFFFFF;
+      line-height: 1.2;
+    }
+    .scene-card-palette {
+      position: relative;
+      z-index: 1;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.82);
+      line-height: 1.25;
+    }
+
+    .popover-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .popover-label { font-size: 12px; font-weight: 400; color: var(--muted); }
+
+    /* Sliding Indicator Segmented Control (10px outer - 4px padding = 6px inner) */
+    .segmented {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline);
+      background: var(--frame);
+    }
+    .segmented-thumb {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc((100% - 8px) / 3);
+      border-radius: 4px;
+      background: var(--card-solid);
+      box-shadow: var(--shadow-sm);
+      transition: transform 200ms var(--ease-out);
+      pointer-events: none;
+    }
+    .segmented[data-index="1"] .segmented-thumb { transform: translateX(100%); }
+    .segmented[data-index="2"] .segmented-thumb { transform: translateX(200%); }
+
+    .segmented button {
+      position: relative;
+      z-index: 1;
+      height: 28px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    .segmented button:not(:disabled):active { transform: scale(0.97); }
+    .segmented button[aria-pressed="true"] {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .popover-toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 32px;
+      border: 0;
+      padding-inline: 2px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .switch-track {
+      width: 36px;
+      height: 20px;
+      padding: 2px;
+      border-radius: 10px;
+      background: var(--resting);
+      display: flex;
+      align-items: center;
+      transition: background-color var(--dur-quick) var(--ease-out);
+    }
+    .switch-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--card-solid);
+      transition: transform var(--dur-quick) var(--ease-out);
+    }
+    .toggle-row[aria-checked="true"] .switch-track { background: var(--accent); }
+    .toggle-row[aria-checked="true"] .switch-thumb { transform: translateX(16px); background: var(--accent-ink); }
+
+    /* Center Workspace */
+    .workspace {
+      position: relative;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .view-layer {
+      grid-area: 1 / 1;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      transition:
+        opacity 220ms var(--ease-out),
+        transform 220ms var(--ease-out),
+        visibility 0ms linear 0ms;
+    }
+    .view-layer[data-active="false"] {
+      opacity: 0;
+      transform: translateY(6px) scale(0.988);
+      visibility: hidden;
+      pointer-events: none;
+      transition:
+        opacity 150ms var(--ease-out),
+        transform 150ms var(--ease-out),
+        visibility 0ms linear 150ms;
+    }
+
+    .center-col {
+      width: min(704px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .is-mounting .stagger-1 { animation: rise-in 180ms var(--ease-out) 0ms both; }
+      .is-mounting .stagger-2 { animation: rise-in 180ms var(--ease-out) 30ms both; }
+      .is-mounting .stagger-3 { animation: rise-in 180ms var(--ease-out) 55ms both; }
+      .is-mounting .stagger-4 { animation: rise-in 200ms var(--ease-out) 80ms both; }
+    }
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(6px); }
+    }
+
+    .header-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .greeting-col { display: flex; flex-direction: column; gap: 4px; }
+    .greeting-col h1 {
+      margin: 0;
+      font-size: clamp(24px, 2.8vw, 28px);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      text-wrap: balance;
+      color: var(--ink);
+    }
+    .date-line { margin: 0; font-size: 13px; line-height: 1.4; color: var(--secondary); }
+
+    .clock-group { display: flex; align-items: center; gap: 8px; flex: none; }
+    .clock {
+      font-family: var(--font-mono);
+      font-size: clamp(26px, 3vw, 32px);
+      font-weight: 500;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .format-chip {
+      height: 24px;
+      padding-inline: 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--hairline);
+      background: var(--card);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .format-chip:hover { border-color: var(--hairline-strong); color: var(--ink); }
+    }
+    .format-chip:not(:disabled):active { transform: scale(0.97); }
+
+    /* Focus Anchor Bar (the signature bridge between overview and focus block) */
+    .anchor-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 40px;
+      padding: 4px 8px 4px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline);
+      background: var(--card);
+      box-shadow: var(--shadow-sm);
+      transition: border-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out);
+    }
+    .anchor-pill:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-ring), var(--shadow-sm);
+    }
+    .anchor-pill[hidden] { display: none; }
+    .anchor-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+    .anchor-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+    }
+    .anchor-label {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .anchor-input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      outline: none;
+      padding: 4px;
+      border-radius: 4px;
+    }
+    .anchor-input::placeholder { color: var(--muted); font-weight: 400; }
+
+    .anchor-begin {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding-inline: 10px;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      background: var(--raised);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .anchor-begin:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    }
+    .anchor-begin:not(:disabled):active { transform: scale(0.97); }
+    .anchor-begin svg { width: 14px; height: 14px; }
+
+    /* Search Field */
+    .search-wrap { position: relative; z-index: 15; }
+    .search-field {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 52px;
+      padding-inline: 16px 8px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--hairline-strong);
+      background: var(--card-solid);
+      box-shadow: var(--shadow-md);
+      transition: border-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out);
+    }
+    .search-field:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring), var(--shadow-md);
+    }
+    .search-field > svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
+    .search-field input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 400;
+      outline: none;
+    }
+    .search-field input:focus,
+    .search-field input:focus-visible,
+    .anchor-input:focus,
+    .anchor-input:focus-visible {
+      outline: none;
+    }
+    .search-field input::placeholder { color: var(--muted); }
+
+    .field-kbd {
+      height: 24px;
+      padding-inline: 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--hairline);
+      background: var(--frame);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+    }
+    .submit-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: opacity var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .submit-btn:hover { opacity: 0.92; }
+    }
+    .submit-btn:not(:disabled):active { transform: scale(0.97); }
+    .submit-btn svg { width: 16px; height: 16px; color: currentColor; }
+
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      inset-inline: 0;
+      padding: 8px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--hairline-strong);
+      background: var(--card-solid);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transform-origin: top center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-4px) scale(0.985);
+      transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out), visibility 0ms linear 140ms;
+    }
+    .search-dropdown[data-open="true"] {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out), visibility 0ms linear 0ms;
+    }
+    .search-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      text-align: start;
+      cursor: pointer;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .search-item:hover { background: var(--frame); }
+    }
+    .search-item-sub { font-size: 12px; color: var(--muted); }
+
+    /* Bookmark Grid (quiet monochrome neutral icons; photo carries the color) */
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .home-tile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 64px;
+      padding: 12px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--hairline);
+      background: var(--card);
+      box-shadow: var(--shadow-sm);
+      color: var(--ink);
+      text-align: start;
+      cursor: pointer;
+      transition: transform var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .home-tile:hover {
+        background: var(--card-hover);
+        border-color: var(--hairline-strong);
+        box-shadow: var(--shadow-md);
+      }
+      .home-tile:hover .tile-badge {
+        color: var(--ink);
+        border-color: var(--hairline-strong);
+      }
+    }
+    .home-tile:not(:disabled):active { transform: scale(0.97); }
+
+    .tile-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline);
+      background: var(--frame);
+      display: grid;
+      place-items: center;
+      color: var(--secondary);
+      flex: none;
+      transition: color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out);
+    }
+    .tile-badge svg { width: 16px; height: 16px; display: block; }
+
+    .tile-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .tile-title {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tile-host {
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Focus Sheet */
+    .focus-sheet {
+      width: min(448px, 100%);
+      padding: 24px 28px;
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--hairline-strong);
+      background: var(--card-solid);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .focus-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .focus-head h2 { margin: 0; font-size: 16px; font-weight: 500; line-height: 1.25; color: var(--ink); }
+    .focus-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--accent-text);
+    }
+    .focus-digits {
+      font-family: var(--font-mono);
+      font-size: clamp(44px, 6vw, 56px);
+      font-weight: 500;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--frame);
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 100%;
+      height: 100%;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 250ms linear;
+    }
+    .focus-prompt { margin: 0; font-size: 13px; line-height: 1.4; color: var(--secondary); text-align: center; }
+    .focus-input {
+      width: 100%;
+      height: 40px;
+      padding-inline: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline-strong);
+      background: var(--ground);
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+      text-align: center;
+      outline: none;
+      transition: border-color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out);
+    }
+    .focus-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+    .focus-modes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .focus-modes button {
+      height: 32px;
+      padding-inline: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline);
+      background: var(--frame);
+      color: var(--secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    .focus-modes button:not(:disabled):active { transform: scale(0.97); }
+    .focus-modes button[aria-pressed="true"] {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--ground);
+    }
+    .focus-modes button:disabled { opacity: 0.45; cursor: default; }
+
+    .focus-actions { display: flex; align-items: center; gap: 8px; padding-top: 4px; }
+    .primary-btn {
+      height: 36px;
+      padding-inline: 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .primary-btn:hover { opacity: 0.92; }
+    }
+    .primary-btn:not(:disabled):active { transform: scale(0.97); }
+
+    /* Bottom Deck */
+    .bottom-deck {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-inline: 24px;
+      background: var(--rail);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--hairline);
+    }
+
+    .timer-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding-inline: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline);
+      background: var(--card);
+      box-shadow: var(--shadow-sm);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color var(--dur-quick) var(--ease-out), background-color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .timer-status:hover { border-color: var(--hairline-strong); background: var(--card-hover); }
+    }
+    .timer-status:not(:disabled):active { transform: scale(0.97); }
+    .timer-digits {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-text);
+    }
+    .timer-state { font-size: 12px; color: var(--muted); }
+
+    /* Sliding Indicator Dock (12px outer - 4px padding = 8px inner) */
+    .dock {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 4px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--hairline);
+      background: var(--raised);
+    }
+    .dock-indicator {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc((100% - 8px) / 2);
+      border-radius: var(--radius-md);
+      background: var(--card-solid);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-sm);
+      transition: transform 200ms var(--ease-out);
+      pointer-events: none;
+    }
+    .dock[data-view="focus"] .dock-indicator {
+      transform: translateX(100%);
+    }
+    .dock button {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 32px;
+      padding-inline: 16px;
+      border: 0;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+    .dock button:not(:disabled):active { transform: scale(0.97); }
+    .dock button[aria-pressed="true"] {
+      color: var(--ink);
+      font-weight: 500;
+    }
+    .dock button[aria-pressed="true"] svg { color: var(--accent-text); }
+    .dock svg { width: 16px; height: 16px; flex: none; }
+
+    /* Toast */
+    .toast-note {
+      position: fixed;
+      bottom: 84px;
+      right: 24px;
+      z-index: 60;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline-strong);
+      background: var(--card-solid);
+      box-shadow: var(--shadow-lg);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out), visibility 0ms linear 160ms;
+    }
+    .toast-note.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+      transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0ms linear 0ms;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @container (max-width: 680px) {
+      .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .timer-state, .field-kbd { display: none; }
+      .top-rail, .bottom-deck { padding-inline: 16px; }
+      .search-field input { font-size: 16px; }
+    }
+
+    @container (max-width: 360px) {
+      .home-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 900px) {
+      .app-window { grid-template-columns: 0px minmax(0, 1fr); gap: 0; }
+      .sidebar { opacity: 0; pointer-events: none; }
+      .rail-sidebar-unfold { display: grid; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scene-backdrop,
+      .scene-scrim,
+      .scene-popover,
+      .view-layer,
+      .dock-indicator,
+      .segmented-thumb,
+      .search-dropdown,
+      .toast-note,
+      .scene-card-bg {
+        transition-property: opacity !important;
+        animation: none !important;
+        filter: none !important;
+      }
+      .view-layer[data-active="false"] { transform: none; }
+      .scene-popover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-window" id="appWindow">
+    <aside class="sidebar" aria-label="Tab rail">
+      <div class="sidebar-top">
+        <div class="helm-row">
+          <div class="nav-controls">
+            <button class="nav-btn" id="sidebarFoldBtn" type="button" title="Hide sidebar" aria-label="Hide sidebar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+            </button>
+            <button class="nav-btn" type="button" title="Back" aria-label="Back">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
+            </button>
+            <button class="nav-btn" type="button" title="Forward" aria-label="Forward">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+            </button>
+          </div>
+          <button class="nav-btn" type="button" title="Reload" aria-label="Reload">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+
+        <div class="pinned-grid" id="pinnedGrid"></div>
+
+        <div class="tab-list" id="tabList">
+          <button class="tab-row active" type="button" data-tab="home"><span class="tab-dot"></span><span class="tab-label">Sunlit Study</span></button>
+          <button class="tab-row" type="button" data-tab="docs"><span class="tab-dot"></span><span class="tab-label">SolidJS Documentation</span></button>
+          <button class="tab-row" type="button" data-tab="notes"><span class="tab-dot"></span><span class="tab-label">Design tokens</span></button>
+        </div>
+      </div>
+
+      <div class="sidebar-foot">
+        <button class="space-pill" id="spacePillBtn" type="button" title="Choose study lighting">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+          <span>Linen &amp; Stone</span>
+        </button>
+        <button class="nav-btn" id="sidebarSettingsBtn" type="button" title="Atmosphere settings" aria-label="Open atmosphere settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h6m4 0h6M10 5v4M4 17h10m4 0h2M14 15v4M4 12h2m4 0h10M6 10v4"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="page-card is-mounting" id="pageCard">
+      <div class="scene-backdrop is-active" id="backdropA"></div>
+      <div class="scene-backdrop" id="backdropB"></div>
+      <div class="scene-scrim" aria-hidden="true"></div>
+
+      <header class="top-rail">
+        <div class="rail-group">
+          <button class="icon-btn rail-sidebar-unfold" id="railUnfoldBtn" type="button" title="Show sidebar" aria-label="Show sidebar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+          </button>
+
+          <button class="chip-btn" id="sceneTriggerBtn" type="button" aria-haspopup="dialog" aria-expanded="false">
+            <span class="scene-thumb-dot" id="triggerThumb"></span>
+            <span id="triggerLabel">Sunlit Study · Daylight</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h6m4 0h6M10 5v4M4 17h10m4 0h2M14 15v4M4 12h2m4 0h10M6 10v4"/></svg>
+          </button>
+
+          <div class="scene-popover" id="scenePopover" role="dialog" aria-label="Sunlit Study atmosphere" data-open="false">
+            <div class="popover-head">
+              <span class="popover-title">Sunlit Study</span>
+              <span class="popover-sub" id="popoverModeLabel">Daylight · Linen &amp; Stone</span>
+            </div>
+
+            <div class="scene-grid" id="sceneGrid"></div>
+
+            <div class="popover-section">
+              <span class="popover-label">Backdrop scrim</span>
+              <div class="segmented" role="group" aria-label="Backdrop scrim" id="scrimSegmented" data-index="1">
+                <span class="segmented-thumb" aria-hidden="true"></span>
+                <button type="button" data-scrim-opt="soft" aria-pressed="false">Soft</button>
+                <button type="button" data-scrim-opt="balanced" aria-pressed="true">Balanced</button>
+                <button type="button" data-scrim-opt="crisp" aria-pressed="false">Crisp</button>
+              </div>
+            </div>
+
+            <div class="popover-toggles">
+              <button type="button" class="toggle-row" id="toggleAnchorBtn" role="switch" aria-checked="true">
+                <span>Focus intention bar</span>
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </button>
+              <button type="button" class="toggle-row" id="toggle24hBtn" role="switch" aria-checked="true">
+                <span>24-hour clock</span>
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rail-group">
+          <button class="icon-btn" id="polarityBtn" type="button" title="Switch Daylight or Night" aria-label="Switch between Daylight and Night">
+            <svg id="polarityIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></svg>
+          </button>
+
+          <button class="icon-btn" id="fullscreenBtn" type="button" title="Toggle full screen" aria-label="Toggle full screen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <div class="view-layer" id="overviewView" data-active="true">
+          <div class="center-col">
+            <header class="header-row stagger-1">
+              <div class="greeting-col">
+                <h1 id="headlineText">Monday, December 7</h1>
+                <p class="date-line" id="sublineText">Sunlit Study · Daylight</p>
+              </div>
+              <div class="clock-group">
+                <time class="clock" id="clockText">09:42</time>
+                <button class="format-chip" id="clockFormatBtn" type="button" aria-label="Toggle 12 or 24 hour clock">24H</button>
+              </div>
+            </header>
+
+            <div class="anchor-pill stagger-2" id="anchorPill">
+              <div class="anchor-left">
+                <span class="anchor-dot" aria-hidden="true"></span>
+                <label class="anchor-label" for="anchorInput">Focus</label>
+                <input class="anchor-input" id="anchorInput" type="text" value="Draft the study layout &amp; review tokens" placeholder="One task for this block" />
+              </div>
+              <button class="anchor-begin" id="beginBlockBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <span>Begin</span>
+              </button>
+            </div>
+
+            <form class="search-wrap stagger-3" id="searchForm" autocomplete="off">
+              <div class="search-field">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="searchInput" type="text" placeholder="Search or enter an address" aria-label="Search or enter an address" />
+                <span class="field-kbd" aria-hidden="true">Ctrl+L</span>
+                <button class="submit-btn" type="submit" aria-label="Submit search">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                </button>
+              </div>
+              <div class="search-dropdown" id="searchDropdown" data-open="false"></div>
+            </form>
+
+            <div class="home-grid stagger-4" id="homeGrid"></div>
+          </div>
+        </div>
+
+        <div class="view-layer" id="focusView" data-active="false">
+          <div class="focus-sheet">
+            <div class="focus-head">
+              <h2 id="focusHeading">Deep focus session</h2>
+              <span class="focus-badge" id="focusBadge">Ready</span>
+            </div>
+            <div class="focus-digits" id="focusDigits">25:00</div>
+            <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+            <label class="focus-prompt" for="focusIntentionInput" id="focusPrompt">Current task</label>
+            <input class="focus-input" id="focusIntentionInput" type="text" placeholder="Review quarterly design notes" />
+            <div class="focus-modes" id="focusModes" role="group" aria-label="Focus session length">
+              <button type="button" data-mode="15" aria-pressed="false">15m</button>
+              <button type="button" data-mode="25" aria-pressed="true">25m</button>
+              <button type="button" data-mode="45" aria-pressed="false">45m</button>
+              <button type="button" data-mode="5" aria-pressed="false">Break</button>
+            </div>
+            <div class="focus-actions">
+              <button class="primary-btn" id="focusStartBtn" type="button">Start focus</button>
+              <button class="icon-btn" id="focusResetBtn" type="button" title="Reset timer" aria-label="Reset timer" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 5v5h5"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="bottom-deck">
+        <button class="timer-status" id="footerTimerBtn" type="button" title="Open Focus timer" aria-label="Open Focus timer">
+          <span class="timer-digits" id="footerDigits">25:00</span>
+          <span class="timer-state" id="footerState">Focus ready</span>
+        </button>
+
+        <nav class="dock" id="bottomDock" data-view="overview" aria-label="New tab tools">
+          <span class="dock-indicator" aria-hidden="true"></span>
+          <button type="button" id="dockOverviewBtn" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.2 7.8 13.8 13.8 7.8 16.2 10.2 10.2 16.2 7.8"/></svg>
+            <span>Overview</span>
+          </button>
+          <button type="button" id="dockFocusBtn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4m-2 10 3-3m5 4a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
+            <span>Focus</span>
+          </button>
+        </nav>
+
+        <button class="icon-btn" id="footerSettingsBtn" type="button" title="Sunlit Study atmosphere" aria-label="Open Sunlit Study atmosphere picker">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Zm7.4-2.1-.1-2.2 1.8-1.4-1.8-3.1-2.1.7a7.2 7.2 0 0 0-1.9-1.1L14.8 3h-3.6l-.5 2.1a7.2 7.2 0 0 0-1.9 1.1l-2.1-.7-1.8 3.1 1.8 1.4a7 7 0 0 0 0 2.2l-1.8 1.4 1.8 3.1 2.1-.7c.6.5 1.2.8 1.9 1.1l.5 2.1h3.6l.5-2.1c.7-.3 1.3-.6 1.9-1.1l2.1.7 1.8-3.1-1.9-1.5Z"/></svg>
+        </button>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast-note" id="toastNote" role="status" aria-live="polite"></div>
+
+  <script>
+    const VARIATIONS = [
+      { id: 'daylight', name: 'Daylight', sub: 'Morning study', look: 'light', img: './assets/scenes/sunlit-study.jpg' },
+      { id: 'evening', name: 'Evening', sub: 'Golden sunset', look: 'light', img: './assets/scenes/sunlit-evening.jpg' },
+      { id: 'night', name: 'Night', sub: 'Lamp & indigo', look: 'dark', img: './assets/scenes/sunlit-night.jpg' },
+      { id: 'rain', name: 'Rain', sub: 'Rainy window', look: 'light', img: './assets/scenes/sunlit-rain.jpg' },
+    ]
+
+    const BOOKMARKS = [
+      {
+        pin: 'GH', name: 'GitHub', host: 'github.com', url: 'https://github.com',
+        svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>',
+      },
+      {
+        pin: 'LN', name: 'Linear', host: 'linear.app', url: 'https://linear.app',
+        svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.18 14.33 9.67 20.82a9.97 9.97 0 0 1-6.49-6.49Zm-.93-3.04 10.46 10.46a9.9 9.9 0 0 1-2.25-.4L2.65 13.54a9.9 9.9 0 0 1-.4-2.25Zm1.16-2.99 12.29 12.29c-.56.34-1.15.63-1.76.86L2.55 10.06c.23-.61.52-1.2.86-1.76Zm2.26-2.48 12.51 12.51A9.97 9.97 0 0 0 5.67 5.82Z"/></svg>',
+      },
+      {
+        pin: 'MD', name: 'MDN Docs', host: 'developer.mozilla.org', url: 'https://developer.mozilla.org',
+        svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 5.5C4 4.67 4.67 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5v-13Zm9-1.5h5.5c.83 0 1.5.67 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H13V4Zm-7 3.5v2h3v-2H6Zm0 4v2h3v-2H6Zm9-4v2h3v-2h-3Zm0 4v2h3v-2h-3Z"/></svg>',
+      },
+      {
+        pin: 'OP', name: 'OpenPencil', host: 'openpencil.dev', url: 'https://openpencil.dev',
+        svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.86 3.49a2.25 2.25 0 0 1 3.18 3.18l-10.3 10.3-4.24 1.06 1.06-4.24 10.3-10.3ZM4 20h16v1.8H4V20Z"/></svg>',
+      },
+      {
+        pin: 'NT', name: 'Notion', host: 'notion.so', url: 'https://notion.so',
+        svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4.5A1.5 1.5 0 0 1 6.5 3h11A1.5 1.5 0 0 1 19 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-15Zm3.5 2.5v10h1.9v-6.3L14.2 17h1.3V7h-1.9v6.1L9.9 7H8.5Z"/></svg>',
+      },
+      {
+        pin: 'SL', name: 'SolidJS', host: 'solidjs.com', url: 'https://solidjs.com',
+        svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.8 6.4 13.7 3 4.5 7.7l5.8 3.1 9.5-4.4Zm-15.6 5 5.9 3.2 9.5-4.4-5.9-3.1-9.5 4.3Zm0 4.8L10.3 20l9.5-4.5-5.8-3.1-9.8 3.8Z"/></svg>',
+      },
+      {
+        pin: 'DC', name: 'DuckDuckGo', host: 'duckduckgo.com', url: 'https://duckduckgo.com',
+        svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.5 3.5a7 7 0 1 0 4.35 12.48l4.3 4.3a1.2 1.2 0 0 0 1.7-1.7l-4.3-4.3A7 7 0 0 0 10.5 3.5Zm0 2.4a4.6 4.6 0 1 1 0 9.2 4.6 4.6 0 0 1 0-9.2Z"/></svg>',
+      },
+      {
+        pin: 'LC', name: 'Localhost', host: 'localhost:3000', url: 'http://localhost:3000',
+        svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13Zm3.2 4.2 3.1 2.3-3.1 2.3 1.1 1.4 4.8-3.7-4.8-3.7-1.1 1.4Zm5.3 4.8h4.5v-1.8h-4.5v1.8Z"/></svg>',
+      },
+    ]
+
+    const storedVariant = localStorage.getItem('pane.proto.variant')
+    const validVariant = VARIATIONS.some(v => v.id === storedVariant) ? storedVariant : 'daylight'
+
+    const state = {
+      variant: validVariant,
+      scrim: localStorage.getItem('pane.proto.scrim') || 'balanced',
+      use24h: localStorage.getItem('pane.proto.24h') !== 'false',
+      showAnchor: localStorage.getItem('pane.proto.anchor') !== 'false',
+      anchorText: localStorage.getItem('pane.proto.anchorText') || 'Draft the study layout & review tokens',
+      view: 'overview',
+      activeBackdrop: 'A',
+      timerMinutes: 25,
+      remainingSec: 25 * 60,
+      running: false,
+      timerHandle: null,
+    }
+
+    const $ = id => document.getElementById(id)
+    let toastTimer = null
+    function toast(msg) {
+      const el = $('toastNote')
+      el.textContent = msg
+      el.classList.add('show')
+      clearTimeout(toastTimer)
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200)
+    }
+
+    function applyVariant(suppressColorTransition = false) {
+      const v = VARIATIONS.find(x => x.id === state.variant) || VARIATIONS[0]
+      const prevLook = document.documentElement.dataset.look
+      const nextLook = v.look
+
+      if (suppressColorTransition && prevLook !== nextLook) {
+        document.documentElement.classList.add('theme-switching')
+      }
+
+      document.documentElement.dataset.variant = v.id
+      document.documentElement.dataset.look = nextLook
+      document.documentElement.dataset.scrim = state.scrim
+
+      if (suppressColorTransition && prevLook !== nextLook) {
+        void document.documentElement.offsetWidth
+        requestAnimationFrame(() => document.documentElement.classList.remove('theme-switching'))
+      }
+
+      const nextLayer = state.activeBackdrop === 'A' ? 'B' : 'A'
+      const curEl = $(`backdrop${state.activeBackdrop}`)
+      const nextEl = $(`backdrop${nextLayer}`)
+      if (nextEl.dataset.img !== v.img) {
+        nextEl.style.backgroundImage = `url("${v.img}")`
+        nextEl.dataset.img = v.img
+        nextEl.classList.add('is-active')
+        curEl.classList.remove('is-active')
+        state.activeBackdrop = nextLayer
+      }
+
+      $('triggerThumb').style.backgroundImage = `url("${v.img}")`
+      $('triggerLabel').textContent = `Sunlit Study · ${v.name}`
+      $('popoverModeLabel').textContent = `${v.name} · Linen & Stone`
+
+      $('polarityIcon').innerHTML = nextLook === 'dark'
+        ? '<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/>'
+        : '<circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/>'
+
+      const scrimIdx = state.scrim === 'soft' ? 0 : state.scrim === 'balanced' ? 1 : 2
+      $('scrimSegmented').dataset.index = String(scrimIdx)
+      document.querySelectorAll('#scrimSegmented button').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.scrimOpt === state.scrim))
+      })
+      document.querySelectorAll('.scene-card').forEach(card => {
+        card.setAttribute('aria-pressed', String(card.dataset.variantId === v.id))
+      })
+
+      updateClock()
+    }
+
+    function updateClock() {
+      const now = new Date()
+      const h = now.getHours()
+      const v = VARIATIONS.find(x => x.id === state.variant) || VARIATIONS[0]
+      const dateStr = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(now)
+      $('headlineText').textContent = dateStr
+      $('sublineText').textContent = `Sunlit Study · ${v.name}`
+      $('clockText').textContent = state.use24h
+        ? `${String(h).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+        : now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+      $('clockFormatBtn').textContent = state.use24h ? '24H' : '12H'
+      $('toggle24hBtn').setAttribute('aria-checked', String(state.use24h))
+      $('toggleAnchorBtn').setAttribute('aria-checked', String(state.showAnchor))
+      $('anchorPill').hidden = !state.showAnchor
+    }
+
+    function renderCollections() {
+      $('pinnedGrid').innerHTML = BOOKMARKS.slice(0, 6).map(b =>
+        `<button class="pin-tile" type="button" data-url="${b.url}" title="${b.name}">${b.pin}</button>`
+      ).join('')
+
+      $('homeGrid').innerHTML = BOOKMARKS.map(b => `
+        <button class="home-tile" type="button" data-url="${b.url}" title="${b.name} — ${b.host}">
+          <span class="tile-badge">${b.svg}</span>
+          <span class="tile-meta">
+            <span class="tile-title">${b.name}</span>
+            <span class="tile-host">${b.host}</span>
+          </span>
+        </button>`).join('')
+
+      $('sceneGrid').innerHTML = VARIATIONS.map(v => `
+        <button type="button" class="scene-card" data-variant-id="${v.id}" aria-pressed="${v.id === state.variant}">
+          <span class="scene-card-bg" style="background-image:url('${v.img}')"></span>
+          <span class="scene-card-scrim"></span>
+          <span class="scene-card-title">${v.name}</span>
+          <span class="scene-card-palette">${v.sub}</span>
+        </button>`).join('')
+    }
+
+    function setView(view) {
+      state.view = view
+      const isFocus = view === 'focus'
+      $('overviewView').dataset.active = String(!isFocus)
+      $('focusView').dataset.active = String(isFocus)
+      $('pageCard').classList.toggle('focus-mode', isFocus)
+      $('bottomDock').dataset.view = view
+      $('dockOverviewBtn').setAttribute('aria-pressed', String(!isFocus))
+      $('dockFocusBtn').setAttribute('aria-pressed', String(isFocus))
+    }
+
+    function formatSec(sec) {
+      const m = Math.floor(sec / 60)
+      const s = sec % 60
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+    }
+
+    function updateTimerUI() {
+      const total = state.timerMinutes * 60
+      const digits = formatSec(state.remainingSec)
+      $('focusDigits').textContent = digits
+      $('footerDigits').textContent = digits
+      $('footerState').textContent = state.running ? 'Focusing' : state.remainingSec === 0 ? 'Complete' : 'Focus ready'
+      $('focusHeading').textContent = state.timerMinutes === 5 ? 'Restorative break' : 'Deep focus session'
+      $('focusBadge').textContent = state.running ? 'In progress' : state.remainingSec === 0 ? 'Complete' : 'Ready'
+      $('focusStartBtn').textContent = state.running ? 'Pause' : state.remainingSec === 0 ? 'Start another' : state.remainingSec < total ? 'Resume focus' : state.timerMinutes === 5 ? 'Start break' : 'Start focus'
+      $('progressFill').style.transform = `scaleX(${Math.max(0, Math.min(1, (total - state.remainingSec) / total))})`
+      $('focusResetBtn').disabled = !state.running && state.remainingSec === total
+      document.querySelectorAll('#focusModes button').forEach(b => {
+        b.disabled = state.running
+        b.setAttribute('aria-pressed', String(Number(b.dataset.mode) === state.timerMinutes))
+      })
+    }
+
+    function toggleTimer() {
+      if (state.running) {
+        clearInterval(state.timerHandle)
+        state.running = false
+      } else {
+        if (state.remainingSec === 0) state.remainingSec = state.timerMinutes * 60
+        state.running = true
+        state.timerHandle = setInterval(() => {
+          if (state.remainingSec > 0) {
+            state.remainingSec--
+            updateTimerUI()
+          }
+          if (state.remainingSec === 0) {
+            clearInterval(state.timerHandle)
+            state.running = false
+            updateTimerUI()
+            toast('Focus block complete')
+          }
+        }, 1000)
+      }
+      updateTimerUI()
+    }
+
+    function togglePopover(force, restoreFocus = false) {
+      const pop = $('scenePopover')
+      const currentlyOpen = pop.dataset.open === 'true'
+      const open = typeof force === 'boolean' ? force : !currentlyOpen
+      if (open === currentlyOpen) return
+      pop.dataset.open = String(open)
+      $('sceneTriggerBtn').setAttribute('aria-expanded', String(open))
+      if (!open && restoreFocus) $('sceneTriggerBtn').focus()
+    }
+
+    $('sceneTriggerBtn').addEventListener('click', e => { e.stopPropagation(); togglePopover() })
+    $('spacePillBtn').addEventListener('click', e => { e.stopPropagation(); togglePopover(true) })
+    $('sidebarSettingsBtn').addEventListener('click', e => { e.stopPropagation(); togglePopover(true) })
+    $('footerSettingsBtn').addEventListener('click', e => { e.stopPropagation(); togglePopover(true) })
+
+    document.addEventListener('click', e => {
+      const pop = $('scenePopover')
+      if (pop.dataset.open === 'true' && !pop.contains(e.target) && !$('sceneTriggerBtn').contains(e.target)) {
+        togglePopover(false)
+      }
+      if (!$('searchForm').contains(e.target)) $('searchDropdown').dataset.open = 'false'
+    })
+
+    $('sceneGrid').addEventListener('click', e => {
+      const card = e.target.closest('.scene-card')
+      if (!card) return
+      const v = VARIATIONS.find(x => x.id === card.dataset.variantId)
+      if (!v) return
+      state.variant = v.id
+      localStorage.setItem('pane.proto.variant', state.variant)
+      applyVariant(true)
+      toast(`Sunlit Study · ${v.name}`)
+    })
+
+    $('scrimSegmented').addEventListener('click', e => {
+      const btn = e.target.closest('button')
+      if (!btn) return
+      state.scrim = btn.dataset.scrimOpt
+      localStorage.setItem('pane.proto.scrim', state.scrim)
+      applyVariant(false)
+    })
+
+    $('polarityBtn').addEventListener('click', () => {
+      state.variant = state.variant === 'night' ? 'daylight' : 'night'
+      localStorage.setItem('pane.proto.variant', state.variant)
+      applyVariant(true)
+    })
+
+    $('fullscreenBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {})
+      else document.exitFullscreen?.().catch(() => {})
+    })
+
+    $('sidebarFoldBtn').addEventListener('click', () => $('appWindow').classList.add('sidebar-folded'))
+    $('railUnfoldBtn').addEventListener('click', () => $('appWindow').classList.remove('sidebar-folded'))
+
+    $('toggle24hBtn').addEventListener('click', () => {
+      state.use24h = !state.use24h
+      localStorage.setItem('pane.proto.24h', String(state.use24h))
+      updateClock()
+    })
+    $('clockFormatBtn').addEventListener('click', () => {
+      state.use24h = !state.use24h
+      localStorage.setItem('pane.proto.24h', String(state.use24h))
+      updateClock()
+    })
+    $('toggleAnchorBtn').addEventListener('click', () => {
+      state.showAnchor = !state.showAnchor
+      localStorage.setItem('pane.proto.anchor', String(state.showAnchor))
+      updateClock()
+    })
+
+    $('anchorInput').value = state.anchorText
+    $('focusIntentionInput').value = state.anchorText
+    $('anchorInput').addEventListener('input', e => {
+      state.anchorText = e.target.value
+      $('focusIntentionInput').value = state.anchorText
+      localStorage.setItem('pane.proto.anchorText', state.anchorText)
+    })
+    $('focusIntentionInput').addEventListener('input', e => {
+      state.anchorText = e.target.value
+      $('anchorInput').value = state.anchorText
+      localStorage.setItem('pane.proto.anchorText', state.anchorText)
+    })
+
+    $('beginBlockBtn').addEventListener('click', () => {
+      setView('focus')
+      if (!state.running) toggleTimer()
+    })
+
+    $('dockOverviewBtn').addEventListener('click', () => setView('overview'))
+    $('dockFocusBtn').addEventListener('click', () => setView('focus'))
+    $('footerTimerBtn').addEventListener('click', () => setView('focus'))
+
+    $('focusStartBtn').addEventListener('click', toggleTimer)
+    $('focusResetBtn').addEventListener('click', () => {
+      clearInterval(state.timerHandle)
+      state.running = false
+      state.remainingSec = state.timerMinutes * 60
+      updateTimerUI()
+    })
+    $('focusModes').addEventListener('click', e => {
+      const btn = e.target.closest('button')
+      if (!btn || state.running) return
+      state.timerMinutes = Number(btn.dataset.mode)
+      state.remainingSec = state.timerMinutes * 60
+      updateTimerUI()
+    })
+
+    $('searchInput').addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase()
+      const dd = $('searchDropdown')
+      if (!q) { dd.dataset.open = 'false'; return }
+      const matches = BOOKMARKS.filter(b => b.name.toLowerCase().includes(q) || b.host.includes(q))
+      const items = [
+        `<button type="button" class="search-item" data-q="${e.target.value.trim()}"><span>Search DuckDuckGo for “${e.target.value.trim()}”</span><span class="search-item-sub">Enter</span></button>`,
+        ...matches.map(b => `<button type="button" class="search-item" data-url="${b.url}"><span>${b.name}</span><span class="search-item-sub">${b.host}</span></button>`)
+      ]
+      dd.innerHTML = items.join('')
+      dd.dataset.open = 'true'
+    })
+
+    $('searchDropdown').addEventListener('click', e => {
+      const item = e.target.closest('.search-item')
+      if (!item) return
+      $('searchDropdown').dataset.open = 'false'
+      toast(item.dataset.url ? `Opening ${item.dataset.url}` : `Searching: ${item.dataset.q}`)
+    })
+
+    $('searchForm').addEventListener('submit', e => {
+      e.preventDefault()
+      const v = $('searchInput').value.trim()
+      if (!v) return
+      $('searchDropdown').dataset.open = 'false'
+      toast(`Searching: ${v}`)
+    })
+
+    const onTileClick = e => {
+      const btn = e.target.closest('[data-url]')
+      if (!btn) return
+      toast(`Opening ${btn.dataset.url}`)
+    }
+    $('homeGrid').addEventListener('click', onTileClick)
+    $('pinnedGrid').addEventListener('click', onTileClick)
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        togglePopover(false, true)
+        $('searchDropdown').dataset.open = 'false'
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') {
+        e.preventDefault()
+        setView('overview')
+        $('searchInput').focus()
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        $('appWindow').classList.toggle('sidebar-folded')
+      }
+    })
+
+    renderCollections()
+    const initV = VARIATIONS.find(x => x.id === state.variant) || VARIATIONS[0]
+    $('backdropA').style.backgroundImage = `url("${initV.img}")`
+    $('backdropA').dataset.img = initV.img
+    applyVariant(false)
+    updateTimerUI()
+    setTimeout(() => $('pageCard').classList.remove('is-mounting'), 400)
+    setInterval(updateClock, 15000)
+  </script>
+</body>
+</html>

@@ -1,8 +1,7 @@
 // A blank tab's grid (HomeGrid.swift; Settings › Tabs › Show the Home
 // bookmarks on a new tab): up to 16 direct site links from the Home folder
 // (or top-level bookmarks when Home is empty), four to a row, each a tile
-// with its coordinate index, favicon/monogram, and saved title, hung just
-// under the field. Nothing while something is typed.
+// with its favicon/monogram, saved title, and host. Nothing while typing.
 
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import { state, cmd, activeTab } from '../lib/store'
@@ -25,12 +24,6 @@ function siteHost(url: string): string {
   }
 }
 
-function gridCoord(index: number): string {
-  const row = String.fromCharCode(65 + Math.floor(index / 4))
-  const col = (index % 4) + 1
-  return `${row}${col}`
-}
-
 function TileIcon(p: { title: string; url: string; favicon?: string }) {
   const [broken, setBroken] = createSignal(false)
   const letter = () => siteLetter(p.title, p.url)
@@ -43,8 +36,9 @@ function TileIcon(p: { title: string; url: string; favicon?: string }) {
   )
 }
 
-export function HomeGrid() {
+export function HomeGrid(p: { flow?: boolean }) {
   const sites = () => state.homeSites ?? []
+  const gridEnabled = () => state.prefs?.['home.grid'] !== false
   const [menuId, setMenuId] = createSignal<string | null>(null)
   let gridEl: HTMLDivElement | undefined
 
@@ -114,53 +108,64 @@ export function HomeGrid() {
   }
 
   return (
-    <Show when={sites().length && !state.field.text}>
-      <div ref={gridEl} class="home-grid" data-home-grid>
-        <For each={sites()}>
-          {(s, i) => (
-            <div class="home-tile-wrap">
-              <button
-                type="button"
-                class="home-tile"
-                title={`${s.title}\n${s.url}`}
-                onClick={e => openSite(s.url, e.ctrlKey || e.metaKey || e.shiftKey)}
-                onAuxClick={e => { if (e.button === 1) { e.preventDefault(); openSite(s.url, true) } }}
-                onContextMenu={e => { e.preventDefault(); e.stopPropagation(); if (menuId() === s.id) closeMenu(false); else openMenu(s.id) }}
-              >
-                <span class="home-tile-coord" aria-hidden="true">{gridCoord(i())}</span>
-                <TileIcon title={s.title} url={s.url} favicon={s.favicon} />
-                <span class="home-tile-meta">
-                  <span class="home-tile-title">{s.title || s.url}</span>
-                  <span class="home-tile-host">{siteHost(s.url)}</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                class="home-tile-more"
-                data-site-id={s.id}
-                aria-label={`Actions for ${s.title || s.url}`}
-                aria-haspopup="menu"
-                aria-expanded={menuId() === s.id}
-                title="Bookmark actions"
-                onPointerDown={e => e.stopPropagation()}
-                onClick={e => { e.stopPropagation(); if (menuId() === s.id) closeMenu(false); else openMenu(s.id) }}
-              >
-                <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
-                  <circle cx="3" cy="8" r="1.25" />
-                  <circle cx="8" cy="8" r="1.25" />
-                  <circle cx="13" cy="8" r="1.25" />
-                </svg>
-              </button>
-              <Show when={menuId() === s.id}>
-                <div class="home-tile-menu" role="menu" onKeyDown={onMenuKeyDown} onPointerDown={e => e.stopPropagation()}>
-                  <button type="button" role="menuitem" onClick={() => openSite(s.url, true)}>Open in new tab</button>
-                  <button type="button" role="menuitem" class="danger" onClick={() => { closeMenu(false); void cmd({ do: 'bookmark.remove', id: s.id }) }}>Remove bookmark</button>
-                </div>
-              </Show>
+    <Show when={gridEnabled() && !state.field.text}>
+      <Show
+        when={sites().length > 0}
+        fallback={
+          <Show when={p.flow}>
+            <div class="home-empty" data-home-empty>
+              <p class="home-empty-title">No Home bookmarks yet</p>
+              <p class="home-empty-detail">Save a site with Ctrl+D or add bookmarks to your Home folder for one-click access.</p>
             </div>
-          )}
-        </For>
-      </div>
+          </Show>
+        }
+      >
+        <div ref={gridEl} class="home-grid" classList={{ 'home-grid-flow': !!p.flow }} data-home-grid>
+          <For each={sites()}>
+            {s => (
+              <div class="home-tile-wrap">
+                <button
+                  type="button"
+                  class="home-tile"
+                  title={`${s.title}\n${s.url}`}
+                  onClick={e => openSite(s.url, e.ctrlKey || e.metaKey || e.shiftKey)}
+                  onAuxClick={e => { if (e.button === 1) { e.preventDefault(); openSite(s.url, true) } }}
+                  onContextMenu={e => { e.preventDefault(); e.stopPropagation(); if (menuId() === s.id) closeMenu(false); else openMenu(s.id) }}
+                >
+                  <TileIcon title={s.title} url={s.url} favicon={s.favicon} />
+                  <span class="home-tile-meta">
+                    <span class="home-tile-title">{s.title || s.url}</span>
+                    <span class="home-tile-host">{siteHost(s.url)}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="home-tile-more"
+                  data-site-id={s.id}
+                  aria-label={`Actions for ${s.title || s.url}`}
+                  aria-haspopup="menu"
+                  aria-expanded={menuId() === s.id}
+                  title="Bookmark actions"
+                  onPointerDown={e => e.stopPropagation()}
+                  onClick={e => { e.stopPropagation(); if (menuId() === s.id) closeMenu(false); else openMenu(s.id) }}
+                >
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+                    <circle cx="3" cy="8" r="1.25" />
+                    <circle cx="8" cy="8" r="1.25" />
+                    <circle cx="13" cy="8" r="1.25" />
+                  </svg>
+                </button>
+                <Show when={menuId() === s.id}>
+                  <div class="home-tile-menu" role="menu" onKeyDown={onMenuKeyDown} onPointerDown={e => e.stopPropagation()}>
+                    <button type="button" role="menuitem" onClick={() => openSite(s.url, true)}>Open in new tab</button>
+                    <button type="button" role="menuitem" class="danger" onClick={() => { closeMenu(false); void cmd({ do: 'bookmark.remove', id: s.id }) }}>Remove bookmark</button>
+                  </div>
+                </Show>
+              </div>
+            )}
+          </For>
+        </div>
+      </Show>
     </Show>
   )
 }
