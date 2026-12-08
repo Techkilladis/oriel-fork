@@ -1,6 +1,6 @@
 /* The tabs module's pieces of the interface (Settings' area B). */
 
-/* HomeGrid: 4 columns, tactile bookmark tiles under the search field. */
+/* HomeGrid: 4 columns, quiet --card tiles with 32px neutral --frame monochrome icon boxes. */
 .home-grid {
   position: absolute;
   top: calc(50% + 14px);
@@ -9,7 +9,7 @@
   width: min(var(--field-width), calc(100% - 28px));
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
   z-index: 2;
 }
 .home-grid.home-grid-flow {
@@ -24,13 +24,14 @@
 .home-tile {
   width: 100%;
   min-height: 64px;
-  padding: 10px 30px 10px 12px;
-  border-radius: var(--radius-md);
+  padding: 12px 32px 12px 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--hairline);
-  background: var(--ground-elevated);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   text-align: start;
   font: inherit;
   color: var(--ink);
@@ -39,13 +40,17 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .home-tile:hover {
-    background: var(--ground-elevated);
-    border-color: var(--rule-strong);
-    box-shadow: var(--card-shadow);
+    background: var(--card-solid);
+    border-color: var(--hairline-strong);
+    box-shadow: var(--shadow-md);
+  }
+  .home-tile:hover .home-tile-icon {
+    color: var(--ink);
+    border-color: var(--hairline-strong);
   }
 }
 .home-tile:not(:disabled):active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 .home-tile:focus-visible {
   outline: 2px solid var(--accent);
@@ -53,17 +58,18 @@
 }
 .home-tile-icon {
   flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
   display: grid;
   place-items: center;
   background: var(--frame);
   border: 1px solid var(--hairline);
+  color: var(--secondary);
   overflow: hidden;
+  transition: color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out);
 }
-.home-tile-icon img { width: 16px; height: 16px; display: block; object-fit: contain; }
-.home-tile-letter { font-size: 12.5px; font-weight: 700; color: var(--accent-text); line-height: 1; }
+.home-tile-icon svg { width: 16px; height: 16px; display: block; }
 .home-tile-meta {
   flex: 1;
   min-width: 0;
@@ -73,7 +79,7 @@
 }
 .home-tile-title {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.25;
   color: var(--ink);
   white-space: nowrap;
@@ -81,7 +87,7 @@
   text-overflow: ellipsis;
 }
 .home-tile-host {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.25;
   color: var(--muted);
   white-space: nowrap;
@@ -187,10 +193,10 @@
   text-wrap: pretty;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 680px) {
   .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 340px) {
+@media (max-width: 360px) {
   .home-grid { grid-template-columns: 1fr; }
 }
 
@@ -217,13 +223,86 @@
 .ask-always { font-size: 12px; color: var(--ink); display: flex; gap: 8px; align-items: center; }
 .ask-keys { font-size: 10.5px; color: var(--muted); }
 
-/* A private tab's blank page says so */
-.private-note {
-  position: absolute; left: 50%; bottom: calc(50% + 77px); translate: -50% 0; max-width: min(440px, calc(100% - 28px));
-  display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 14px;
-  background: var(--ground-elevated); box-shadow: inset 0 0 0 1px var(--hairline), var(--field-shadow); color: var(--ink);
+/* Private/shy blank tab: calm Night (Dusk) Linen & Stone card with quiet private indicator */
+.empty-page.private-page,
+.empty-page:has(> .private-note) {
+  color-scheme: dark;
+  --ground: #151917;
+  --ground-elevated: #222926;
+  --card: rgba(28, 34, 31, 0.88);
+  --card-solid: #222926;
+  --frame: #1B201E;
+  --raised: rgba(34, 41, 38, 0.88);
+  --ink: #EEECE5;
+  --ink-rgb: 238 236 229;
+  --secondary: #B0B9B3;
+  --muted: #8B958F;
+  --faint: #5B645E;
+  --hairline: rgba(238, 236, 229, 0.10);
+  --hairline-strong: rgba(238, 236, 229, 0.24);
+  --rule-strong: rgba(238, 236, 229, 0.32);
+  --wash: rgba(238, 236, 229, 0.085);
+  --hover: rgba(238, 236, 229, 0.055);
+  --accent: #84A98C;
+  --accent-text: #9BC0A2;
+  --accent-ink: #111613;
+  --accent-wash: rgba(132, 169, 140, 0.15);
+  --accent-ring: rgba(132, 169, 140, 0.28);
+  --ink-mark-bg: rgb(238 236 229 / .07);
+  --ink-close-disc: rgb(238 236 229 / .08);
+  --ink-selection: rgb(238 236 229 / .14);
+  --ink-placeholder: rgb(238 236 229 / .48);
+  --ink-hover-text: rgb(238 236 229 / .82);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --card-shadow: var(--shadow-sm);
+  --field-shadow: var(--shadow-md);
+  --list-shadow: var(--shadow-md);
+  border-radius: inherit;
+  background: var(--ground);
+  color: var(--ink);
 }
-.private-mark { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--wash); color: var(--muted); }
+.private-note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + 77px);
+  translate: -50% 0;
+  max-width: min(440px, calc(100% - 28px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 12px 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--hairline);
+  background: var(--card-solid);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+}
+.private-mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  background: var(--frame);
+  border: 1px solid var(--hairline);
+  color: var(--secondary);
+}
 .private-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.private-title { font-size: var(--fs-body); font-weight: 600; line-height: 16px; }
-.private-detail { font-size: var(--fs-detail); line-height: 14px; color: var(--muted); }
+.private-title { font-size: var(--fs-body); font-weight: 500; line-height: 1.25; color: var(--ink); }
+.private-detail { font-size: 12px; line-height: 1.35; color: var(--muted); }
+@media (forced-colors: active) {
+  .empty-page.private-page,
+  .empty-page:has(> .private-note) {
+    --ground: Canvas;
+    --ground-elevated: Canvas;
+    --card-solid: Canvas;
+    --frame: Canvas;
+    --ink: CanvasText;
+    --secondary: CanvasText;
+    --muted: GrayText;
+    --hairline: ButtonBorder;
+    --accent: Highlight;
+  }
+}
