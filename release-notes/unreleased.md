@@ -3,19 +3,15 @@
 
 ## New
 
-- **Natural Color Themes across Daylight & Dusk.** Switch seamlessly between four calm, high-contrast organic palettes—Linen & Stone, Botanical Mist, Cedar & Clay, and Vellum & Ink—with instant Daylight, Dusk, and Auto appearance switching across the New Tab page and browser chrome.
-- **Sunlit Study New Tab & Atmosphere Picker.** Introduced bundled *Sunlit Study* photography across Daylight, Evening, Night, and Rain variations with smooth backdrop crossfades, calibrated radial scrim presets (`Soft`, `Balanced`, `Crisp`), 12-hour or 24-hour clock switching, and quiet Night Linen & Stone private tabs.
-- **Synced Focus Intention & Home Grid.** Added an inline Focus intention bar on the Overview surface that stays synced with Focus mode, alongside a responsive 4-column `Home Grid` with monochrome site icon boxes and a sliding `New Tab Dock`.
-- **Refined Browser Shell & Tab Navigation.** Updated the collapsible sidebar, folded edge-hover drawer, horizontal top tab strip, top-edge reveal bar with fullscreen clock, slim top-border loading indicator, split-view pane focus border, and instant `Ctrl+Tab` switcher to match the unified Linen & Stone design system across Daylight and Dusk modes.
-- **Unified Floating Popovers, Menus & Dialogs.** Standardized the omnibox, Find on Page pill, bookmarks bar and popover, context menus, extension popups, permissions, password prompts, translation menu, Peek, and data import dialogs onto a calm rounded plate surface with instant `Ctrl+L` and `Ctrl+F` keyboard triggers, crisp monochrome icons, and reduced-motion support.
-- **Refreshed Settings, Themes, Extensions & Preferences.** Aligned Settings, Themes, Extensions, Keyboard Shortcuts, Site Permissions, and Translation settings with the Sunlit Study Linen & Stone surfaces, sentence-case grouping, and unified controls across Daylight and Dusk.
-- **Calm Downloads, History & Archive Pages.** Updated Downloads, History, and Archive with tabular timestamps, streamlined progress bars, quiet row actions, and responsive narrow-width layouts.
-- **Updated Passwords, What's New & Error Pages.** Styled Saved Passwords, What's New, and network error pages with consistent Linen & Stone typography, surfaces, and keyboard-accessible controls.
-- **First-Run Setup Onboarding Flow.** Refreshed the 3-step First-Run Setup experience (Welcome, Bring things over, and Ready) as a centered, responsive sheet with crisp toggle chips, profile selection, and full keyboard and reduced-motion support.
+- **Sunlit Study & Linen & Stone across every surface.** Pane's browser shell, sidebars, top tab strip, top-edge reveal bar, split views, menus, and built-in pages now share one cohesive Linen & Stone design system across Daylight and Dusk modes, alongside Botanical Mist, Cedar & Clay, and Vellum & Ink palettes.
+- **Sunlit Study New Tab & Focus Workspace.** Choose between Daylight, Evening, Night, and Rain scenes with smooth backdrop crossfades, adjustable scrim contrast (`Soft`, `Balanced`, `Crisp`), a 12-hour or 24-hour clock, a synced Focus intention bar, a monochrome `Home Grid`, and quiet Night private tabs.
+- **Unified floating popovers, menus & instant keyboard navigation.** The address bar, Find on Page, bookmarks, context menus, extension popups, prompts, and `Ctrl+Tab` switcher now share calm rounded plates with instant keyboard triggers and full reduced-motion support.
+- **Refreshed Settings, Downloads, History & Archive.** Reorganized Settings (`oriel://settings`) with a live-filtered sidebar and prioritized Sunlit Study theme picker, and updated Downloads, History, and Archive with clear progress bars, scannable timestamps, keyboard-accessible row actions, and two-step clear confirmations.
+- **Updated Passwords, What's New, Error Pages & First-Run Setup.** Styled Saved Passwords, What's New, network error pages, and the 3-step First-Run Setup flow with consistent Linen & Stone surfaces, clear recovery actions, and responsive narrow-window layouts.
 - **Consent-first updates & auto-minimizing downloads.** Pane asks before downloading an update, and the downloads peek automatically minimizes after 5 seconds.
 - **Relevant What's New after updating.** Post-update What's New shows only the release notes for the versions you updated across, written in clear, user-facing language.
 
 ## Fixed
 
-- **New Tab layout & dark-mode parity.** Fixed New Tab overlap on shorter viewports and added full dark-mode support across every New Tab surface and search dropdown.
+- **New Tab layout & dark-mode parity.** Fixed New Tab overlap on shorter viewports and added full dark-mode support across every New Tab surface, internal page, and search dropdown.
 - **Hourly update checks.** Fixed the background update scheduler so Pane reliably checks for new releases every hour.
