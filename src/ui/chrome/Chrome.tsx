@@ -150,7 +150,29 @@ export function ChromeRoot() {
               </div>
             </Show>
             <Show when={activeTab()?.error}>
-              {e => <div class="error-page"><h1>{e().description}</h1><p>{e().url}</p><button class="pill" onClick={() => cmd({ do: 'tab.reload' })}>Try again</button></div>}
+              {e => {
+                const [headline, ...rest] = e().description.split('\n')
+                const hint = rest.join(' ').trim()
+                return (
+                  <div class="error-page">
+                    <div class="error-card">
+                      <span class="icon-box-32 error-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M12 8v5" />
+                          <path d="M12 16h.01" />
+                        </svg>
+                      </span>
+                      <div class="error-copy">
+                        <h1>{headline}</h1>
+                        <Show when={hint}><p class="error-hint">{hint}</p></Show>
+                        <Show when={e().url}><p class="error-url">{e().url}</p></Show>
+                      </div>
+                      <button class="error-retry" onClick={() => cmd({ do: 'tab.reload' })}>Try again</button>
+                    </div>
+                  </div>
+                )
+              }}
             </Show>
           </>}>
             {s => <Panes split={s()} width={stageWidth()} onLaid={() => queueMicrotask(measure)} />}

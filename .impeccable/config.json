@@ -21,6 +21,24 @@
         ],
         "createdAt": "2026-12-07T07:52:33.135Z",
         "reason": "user confirmed: DESIGN.md explicitly specifies the Linen & Stone (#F6F3EC / #ECE7DD / #FCFBF7) palette across all Pane surfaces"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "\\s*var\\(--font-mono\\)/)",
+        "createdAt": "2026-12-08T03:04:54.951Z",
+        "reason": "false positive: regex literal in tests/pages-error.test.ts matching CSS var(--font-mono)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "\\s*var\\(--font-mono\\)[",
+        "createdAt": "2026-12-08T03:04:55.032Z",
+        "reason": "false positive: regex literal in tests/pages-error.test.ts matching CSS var(--font-mono)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "\\s*var\\(--font-ui\\)/)",
+        "createdAt": "2026-12-08T03:04:55.118Z",
+        "reason": "false positive: regex literal in tests/pages-error.test.ts matching CSS var(--font-ui)"
       }
     ]
   }
