@@ -8,22 +8,12 @@
 
 import { createResource, createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import type { Command } from '../../shared/commands'
+import { attachSlashSearchFocus, dayOf, timeFormat } from './listUtils'
 
 interface Page { url: string; title: string; address: string; count: number; last: number; favicon?: string }
 
 const bridge = () => (window as unknown as { oriel?: { cmd(c: Command): Promise<unknown> } }).oriel
 const cmd = (c: Command) => bridge()?.cmd(c) ?? Promise.resolve(null)
-
-const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
-const plain = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' })
-
-export function dayOf(ms: number, now = new Date()): string {
-  const d = new Date(ms)
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  if (ms >= start) return 'Today'
-  if (ms >= start - 86_400_000) return 'Yesterday'
-  return plain.format(d)
-}
 
 export function HistoryPage() {
   const [hunt, setHunt] = createSignal('')
@@ -41,18 +31,10 @@ export function HistoryPage() {
   }
 
   onMount(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
-      const target = e.target as HTMLElement | null
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
-      e.preventDefault()
-      huntEl?.focus()
-      huntEl?.select()
-    }
-    window.addEventListener('keydown', onKey)
+    const offSlash = attachSlashSearchFocus(() => huntEl)
     onCleanup(() => {
       clearTimeout(debounceTimer)
-      window.removeEventListener('keydown', onKey)
+      offSlash()
     })
   })
 
@@ -148,7 +130,7 @@ export function HistoryPage() {
                               <span class="row-title">{p.title || p.address}</span>
                               <Show when={p.title}><span class="row-detail">{p.address}</span></Show>
                             </span>
-                            <span class="hp-time">{time.format(new Date(p.last))}</span>
+                            <span class="hp-time">{timeFormat.format(new Date(p.last))}</span>
                           </a>
                           <button type="button" class="hp-remove" aria-label={`Remove ${p.title || p.address} from history`} onClick={async () => { await cmd({ do: 'history.forget', url: p.url } as Command); void refetch() }}>Remove</button>
                         </div>

@@ -49,10 +49,10 @@ describe('Settings (208px Sub-Rail + 704px Column) & Sunlit Study Theme Picker (
     assert.match(css, /\.st-group-head\s*\{[^}]*font-weight:\s*500/)
     assert.match(css, /\.found-head\s*\{[^}]*font-size:\s*12px/)
 
-    // 32px neutral --frame icon boxes with 1.5px stroke Symbol
+    // 32px neutral --frame icon boxes with 16px 1.5px-stroke Symbol
     assert.match(css, /\.sr-tile\s*\{[^}]*width:\s*32px;[^}]*height:\s*32px;[^}]*background:\s*var\(--frame\)/)
     assert.match(css, /\.sr-tile\s*\{[^}]*border:\s*1px solid var\(--hairline\)/)
-    assert.match(controls, /<Symbol[^>]*strokeWidth=\{1\.5\}/)
+    assert.match(controls, /class="sr-tile"><Symbol[^>]*size=\{16\}[^>]*strokeWidth=\{1\.5\}/)
     assert.match(symbols, /strokeWidth\?:\s*number/)
 
     // 40x24 --radius-xl Switch and 32px --radius-md Pill
@@ -100,10 +100,10 @@ describe('Settings (208px Sub-Rail + 704px Column) & Sunlit Study Theme Picker (
     const extCss = read('src/ui/extensions/extensions.css')
     const shortcutsTsx = read('src/ui/settings/Shortcuts.tsx')
 
-    // Extensions: 32px neutral --frame icon box, 1.5px stroke fallback icon, accessible Switch
+    // Extensions: 32px neutral --frame icon box, 16px 1.5px-stroke fallback icon, accessible Switch
     assert.match(extCss, /\.extset-icon\s*\{[^}]*width:\s*32px;[^}]*height:\s*32px;[^}]*background:\s*var\(--frame\)/)
     assert.match(extCss, /\.extset-icon\s*\{[^}]*border:\s*1px solid var\(--hairline\)/)
-    assert.match(extTsx, /<Symbol[^>]*strokeWidth=\{1\.5\}/)
+    assert.match(extTsx, /<Symbol[^>]*name="puzzlepiece\.extension"[^>]*size=\{16\}[^>]*strokeWidth=\{1\.5\}/)
     assert.match(extTsx, /<Switch[\s\S]*?label=/)
 
     // Keyboard & Mouse: accessible KeyBox button with aria-label

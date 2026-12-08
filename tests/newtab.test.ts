@@ -206,11 +206,13 @@ describe('Natural Sanctuary UI, WCAG Contrast, and Design System Contract', () =
     const blank = readFileSync(new URL('../src/ui/themes/Blank.tsx', import.meta.url), 'utf8')
     const designMd = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8')
 
+    const sceneAssets = readFileSync(new URL('../src/ui/themes/sceneAssets.ts', import.meta.url), 'utf8')
     // Bundled Sunlit Study scene photos
     for (const file of ['sunlit-study.jpg', 'sunlit-evening.jpg', 'sunlit-night.jpg', 'sunlit-rain.jpg']) {
       assert.equal(existsSync(new URL(`../src/ui/themes/assets/${file}`, import.meta.url)), true, `Missing bundled scene ${file}`)
-      assert.ok(home.includes(file), `HarborHome.tsx should reference ${file}`)
+      assert.ok(sceneAssets.includes(file), `sceneAssets.ts should reference ${file}`)
     }
+    assert.ok(home.includes('SCENE_IMAGES'), 'HarborHome.tsx should use SCENE_IMAGES')
 
     // Dual-layer backdrop, radial scrim, period-free headline, anchor bar, dock, and HomeGrid
     assert.match(home, /harbor-scene-backdrop/)
