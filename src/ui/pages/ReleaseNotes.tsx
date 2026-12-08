@@ -5,7 +5,7 @@
 import { createResource, createSignal, For, onCleanup, Show } from 'solid-js'
 import { brand } from '../../shared/brand'
 import { call, onUpdate } from '../settings/bridge'
-import { Card, Nothing, PlatePage } from '../settings/controls'
+import { Nothing } from '../settings/controls'
 
 interface Release { version: string; name: string; date: string; body: string }
 type Line = { kind: 'section' | 'item' | 'text'; text: string }
@@ -42,29 +42,51 @@ export function ReleaseNotesPage() {
   }))
   const [data] = createResource(range, r => call<{ list: Release[]; error: string | null }>({ do: 'update.notes', ...r }))
   return (
-    <PlatePage title="What's New">
-      <Show when={data()}>{d => (
-        <Show when={d().list.length} fallback={<Card><Nothing text={d().error ?? 'No notes yet.'} /></Card>}>
-          <div class="rn">
-            <For each={d().list}>{r => {
-              const parsedLines = lines(r.body)
-              return (
-                <section class="rn-version" data-version={r.version}>
-                  <div class="rn-head"><span class="rn-name">{brand.name} {r.version}</span><span class="rn-date">{day(r.date)}</span></div>
-                  <Show when={!isRedundantTitle(r.name, r.version)}><div class="rn-title">{r.name}</div></Show>
-                  <Show when={parsedLines.length} fallback={<div class="rn-section">No release notes for this version.</div>}>
-                    <For each={parsedLines}>{l => (
-                      l.kind === 'section' ? <div class="rn-section">{l.text}</div>
-                        : l.kind === 'item' ? <div class="rn-item"><span class="rn-dot">•</span><span>{l.text}</span></div>
-                          : <div class="rn-text">{l.text}</div>
-                    )}</For>
-                  </Show>
-                </section>
-              )
-            }}</For>
+    <div class="pg-shell">
+      <header class="pg-header">
+        <div class="pg-header-inner">
+          <div class="pg-header-left">
+            <h1>What's New</h1>
+            <Show when={data()?.list.length}>
+              <span class="pg-count">{data()!.list.length}</span>
+            </Show>
           </div>
-        </Show>
-      )}</Show>
-    </PlatePage>
+        </div>
+      </header>
+
+      <div class="pg-scroll">
+        <div class="pg-col">
+          <Show when={data()}>{d => (
+            <Show when={d().list.length} fallback={
+              <div class="pg-card">
+                <Nothing text={d().error ?? 'No notes yet.'} />
+              </div>
+            }>
+              <div class="rn">
+                <For each={d().list}>{r => {
+                  const parsedLines = lines(r.body)
+                  return (
+                    <section class="pg-card rn-version" data-version={r.version}>
+                      <div class="rn-head">
+                        <span class="rn-name">{brand.name} {r.version}</span>
+                        <span class="rn-date">{day(r.date)}</span>
+                      </div>
+                      <Show when={!isRedundantTitle(r.name, r.version)}><div class="rn-title">{r.name}</div></Show>
+                      <Show when={parsedLines.length} fallback={<div class="rn-section">No release notes for this version.</div>}>
+                        <For each={parsedLines}>{l => (
+                          l.kind === 'section' ? <div class="rn-section">{l.text}</div>
+                            : l.kind === 'item' ? <div class="rn-item"><span class="rn-dot">•</span><span>{l.text}</span></div>
+                              : <div class="rn-text">{l.text}</div>
+                        )}</For>
+                      </Show>
+                    </section>
+                  )
+                }}</For>
+              </div>
+            </Show>
+          )}</Show>
+        </div>
+      </div>
+    </div>
   )
 }

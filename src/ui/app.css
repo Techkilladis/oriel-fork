@@ -238,13 +238,18 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 :root[data-state="fullScreen"]:not([data-cards-full-screen="true"]) .divider { background: var(--frame); }
 :root[data-state="fullScreen"]:not([data-cards-full-screen="true"]) .divider::before { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 1px; background: var(--hairline); }
 
-.error-page { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 10px; }
-.error-page h1 { font-size: var(--fs-panel-title); font-weight: 600; }
-.error-page p { color: var(--muted); }
-/* A second line is a hint, drawn smaller: "Couldn't find this site." then
-   "Check the address or your connection." (Search 1.0.22, main/views/dns.ts). */
-.error-page h1 { white-space: pre-line; font-size: var(--fs-body); font-weight: 400; color: var(--muted); line-height: 1.6; }
-.error-page h1::first-line { font-size: var(--fs-panel-title); font-weight: 600; color: var(--ink); }
+.error-page { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--ground); overflow-y: auto; }
+.error-card { width: 100%; max-width: 440px; box-sizing: border-box; padding: 24px; border-radius: var(--radius-lg); background: var(--card-solid); border: 1px solid var(--hairline); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.error-icon { color: var(--unsafe); background: color-mix(in srgb, var(--unsafe) 12%, var(--frame)); border-color: color-mix(in srgb, var(--unsafe) 28%, var(--hairline)); }
+.error-copy { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }
+.error-page h1 { margin: 0; font-family: var(--font-ui); font-size: clamp(18px, 2.4vw, 20px); font-weight: 500; letter-spacing: -0.015em; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.error-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--secondary); overflow-wrap: anywhere; }
+.error-url { margin: 0; font-family: var(--font-mono); font-size: 12px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.error-retry { height: 36px; padding: 0 20px; border-radius: var(--radius-md); background: var(--accent); color: var(--accent-ink); font-family: var(--font-ui); font-size: 13px; font-weight: 500; white-space: nowrap; transition: opacity var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .error-retry:hover { opacity: 0.92; } }
+.error-retry:active { transform: scale(0.97); }
+.error-retry:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
+@media (max-width: 390px) { .error-card { padding: 18px; } }
 .pill { padding: 6px 14px; border-radius: var(--radius-sm); background: var(--accent); color: var(--accent-ink); font-weight: 500; justify-self: center; transition: opacity var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 .pill:active { transform: scale(.96); }
 
