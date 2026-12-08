@@ -10,7 +10,7 @@
 import { openCompose } from '../tabs/pagelinks'
 import type { Session, WebContents } from 'electron'
 import type { ID } from '../../shared/state'
-import type { PermissionAsk, PermissionKind, SavedPermission } from '../../shared/modules/settings'
+import type { PermissionAsk, PermissionKind, SavedPermission, PermissionsView } from '../../shared/modules/settings'
 import { model } from '../model/model'
 import { handle } from '../router'
 import { need } from '../context'
@@ -318,8 +318,31 @@ onPageSession(s => guard(s))
 
 // Settings › Privacy
 
-handle('permission.list', () => ({ saved: saved(), notificationsOn: !!model.pref<boolean>('notifications.ask'), titles }))
-handle('permission.set', ({ origin, kind, value }) => { setChoice(value, kind, origin); return { saved: saved() } })
-handle('permission.forget', () => { forgetPermissions(); return { saved: saved() } })
+handle('permission.list', () => savedView())
+handle('permission.set', ({ origin, kind, value }) => { setChoice(value, kind, origin); return savedView() })
+handle('permission.forget', () => { forgetPermissions(); return savedView() })
 
-settingsPart(c => ({ asking: askingIn(c) }))
+/** Convert the saved answers array to the nested record the popover expects. */
+function toSavedRecord(saved: SavedPermission[]): PermissionsView['saved'] {
+  const out: Record<string, Record<string, 'allow' | 'ask' | 'refuse'>> = {}
+  for (const p of saved) {
+    if (!out[p.origin]) out[p.origin] = {}
+    out[p.origin][p.kind] = p.choice === 'different' ? 'ask' : p.choice
+  }
+  return out
+}
+
+/** The permissions view for the popover (PermissionsView). */
+function savedView(): PermissionsView {
+  const all = saved()
+  return {
+    saved: toSavedRecord(all),
+    notificationsOn: !!model.pref<boolean>('notifications.ask'),
+    titles,
+  }
+}
+
+settingsPart(c => ({
+  asking: askingIn(c),
+  permissions: savedView()
+}))

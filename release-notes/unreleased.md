@@ -3,6 +3,10 @@
 
 ## New
 
+- **Site permissions at a glance.** A shield icon appears in the address bar whenever a site has saved permissions (camera, microphone, location, or notifications). Click it to open a popover where you can manage each permission — Allow, Block, or Ask — right from the toolbar.
+
+## New
+
 - **Sunlit Study & Linen & Stone across every surface.** Pane's browser shell, sidebars, top tab strip, top-edge reveal bar, split views, menus, and built-in pages now share one cohesive Linen & Stone design system across Daylight and Dusk modes, alongside Botanical Mist, Cedar & Clay, and Vellum & Ink palettes.
 - **Sunlit Study New Tab & Focus Workspace.** Choose between Daylight, Evening, Night, and Rain scenes with smooth backdrop crossfades, adjustable scrim contrast (`Soft`, `Balanced`, `Crisp`), a 12-hour or 24-hour clock, a synced Focus intention bar, a monochrome `Home Grid`, and quiet Night private tabs.
 - **Unified floating popovers, menus & instant keyboard navigation.** The address bar, Find on Page, bookmarks, context menus, extension popups, prompts, and `Ctrl+Tab` switcher now share calm rounded plates with instant keyboard triggers and full reduced-motion support.

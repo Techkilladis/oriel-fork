@@ -165,6 +165,7 @@ export interface WindowState {
   extensions: ExtensionActionView[]
   downloads: DownloadView[]
   prefs: Record<string, unknown>
+  permissionsPopover: boolean
 }
 
 export type WindowPatch = { rev: number; set: Partial<WindowState> }

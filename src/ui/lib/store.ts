@@ -14,6 +14,7 @@ const empty: WindowState = {
   sidebar: { layout: 'side', width: 240, folded: false, side: 'left', icons: false },
   field: { open: false, target: 'new', text: '', suggestions: [], selected: 0, refused: 0 },
   extensions: [], downloads: [], prefs: {},
+  permissionsPopover: false,
 }
 
 export const [state, setState] = createStore<WindowState>(empty)
@@ -39,6 +40,10 @@ export const cmd = (c: Parameters<typeof window.search.cmd>[0]) => window.search
 export function connect(): void {
   window.search.onState(apply)
   void window.search.hello().then(p => p && apply(p))
+  // Fetch permissions once on init (site-permissions-indicator).
+  cmd({ do: 'permission.list' } as never).then(result => {
+    if (result) setState('settings', 'permissions', result)
+  })
 }
 
 export const activeTab = () => state.tabs.find(t => t.id === state.activeID) ?? null
