@@ -819,7 +819,7 @@ function Results(q: { hits: Item[]; go: (p: PageID, row?: string) => void }) {
           <section class="st-group found">
             <button class="found-head" title={`Open ${pg.title} at ${g.title}`} onClick={() => { const first = list()[0]; q.go(g.page, first && !first.findOnly ? first.id : undefined) }}>
               <Symbol name={g.icon} size={10.5} weight="medium" />
-              <span>{`${pg.title}  ›  ${g.title}`.toUpperCase()}</span>
+              <span>{`${pg.title}  ›  ${g.title}`}</span>
               <Symbol name="arrow.right" size={9} weight="semibold" class="found-arrow" />
             </button>
             <Card><Rows items={list()} searched /></Card>
@@ -828,7 +828,7 @@ function Results(q: { hits: Item[]; go: (p: PageID, row?: string) => void }) {
       }}</For>
       <Show when={always().length}>
         <section class="st-group found">
-          <div class="found-head"><Symbol name="checkmark.circle" size={10.5} weight="medium" /><span>{'Always on, nothing to set'.toUpperCase()}</span></div>
+          <div class="found-head"><Symbol name="checkmark.circle" size={12} strokeWidth={1.5} /><span>Always on, nothing to set</span></div>
           <Card><Rows items={always()} searched /></Card>
         </section>
       </Show>

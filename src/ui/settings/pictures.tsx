@@ -107,7 +107,7 @@ export function ButtonsPicture(p: { style: 'inline' | 'classic' }) {
       ) : (
         <span style={{ position: 'absolute', right: '0', top: '0', display: 'flex' }}>
           {(['min', 'max', 'close'] as const).map(n => (
-            <span style={{ width: '10px', height: '12px', display: 'grid', 'place-items': 'center', color: n === 'close' ? '#F8FAF7' : 'var(--muted)', position: 'relative' }}>
+            <span style={{ width: '10px', height: '12px', display: 'grid', 'place-items': 'center', color: n === 'close' ? 'var(--danger-ink)' : 'var(--muted)', position: 'relative' }}>
               {n === 'close' ? <i style={{ position: 'absolute', inset: '1.5px', 'border-radius': '2px 4px 2px 2px', background: 'var(--caption-close)', display: 'block' }} /> : null}
               <span style={{ position: 'relative' }}>{glyph(n, 4)}</span>
             </span>
