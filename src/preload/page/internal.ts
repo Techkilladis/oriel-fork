@@ -5,6 +5,16 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
 if (location.protocol === 'oriel:' && window === window.top) {
+  let theme = { look: 'system', palette: 'linen' }
+  try {
+    const raw = ipcRenderer.sendSync('oriel:theme') as { look?: unknown; palette?: unknown } | null
+    if (raw && typeof raw === 'object') {
+      theme = {
+        look: typeof raw.look === 'string' ? raw.look : 'system',
+        palette: typeof raw.palette === 'string' ? raw.palette : 'linen',
+      }
+    }
+  } catch {}
   contextBridge.exposeInMainWorld('oriel', {
     cmd: (command: unknown) => ipcRenderer.invoke('oriel:command', command),
     on: (listener: (update: { kind: string; value: unknown }) => void) => {
@@ -13,12 +23,20 @@ if (location.protocol === 'oriel:' && window === window.top) {
       return () => { ipcRenderer.off('oriel:update', wrapped) }
     },
     platform: process.platform,
+    theme,
   })
-  // Text size (Settings › Appearance): from the page's start, and as it
-  // changes. The preload runs before the document has its root element: the
-  // size is put on it once there, before the page's own scripts run.
+  // Text size & theme (Settings › Appearance): from the page's start, and as
+  // they change. The preload runs before the document has its root element:
+  // both are put on it once there, before the page's own scripts run.
   let size = '1'
-  const apply = () => document.documentElement?.style.setProperty('--text-scale', size)
+  const resolveLook = (raw: string) => (raw === 'light' || raw === 'dark' ? raw : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+  const apply = () => {
+    const root = document.documentElement
+    if (!root) return
+    root.style.setProperty('--text-scale', size)
+    root.dataset.look = resolveLook(theme.look)
+    root.dataset.palette = theme.palette
+  }
   const scale = (v: unknown) => { size = String(Math.min(1.4, Math.max(1, Number(v) || 1))); apply() }
   try { scale(ipcRenderer.sendSync('oriel:text-scale')) } catch {}
   if (!document.documentElement) document.addEventListener('readystatechange', apply, { once: true })

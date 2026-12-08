@@ -46,7 +46,7 @@ export function ExtIcon(p: { ext: ExtView; size: number }) {
 export function Badge(p: { ext: ExtView }) {
   return (
     <Show when={p.ext.badge?.text}>
-      <span class="ext-badge" style={p.ext.badge?.colour ? { background: p.ext.badge.colour, color: '#FFFFFF' } : {}}>{p.ext.badge!.text}</span>
+      <span class="ext-badge" style={p.ext.badge?.colour ? { background: p.ext.badge.colour, color: '#F8FAF7' } : {}}>{p.ext.badge!.text}</span>
     </Show>
   )
 }

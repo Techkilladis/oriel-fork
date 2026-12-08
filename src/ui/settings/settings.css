@@ -26,7 +26,7 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
 .rail-row.none { opacity: .4; }
 .rail-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
 .rail-count { font-size: 10.5px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); padding: 0 6px; height: 17px; line-height: 17px; border-radius: var(--radius-sm); background: var(--ground-elevated); }
-.rail-white { position: absolute; left: 0; right: 0; top: 0; border-radius: var(--radius-sm); background: var(--ground-elevated); box-shadow: inset 0 0 0 1px var(--hairline), 0 1px 4px rgba(20,33,61,.06); }
+.rail-white { position: absolute; left: 0; right: 0; top: 0; border-radius: var(--radius-sm); background: var(--ground-elevated); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); }
 .rail-white.ready { transition: transform 320ms var(--ease-out), height 320ms var(--ease-out); }
 .st.light .rail-white.ready { transition-duration: 200ms; transition-timing-function: var(--ease-quick); }
 .st.instant .rail-white.ready { transition: none; }
@@ -79,12 +79,12 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
 @media (hover: hover) and (pointer: fine) { .pill-st:hover:not(:disabled):not(.filled) { background: var(--hover); } }
 .pill-st:active:not(:disabled) { transform: scale(.96); }
 .pill-st.filled { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
-.pill-st.red { color: var(--danger); }
+.pill-st.red { color: var(--danger-text); }
 .pill-st:disabled { opacity: .4; }
 
 .st-seg { position: relative; display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-md); background: var(--wash); }
 .st-seg.wide { display: flex; width: 100%; }
-.st-seg-knob { position: absolute; top: 2px; bottom: 2px; left: 2px; border-radius: var(--radius-sm); background: var(--ground-elevated); box-shadow: 0 1px 4px rgba(20,33,61,.08); }
+.st-seg-knob { position: absolute; top: 2px; bottom: 2px; left: 2px; border-radius: var(--radius-sm); background: var(--ground-elevated); box-shadow: var(--shadow-sm); }
 .st-seg-knob.moved { transition: transform var(--dur-panel) var(--ease-out), width var(--dur-panel) var(--ease-out); }
 .st-seg-item { position: relative; z-index: 1; font-size: 11.5px; line-height: 13.7px; padding: 5px 10px; border-radius: var(--radius-sm); color: var(--muted); white-space: nowrap; }
 .st-seg.wide .st-seg-item { flex: 1; padding: 5px 4px; }
@@ -104,7 +104,7 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
   transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .st-tick:hover:not(.on) { color: var(--ink); } }
 .st-tick:active { transform: scale(.96); }
-.st-tick.on { background: var(--ground-elevated); color: var(--ink); font-weight: 500; box-shadow: 0 1px 4px rgba(20,33,61,.08); }
+.st-tick.on { background: var(--ground-elevated); color: var(--ink); font-weight: 500; box-shadow: var(--shadow-sm); }
 .st-tick-box { flex: none; width: 13px; height: 13px; border-radius: var(--radius-sm); display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--faint); color: transparent;
   transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out); }
 .st-tick.on .st-tick-box { background: var(--accent); box-shadow: none; color: var(--accent-ink); }
@@ -128,7 +128,7 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
 .st-caption { font-size: 11.5px; font-weight: 500; color: var(--muted); padding-left: 2px; }
 .st-quick { font-size: 11.5px; line-height: 13.7px; padding: 4px 8px; border-radius: 999px; background: var(--wash); color: var(--ink); white-space: nowrap; transition: background-color var(--dur-quick) var(--ease-quick), transform 120ms var(--ease-quick); }
 .st-quick:active { transform: scale(.97); }
-.st-quick.red { color: rgb(229 72 77 / .75); }
+.st-quick.red { color: var(--danger-text); }
 .st-hunt { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--wash); color: var(--muted); flex: 1; }
 .st-hunt input { flex: 1; min-width: 0; font-size: 13px; color: var(--ink); user-select: text; }
 .st-hunt input::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
@@ -301,7 +301,6 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
 .fetch-count { position: absolute; top: 1px; right: 0; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 999px; background: var(--ink); color: var(--ground);
   font-size: 8.5px; line-height: 13px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
 .fetch-done { display: grid; place-items: center; color: var(--safe); }
-:root[data-look="dark"] .fetch-done { color: #5fd38d; }
 
 /* the site's question, rising from the page's foot (PageQuestions.swift:4) */
 .pq { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 12px 30px; pointer-events: none; }
@@ -361,7 +360,7 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
 
 /* PopMenu.tsx: the dropdown's list, for actions */
 .dd-list.popmenu { min-width: 150px; }
-.dd-row.popmenu-red { color: rgb(229 72 77 / .95); }
+.dd-row.popmenu-red { color: var(--danger-text); }
 
 /* the star card after an update (StarAsk.tsx): small, in the page's lower
    right corner, inside a region 12 wider on each side for its shadow */
@@ -372,7 +371,7 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
   padding: 14px 10px 14px 14px; border-radius: var(--radius-md); background: var(--ground-elevated); color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--hairline), var(--list-shadow); animation: star-in var(--dur-panel) var(--ease-out); }
 .star-card.going { animation: star-out var(--dur-exit) var(--ease-out) forwards; }
-.star-glyph { color: #e3a008; align-self: start; height: calc(16px * var(--text-scale, 1)); display: grid; place-items: center; }
+.star-glyph { color: var(--unsafe); align-self: start; height: calc(16px * var(--text-scale, 1)); display: grid; place-items: center; }
 .star-text { min-width: 0; }
 .star-title { font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; }
 .star-line { margin-top: 2px; font-size: 12px; line-height: 15px; color: var(--muted); white-space: nowrap; }

@@ -10,8 +10,8 @@ import { paintWall } from './walls'
 import { paintStickers, type Placed } from './stickers'
 import { dayNumber } from './random'
 
-/** Palette.ground in each look (tokens.css: #FFFFFF, #1C1C1C). */
-export const groundOf = (dark: boolean) => (dark ? '#1C1C1C' : '#FFFFFF')
+/** Palette.ground in each look (tokens.css: Linen & Stone Daylight / Night). */
+export const groundOf = (dark: boolean) => (dark ? '#151917' : '#F6F3EC')
 
 /** What the last painting placed, for the bench. */
 export let lastPlaced: Placed[] = []

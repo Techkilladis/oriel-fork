@@ -46,11 +46,11 @@ const open = new Map<string, Site>()
 const hooked = new WeakSet<WindowController>()
 
 const linePage = (dark: boolean) => `<!doctype html><meta charset=utf-8><style>
-html,body{margin:0;height:100%;background:${dark ? '#1c1c1c' : '#ffffff'};font:600 12.5px system-ui,"Segoe UI",sans-serif;color:${dark ? '#ededed' : '#171717'};-webkit-user-select:none}
+html,body{margin:0;height:100%;background:${dark ? '#151917' : '#F6F3EC'};font:600 12.5px "Plus Jakarta Sans Variable","Plus Jakarta Sans","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:${dark ? '#EEECE5' : '#1E2421'};-webkit-user-select:none}
 body{display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;box-sizing:border-box}
 #site{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button{width:24px;height:24px;border:0;border-radius:6px;background:none;color:inherit;display:grid;place-items:center;padding:0}
-button:hover{background:${dark ? '#2d2d2d' : '#efefef'}}
+button:hover{background:${dark ? 'rgba(238,236,229,.055)' : 'rgba(30,36,33,.045)'}}
 svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 </style><div id=site></div>
 <button id=tab title="Open in a Tab" aria-label="Open in a Tab"><svg viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></svg></button>
@@ -86,10 +86,10 @@ export function showSite(c: WindowController, url: string): boolean {
   if (current) { drop(c, current); c.setSideRoom(null) }
   const dark = nativeTheme.shouldUseDarkColors
   const box = new View()
-  box.setBackgroundColor(dark ? '#1c1c1c' : '#ffffff')
+  box.setBackgroundColor(dark ? '#151917' : '#F6F3EC')
   box.setBorderRadius(PANEL.radius)
   const line = new WebContentsView({ webPreferences: { sandbox: true, contextIsolation: true } })
-  line.setBackgroundColor(dark ? '#1c1c1c' : '#ffffff')
+  line.setBackgroundColor(dark ? '#151917' : '#F6F3EC')
   keepOnPage(line.webContents)
   void line.webContents.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(linePage(dark)))
   const space = c.record.space
