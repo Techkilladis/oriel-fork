@@ -144,6 +144,7 @@ export interface NewTabStoreDeps {
   prefs: PrefsPort
   now?: () => number
   onChange?: () => void
+  onFocusActiveChange?: (active: boolean, resetBypass?: boolean) => void
 }
 
 function readBoolPref(prefs: PrefsPort, key: string, fallback: boolean): boolean {
@@ -173,6 +174,7 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   let distractionPadText: string = ''
   let pendingDistractionNote: string | null = null
   let sessionData: FocusSessionEntry[] = []
+  let hasActiveSession = false
 
   const emit = () => deps.onChange?.()
 
@@ -268,9 +270,12 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   }
 
   function resetTimer(mode: FocusMode): void {
+    const wasRunning = timer.deadline !== null
+    hasActiveSession = false
     timer = { ...timer, mode, remaining: FOCUS_DURATIONS[mode], deadline: null }
     distractionPadText = ''
     pendingDistractionNote = null
+    if (wasRunning) deps.onFocusActiveChange?.(false)
     emit()
   }
 
@@ -282,11 +287,14 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   function toggleTimer(): void {
     if (timer.deadline !== null) {
       const remaining = Math.max(0, Math.min(FOCUS_DURATIONS[timer.mode], timer.deadline - now()))
+      if (remaining === 0) hasActiveSession = false
       timer = { ...timer, remaining, deadline: null }
       if (remaining === 0) completeSessionPad()
       notice = remaining ? 'Timer paused.' : timer.mode === 'break' ? 'Break complete.' : 'Focus session complete.'
+      if (timer.mode !== 'break') deps.onFocusActiveChange?.(false)
       emit()
     } else if (timer.remaining === 0) {
+      hasActiveSession = false
       timer = { ...timer, remaining: FOCUS_DURATIONS[timer.mode], deadline: null }
       distractionPadText = ''
       pendingDistractionNote = null
@@ -294,8 +302,11 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
       emit()
     } else {
       const remaining = timer.remaining || FOCUS_DURATIONS[timer.mode]
+      const resetBypass = !hasActiveSession
+      hasActiveSession = true
       timer = { ...timer, remaining, deadline: now() + remaining }
       notice = 'Timer started.'
+      if (timer.mode !== 'break') deps.onFocusActiveChange?.(true, resetBypass)
       emit()
     }
   }
@@ -305,9 +316,11 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     const prevSeconds = Math.ceil(timer.remaining / 1000)
     const remaining = Math.max(0, Math.min(FOCUS_DURATIONS[timer.mode], timer.deadline - now()))
     if (remaining === 0) {
+      hasActiveSession = false
       timer = { ...timer, remaining, deadline: null }
       completeSessionPad()
       notice = timer.mode === 'break' ? 'Break complete.' : 'Focus session complete.'
+      if (timer.mode !== 'break') deps.onFocusActiveChange?.(false)
       emit()
       return true
     }

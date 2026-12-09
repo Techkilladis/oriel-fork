@@ -68,7 +68,8 @@ export interface Commands {
   'download.reveal': { id: ID }
   'download.cancel': { id: ID }
   // focus tab
-  'focus.setActive': { active: boolean }
+  'focus.setActive': { active: boolean; resetBypass?: boolean }
+  'focus.bypassBlocker': None
   'focus.checkUrl': { url: string }
   'focus.getSessions': None
   'focus.saveSession': { session: { id: string; startedAt: number; endedAt: number | null; duration: number; mode: 'focus' | 'break'; intention: string; completed: boolean; bypasses: { type: 'hardBlock' | 'websiteBlocker'; at: number }[] } }

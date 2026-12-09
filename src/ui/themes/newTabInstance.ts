@@ -30,6 +30,9 @@ export const newTabStore = createNewTabStore({
     },
   },
   onChange: () => setRev(r => r + 1),
+  onFocusActiveChange: (active, resetBypass) => {
+    void cmd({ do: 'focus.setActive', active, ...(resetBypass ? { resetBypass: true } : {}) })
+  },
 })
 
 export const useNewTabRev = () => rev

@@ -7,6 +7,7 @@ import { model } from '../model/model'
 import { addDefaults } from '../../shared/prefs'
 import { readJSON, writeJSON } from '../model/persist'
 import { allControllers } from '../views/window'
+import { createFocusBlocker } from './blocker'
 import { createMediaTracker } from './mediaTracker'
 
 // ── Preference defaults ────────────────────────────────────────────────────
@@ -67,45 +68,26 @@ function getHost(url: string): string | null {
 
 // ── Website blocker (F3) ───────────────────────────────────────────────────
 
-/** Resolve a domain pattern to a matcher function. */
-function patternMatcher(pattern: string): (url: string) => boolean {
-  const clean = pattern.trim().toLowerCase()
-  if (clean.startsWith('*.')) {
-    const base = clean.slice(2)
-    return (url: string) => {
-      const host = getHost(url)?.toLowerCase()
-      if (!host) return false
-      return host === base || host.endsWith('.' + base)
-    }
-  }
-  return (url: string) => {
-    const host = getHost(url)?.toLowerCase()
-    return host === clean
-  }
-}
-
-const blocklistSet: { patterns: string[]; matchers: ((url: string) => boolean)[] } = { patterns: [], matchers: [] }
-let focusActive = false
+const blocker = createFocusBlocker()
 
 export function reloadBlocklist(): void {
   const raw = model.pref<string[]>('canopy.focusBlocklist') ?? []
-  blocklistSet.patterns = raw
-  blocklistSet.matchers = raw.map(patternMatcher)
+  blocker.reloadBlocklist(raw)
 }
 
 /** Check if a URL is blocked during an active focus session. */
 export function isBlockedUrl(url: string): boolean {
-  if (!focusActive) return false
-  for (const m of blocklistSet.matchers) {
-    try { if (m(url)) return true } catch { /* ignore bad patterns */ }
-  }
-  return false
+  return blocker.isBlockedUrl(url)
 }
 
 /** Activate or deactivate the webRequest interceptor for the given session. */
-export function setFocusActive(active: boolean): void {
-  focusActive = active
-  // The interceptor is always registered; it checks focusActive at request time.
+export function setFocusActive(active: boolean, resetBypass = false): void {
+  blocker.setActive(active, resetBypass)
+}
+
+/** Grant a one-time bypass for the current focus session. */
+export function bypassBlocker(): boolean {
+  return blocker.bypassBlocker()
 }
 
 // ── Whitelist (F2) ─────────────────────────────────────────────────────────
@@ -131,8 +113,12 @@ export function isWhitelisted(url: string, tabId?: string): boolean {
 
 // ── Router handlers ────────────────────────────────────────────────────────
 
-handle('focus.setActive', (args: { active: boolean }, _ctx: Context): void => {
-  setFocusActive(args.active)
+handle('focus.setActive', (args: { active: boolean; resetBypass?: boolean }, _ctx: Context): void => {
+  setFocusActive(args.active, args.resetBypass)
+})
+
+handle('focus.bypassBlocker', (_args: {}, _ctx: Context): { bypassed: boolean } => {
+  return { bypassed: bypassBlocker() }
 })
 
 handle('focus.checkUrl', (args: { url: string }, _ctx: Context): { blocked: boolean } => {
@@ -171,13 +157,7 @@ model.on('window-changed', (_id: string, slices: string[]) => {
 
 // ── Net interceptor (F3) ───────────────────────────────────────────────────
 
-net.onBeforeRequest('focus-blocker', 350, d => {
-  if (!focusActive) return
-  if (isBlockedUrl(d.url)) {
-    // Cancel the request; the interface will show the friction screen.
-    return { cancel: true }
-  }
-})
+net.onBeforeRequest('focus-blocker', 350, d => blocker.handleBeforeRequest(d))
 
 // ── Media playback tracking (F1 auto-mute) ─────────────────────────────────
 
