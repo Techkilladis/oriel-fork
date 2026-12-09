@@ -6,6 +6,8 @@ import { handle, type Context } from '../router'
 import { model } from '../model/model'
 import { addDefaults } from '../../shared/prefs'
 import { readJSON, writeJSON } from '../model/persist'
+import { allControllers } from '../views/window'
+import { createMediaTracker } from './mediaTracker'
 
 // ── Preference defaults ────────────────────────────────────────────────────
 
@@ -176,3 +178,17 @@ net.onBeforeRequest('focus-blocker', 350, d => {
     return { cancel: true }
   }
 })
+
+// ── Media playback tracking (F1 auto-mute) ─────────────────────────────────
+
+const mediaTracker = createMediaTracker(playing => {
+  for (const c of allControllers()) {
+    if (!c.ui.webContents.isDestroyed()) {
+      c.ui.webContents.send('focus:video-playing', playing)
+    }
+  }
+})
+
+export function setTabMediaPlaying(wcId: number, playing: boolean): void {
+  mediaTracker.setTabPlaying(wcId, playing)
+}
