@@ -77,6 +77,8 @@ export const FOCUS_DURATIONS: Record<FocusMode, number> = {
   break: 5 * 60_000,
 }
 
+export const DISTRACTION_PAD_MAX_LENGTH = 280
+
 export const CANOPY_PREF_KEYS = {
   use24h: 'canopy.use24h',
   palette: 'canopy.palette',
@@ -169,6 +171,7 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   let pinnedNotes: { text: string; timestamp: number }[] = deps.prefs.get<{ text: string; timestamp: number }[]>(CANOPY_PREF_KEYS.focusPinnedNotes) ?? []
   let sessionCount: number = deps.prefs.get<number>(CANOPY_PREF_KEYS.focusSessionCount) ?? 0
   let distractionPadText: string = ''
+  let pendingDistractionNote: string | null = null
   let sessionData: FocusSessionEntry[] = []
 
   const emit = () => deps.onChange?.()
@@ -258,8 +261,16 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     return { running: timer.deadline !== null, digits }
   }
 
+  function completeSessionPad(): void {
+    pendingDistractionNote =
+      timer.mode !== 'break' && distractionPadText.trim().length > 0 ? distractionPadText : null
+    distractionPadText = ''
+  }
+
   function resetTimer(mode: FocusMode): void {
     timer = { ...timer, mode, remaining: FOCUS_DURATIONS[mode], deadline: null }
+    distractionPadText = ''
+    pendingDistractionNote = null
     emit()
   }
 
@@ -272,10 +283,13 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     if (timer.deadline !== null) {
       const remaining = Math.max(0, Math.min(FOCUS_DURATIONS[timer.mode], timer.deadline - now()))
       timer = { ...timer, remaining, deadline: null }
+      if (remaining === 0) completeSessionPad()
       notice = remaining ? 'Timer paused.' : timer.mode === 'break' ? 'Break complete.' : 'Focus session complete.'
       emit()
     } else if (timer.remaining === 0) {
       timer = { ...timer, remaining: FOCUS_DURATIONS[timer.mode], deadline: null }
+      distractionPadText = ''
+      pendingDistractionNote = null
       notice = 'Timer reset.'
       emit()
     } else {
@@ -292,6 +306,7 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     const remaining = Math.max(0, Math.min(FOCUS_DURATIONS[timer.mode], timer.deadline - now()))
     if (remaining === 0) {
       timer = { ...timer, remaining, deadline: null }
+      completeSessionPad()
       notice = timer.mode === 'break' ? 'Break complete.' : 'Focus session complete.'
       emit()
       return true
@@ -361,13 +376,51 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   }
 
   function setDistractionPadText(text: string): void {
-    distractionPadText = text
+    distractionPadText = text.slice(0, DISTRACTION_PAD_MAX_LENGTH)
     emit()
   }
 
   function clearDistractionPad(): void {
     distractionPadText = ''
     emit()
+  }
+
+  function getPendingDistractionNote(): string | null {
+    return pendingDistractionNote
+  }
+
+  function appendPinnedNote(raw: string): void {
+    const text = raw.trim()
+    if (!text) return
+    setPinnedNotes([...pinnedNotes, { text, timestamp: now() }])
+  }
+
+  function pinDistractionNote(): void {
+    if (pendingDistractionNote !== null) {
+      appendPinnedNote(pendingDistractionNote)
+      pendingDistractionNote = null
+      emit()
+    }
+  }
+
+  function pinAllDistractionNotes(): void {
+    const source = pendingDistractionNote ?? distractionPadText
+    if (source.trim().length > 0) {
+      appendPinnedNote(source)
+    }
+    pendingDistractionNote = null
+    distractionPadText = ''
+    emit()
+  }
+
+  function discardDistractionNote(): void {
+    pendingDistractionNote = null
+    emit()
+  }
+
+  function removePinnedNote(index: number): void {
+    if (index < 0 || index >= pinnedNotes.length) return
+    setPinnedNotes(pinnedNotes.filter((_, i) => i !== index))
   }
 
   function getSessionData(): FocusSessionEntry[] {
@@ -437,6 +490,11 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     getDistractionPadText,
     setDistractionPadText,
     clearDistractionPad,
+    getPendingDistractionNote,
+    pinDistractionNote,
+    pinAllDistractionNotes,
+    discardDistractionNote,
+    removePinnedNote,
     getSessionData,
     setSessionData,
     addSessionEntry,
