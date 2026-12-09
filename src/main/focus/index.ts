@@ -1,13 +1,16 @@
 // Focus Tab backend: preference defaults, session persistence, URL blocking.
 // Owned by the focus module; registers its handlers via router.handle().
 
+import { ipcMain } from 'electron'
 import { net } from '../net'
 import { handle, type Context } from '../router'
 import { model } from '../model/model'
 import { addDefaults } from '../../shared/prefs'
 import { readJSON, writeJSON } from '../model/persist'
-import { allControllers } from '../views/window'
+import { allControllers, pageAttached } from '../views/window'
+import { runtimes, type TabRuntime } from '../views/tabs'
 import { createFocusBlocker } from './blocker'
+import { createHardBlockManager, type OverlayStyle, type WhitelistEntry } from './hardBlock'
 import { createMediaTracker } from './mediaTracker'
 
 // ── Preference defaults ────────────────────────────────────────────────────
@@ -52,20 +55,6 @@ export function pruneSessions(sessions: FocusSession[]): FocusSession[] {
   return sessions.filter(s => s.startedAt > cutoff)
 }
 
-// ── Helpers ────────────────────────────────────────────────────────────────
-
-/** Extract the domain (without subdomains) from a hostname. */
-function getDomain(hostname: string | null): string | null {
-  if (!hostname) return null
-  const parts = hostname.split('.')
-  if (parts.length <= 2) return hostname
-  return parts.slice(-2).join('.')
-}
-
-function getHost(url: string): string | null {
-  try { return new URL(url).hostname } catch { return null }
-}
-
 // ── Website blocker (F3) ───────────────────────────────────────────────────
 
 const blocker = createFocusBlocker()
@@ -80,9 +69,12 @@ export function isBlockedUrl(url: string): boolean {
   return blocker.isBlockedUrl(url)
 }
 
-/** Activate or deactivate the webRequest interceptor for the given session. */
-export function setFocusActive(active: boolean, resetBypass = false): void {
+/** Activate or deactivate the webRequest interceptor and hard block overlays. */
+export function setFocusActive(active: boolean, resetBypass = false, hardBlockEnabled?: boolean): void {
   blocker.setActive(active, resetBypass)
+  if (hardBlockEnabled !== undefined) hardBlock.setHardBlockEnabled(hardBlockEnabled)
+  hardBlock.setActive(active, resetBypass)
+  syncAllTabOverlays()
 }
 
 /** Grant a one-time bypass for the current focus session. */
@@ -90,31 +82,78 @@ export function bypassBlocker(): boolean {
   return blocker.bypassBlocker()
 }
 
-// ── Whitelist (F2) ─────────────────────────────────────────────────────────
+// ── Hard Block Mode (F2) ───────────────────────────────────────────────────
 
-const whitelistSet: { patterns: { type: 'domain' | 'tab'; pattern: string }[] } = { patterns: [] }
+const hardBlock = createHardBlockManager()
 
 export function reloadWhitelist(): void {
-  whitelistSet.patterns = model.pref<{ type: 'domain' | 'tab'; pattern: string }[]>('canopy.focusWhitelist') ?? []
+  const raw = model.pref<WhitelistEntry[]>('canopy.focusWhitelist') ?? []
+  hardBlock.reloadWhitelist(raw)
+  const style = model.pref<OverlayStyle>('canopy.focusOverlayStyle') ?? 'dim'
+  hardBlock.setOverlayStyle(style)
 }
 
 /** Check if a tab or domain is whitelisted. */
 export function isWhitelisted(url: string, tabId?: string): boolean {
-  for (const entry of whitelistSet.patterns) {
-    if (entry.type === 'tab' && entry.pattern === String(tabId)) return true
-    if (entry.type === 'domain') {
-      const domain = getDomain(entry.pattern) ?? entry.pattern
-      const host = getHost(url)
-      if (host && (host === domain || host.endsWith('.' + domain))) return true
-    }
-  }
-  return false
+  return hardBlock.isWhitelisted(url, tabId)
 }
+
+export function syncTabOverlay(rt: TabRuntime): void {
+  const wc = rt.contents
+  if (!wc || wc.isDestroyed()) return
+  const url = wc.getURL() || rt.record?.url || ''
+  const state = hardBlock.getTabOverlayState({
+    url,
+    tabId: rt.id,
+    title: rt.record?.title || wc.getTitle(),
+    favicon: rt.record?.favicon ?? '',
+  })
+  wc.send('focus:hard-block', state)
+}
+
+export function syncAllTabOverlays(): void {
+  for (const rt of runtimes.values()) syncTabOverlay(rt)
+}
+
+const watchedHardBlock = new WeakSet<Electron.WebContents>()
+pageAttached.push((tabId, wc) => {
+  if (watchedHardBlock.has(wc)) return
+  watchedHardBlock.add(wc)
+  const sync = () => {
+    const rt = runtimes.get(tabId)
+    if (rt) syncTabOverlay(rt)
+  }
+  wc.on('dom-ready', sync)
+  wc.on('did-finish-load', sync)
+  wc.on('did-navigate-in-page', sync)
+  sync()
+})
+
+ipcMain.on('focus:hard-block-bypass', () => {
+  if (hardBlock.bypassHardBlock()) syncAllTabOverlays()
+})
 
 // ── Router handlers ────────────────────────────────────────────────────────
 
-handle('focus.setActive', (args: { active: boolean; resetBypass?: boolean }, _ctx: Context): void => {
-  setFocusActive(args.active, args.resetBypass)
+handle('focus.setActive', (args: { active: boolean; resetBypass?: boolean; hardBlock?: boolean }, _ctx: Context): void => {
+  setFocusActive(args.active, args.resetBypass, args.hardBlock)
+})
+
+handle('focus.setHardBlock', (args: { enabled: boolean }, _ctx: Context): void => {
+  hardBlock.setHardBlockEnabled(args.enabled)
+  syncAllTabOverlays()
+})
+
+handle('focus.whitelistTab', (args: { tabId: string; whitelisted?: boolean }, _ctx: Context): { whitelisted: boolean; tabs: string[] } => {
+  const whitelisted = hardBlock.whitelistTab(args.tabId, args.whitelisted)
+  syncAllTabOverlays()
+  return { whitelisted, tabs: hardBlock.getWhitelistedTabs() }
+})
+
+handle('focus.bypassHardBlock', (_args: {}, _ctx: Context): { bypassed: boolean } => {
+  const bypassed = hardBlock.bypassHardBlock()
+  if (bypassed) syncAllTabOverlays()
+  return { bypassed }
 })
 
 handle('focus.bypassBlocker', (_args: {}, _ctx: Context): { bypassed: boolean } => {
@@ -148,10 +187,12 @@ handle('focus.setSessionCount', (args: { count: number }, _ctx: Context): void =
 // Sync cached blocklist/whitelist on startup and when prefs change.
 reloadBlocklist()
 reloadWhitelist()
+hardBlock.setHardBlockEnabled(model.pref<boolean>('canopy.focusHardBlockDefault') ?? true)
 model.on('window-changed', (_id: string, slices: string[]) => {
   if (slices.includes('prefs')) {
     reloadBlocklist()
     reloadWhitelist()
+    syncAllTabOverlays()
   }
 })
 

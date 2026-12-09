@@ -68,7 +68,10 @@ export interface Commands {
   'download.reveal': { id: ID }
   'download.cancel': { id: ID }
   // focus tab
-  'focus.setActive': { active: boolean; resetBypass?: boolean }
+  'focus.setActive': { active: boolean; resetBypass?: boolean; hardBlock?: boolean }
+  'focus.setHardBlock': { enabled: boolean }
+  'focus.whitelistTab': { tabId: string; whitelisted?: boolean }
+  'focus.bypassHardBlock': None
   'focus.bypassBlocker': None
   'focus.checkUrl': { url: string }
   'focus.getSessions': None

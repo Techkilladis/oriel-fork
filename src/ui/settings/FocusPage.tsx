@@ -1,7 +1,8 @@
 // Focus settings page: blocklist, whitelist, hard block toggle, overlay style.
 // Owned by the focus module.
 
-import { For, createSignal } from 'solid-js'
+import { For, Show, createSignal } from 'solid-js'
+import { cmd, state } from '../lib/store'
 import { newTabStore, useNewTabRev } from '../themes/newTabInstance'
 
 export const SUGGESTED_DISTRACTION_SITES = [
@@ -22,6 +23,14 @@ export default function FocusPage() {
 
   const blocklist = () => { rev(); return newTabStore.getBlocklist() }
   const hardBlockDefault = () => { rev(); return newTabStore.getHardBlockDefault() }
+  const overlayStyle = () => { rev(); return newTabStore.getOverlayStyle() }
+  const [sessionTabs, setSessionTabs] = createSignal<Set<string>>(new Set())
+  const openExternalTabs = () => state.tabs.filter(t => t.url && !t.url.startsWith('oriel://'))
+
+  async function toggleTabWhitelist(tabId: string): Promise<void> {
+    const res = await cmd({ do: 'focus.whitelistTab', tabId }) as { whitelisted: boolean; tabs: string[] } | undefined
+    if (res?.tabs) setSessionTabs(new Set(res.tabs))
+  }
 
   function isSuggestedActive(patterns: readonly string[]): boolean {
     const current = new Set(blocklist().map(s => s.trim().toLowerCase()))
@@ -116,12 +125,36 @@ export default function FocusPage() {
           <div style={{ 'margin-top': '8px' }}>
             <button type="button" class="st-btn" onClick={saveWhitelist}>Save Whitelist</button>
           </div>
+          <Show when={openExternalTabs().length > 0}>
+            <div style={{ 'margin-top': '12px', 'padding-top': '12px', 'border-top': '1px solid var(--border)' }}>
+              <p class="st-detail" style={{ 'margin-bottom': '6px' }}>
+                Exempt open tabs for this session only:
+              </p>
+              <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '6px' }}>
+                <For each={openExternalTabs()}>
+                  {tab => {
+                    const active = () => sessionTabs().has(tab.id)
+                    return (
+                      <button
+                        type="button"
+                        class={`pill-st${active() ? ' filled' : ''}`}
+                        aria-pressed={active()}
+                        onClick={() => void toggleTabWhitelist(tab.id)}
+                      >
+                        {tab.title || tab.url}
+                      </button>
+                    )
+                  }}
+                </For>
+              </div>
+            </div>
+          </Show>
         </div>
       </section>
 
       <section class="st-group">
         <div class="st-group-head">Hard Block</div>
-        <div class="st-card" style={{ padding: '14px' }}>
+        <div class="st-card" style={{ padding: '14px', display: 'flex', 'flex-direction': 'column', gap: '12px' }}>
           <label style={{ display: 'flex', 'align-items': 'center', 'justify-content': 'space-between', gap: '12px' }}>
             <span class="st-title">Hard Block mode by default</span>
             <input
@@ -130,6 +163,27 @@ export default function FocusPage() {
               onChange={e => newTabStore.setHardBlockDefault(e.currentTarget.checked)}
             />
           </label>
+          <div style={{ display: 'flex', 'align-items': 'center', 'justify-content': 'space-between', gap: '12px' }}>
+            <span class="st-title">Overlay style</span>
+            <div style={{ display: 'flex', gap: '6px' }} role="group" aria-label="Hard block overlay style">
+              <button
+                type="button"
+                class={`pill-st${overlayStyle() === 'dim' ? ' filled' : ''}`}
+                aria-pressed={overlayStyle() === 'dim'}
+                onClick={() => newTabStore.setOverlayStyle('dim')}
+              >
+                Dim overlay
+              </button>
+              <button
+                type="button"
+                class={`pill-st${overlayStyle() === 'placeholder' ? ' filled' : ''}`}
+                aria-pressed={overlayStyle() === 'placeholder'}
+                onClick={() => newTabStore.setOverlayStyle('placeholder')}
+              >
+                Placeholder card
+              </button>
+            </div>
+          </div>
         </div>
       </section>
     </div>

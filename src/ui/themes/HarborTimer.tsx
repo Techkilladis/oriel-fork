@@ -33,6 +33,7 @@ export function HarborTimer(p: {
   const pinnedNotes = () => { rev(); return newTabStore.getPinnedNotes() }
   const suggestedBreak = () => { rev(); return newTabStore.getSuggestedBreak() }
   const totalDuration = () => { rev(); return newTabStore.getTimerDuration() }
+  const hardBlockEnabled = () => { rev(); return newTabStore.getHardBlockEnabled() }
   const focusSessionActive = () =>
     timer().mode !== 'break' && (running() || (timer().remaining < totalDuration() && !complete()))
   const progress = () => {
@@ -169,6 +170,17 @@ export function HarborTimer(p: {
             </div>
           </div>
         )}
+      </Show>
+
+      <Show when={timer().mode !== 'break'}>
+        <label class="harbor-hardblock-toggle">
+          <input
+            type="checkbox"
+            checked={hardBlockEnabled()}
+            onChange={e => newTabStore.setHardBlockEnabled(e.currentTarget.checked)}
+          />
+          <span>Hard block tabs</span>
+        </label>
       </Show>
 
       <Show when={focusSessionActive()}>
