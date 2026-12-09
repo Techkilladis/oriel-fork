@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js'
 import { cmd, state } from '../lib/store'
-import { CANOPY_PREF_KEYS, createNewTabStore } from './newTabStore'
+import { CANOPY_PREF_KEYS, createNewTabStore, type FocusSessionEntry } from './newTabStore'
 
 const [rev, setRev] = createSignal(0)
 
@@ -33,6 +33,21 @@ export const newTabStore = createNewTabStore({
   onFocusActiveChange: (active, resetBypass) => {
     void cmd({ do: 'focus.setActive', active, ...(resetBypass ? { resetBypass: true } : {}) })
   },
+  onSessionSave: session => {
+    void cmd({ do: 'focus.saveSession', session })
+  },
 })
+
+export async function refreshFocusSessions(): Promise<void> {
+  if (typeof window === 'undefined' || !window.search?.cmd) return
+  try {
+    const sessions = await cmd({ do: 'focus.getSessions' })
+    if (Array.isArray(sessions)) {
+      newTabStore.setSessionData(sessions as FocusSessionEntry[])
+    }
+  } catch { /* ignore when IPC unavailable */ }
+}
+
+void refreshFocusSessions()
 
 export const useNewTabRev = () => rev
