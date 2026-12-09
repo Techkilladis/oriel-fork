@@ -1139,6 +1139,22 @@
 }
 
 /* Ambient sound mixer (F1) */
+.harbor-hardblock-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.harbor-hardblock-toggle input {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .harbor-sound-row {
   display: flex;
   align-items: center;

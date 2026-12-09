@@ -31,7 +31,15 @@ export const newTabStore = createNewTabStore({
   },
   onChange: () => setRev(r => r + 1),
   onFocusActiveChange: (active, resetBypass) => {
-    void cmd({ do: 'focus.setActive', active, ...(resetBypass ? { resetBypass: true } : {}) })
+    void cmd({
+      do: 'focus.setActive',
+      active,
+      ...(resetBypass ? { resetBypass: true } : {}),
+      hardBlock: newTabStore.getHardBlockEnabled(),
+    })
+  },
+  onHardBlockChange: enabled => {
+    void cmd({ do: 'focus.setHardBlock', enabled })
   },
 })
 

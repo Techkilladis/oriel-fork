@@ -145,6 +145,7 @@ export interface NewTabStoreDeps {
   now?: () => number
   onChange?: () => void
   onFocusActiveChange?: (active: boolean, resetBypass?: boolean) => void
+  onHardBlockChange?: (enabled: boolean) => void
 }
 
 function readBoolPref(prefs: PrefsPort, key: string, fallback: boolean): boolean {
@@ -175,6 +176,7 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   let pendingDistractionNote: string | null = null
   let sessionData: FocusSessionEntry[] = []
   let hasActiveSession = false
+  let hardBlockSession: boolean | null = null
 
   const emit = () => deps.onChange?.()
 
@@ -287,7 +289,7 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   function toggleTimer(): void {
     if (timer.deadline !== null) {
       const remaining = Math.max(0, Math.min(FOCUS_DURATIONS[timer.mode], timer.deadline - now()))
-      if (remaining === 0) hasActiveSession = false
+      if (remaining === 0) { hasActiveSession = false; hardBlockSession = null }
       timer = { ...timer, remaining, deadline: null }
       if (remaining === 0) completeSessionPad()
       notice = remaining ? 'Timer paused.' : timer.mode === 'break' ? 'Break complete.' : 'Focus session complete.'
@@ -317,6 +319,7 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     const remaining = Math.max(0, Math.min(FOCUS_DURATIONS[timer.mode], timer.deadline - now()))
     if (remaining === 0) {
       hasActiveSession = false
+      hardBlockSession = null
       timer = { ...timer, remaining, deadline: null }
       completeSessionPad()
       notice = timer.mode === 'break' ? 'Break complete.' : 'Focus session complete.'
@@ -468,6 +471,16 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     emit()
   }
 
+  function getHardBlockEnabled(): boolean {
+    return hardBlockSession ?? getHardBlockDefault()
+  }
+
+  function setHardBlockEnabled(enabled: boolean): void {
+    hardBlockSession = enabled
+    deps.onHardBlockChange?.(enabled)
+    emit()
+  }
+
   return {
     getUse24h,
     setUse24h,
@@ -515,5 +528,7 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     setOverlayStyle,
     getHardBlockDefault,
     setHardBlockDefault,
+    getHardBlockEnabled,
+    setHardBlockEnabled,
   }
 }
