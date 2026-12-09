@@ -1,6 +1,6 @@
 import { createEffect, For, on, onCleanup, Show, type JSX } from 'solid-js'
 import { AMBIENT_SOUNDS, createAmbientSoundController, syncAmbientSound } from './ambientSound'
-import { DISTRACTION_PAD_MAX_LENGTH, FOCUS_DURATIONS, type FocusMode } from './newTabStore'
+import { DISTRACTION_PAD_MAX_LENGTH, type FocusMode } from './newTabStore'
 import { newTabStore, useNewTabRev } from './newTabInstance'
 
 const MODE_LABELS: { id: FocusMode; label: string }[] = [
@@ -31,10 +31,12 @@ export function HarborTimer(p: {
   const padText = () => { rev(); return newTabStore.getDistractionPadText() }
   const pendingNote = () => { rev(); return newTabStore.getPendingDistractionNote() }
   const pinnedNotes = () => { rev(); return newTabStore.getPinnedNotes() }
+  const suggestedBreak = () => { rev(); return newTabStore.getSuggestedBreak() }
+  const totalDuration = () => { rev(); return newTabStore.getTimerDuration() }
   const focusSessionActive = () =>
-    timer().mode !== 'break' && (running() || (timer().remaining < FOCUS_DURATIONS[timer().mode] && !complete()))
+    timer().mode !== 'break' && (running() || (timer().remaining < totalDuration() && !complete()))
   const progress = () => {
-    const total = FOCUS_DURATIONS[timer().mode]
+    const total = totalDuration()
     return Math.max(0, Math.min(1, (total - timer().remaining) / total))
   }
   const label = () =>
@@ -42,7 +44,7 @@ export function HarborTimer(p: {
       ? 'Pause'
       : complete()
         ? 'Start another'
-        : timer().remaining < FOCUS_DURATIONS[timer().mode]
+        : timer().remaining < totalDuration()
           ? 'Resume focus'
           : timer().mode === 'break'
             ? 'Start break'
@@ -139,12 +141,35 @@ export function HarborTimer(p: {
         <button
           type="button"
           class="harbor-icon"
-          disabled={!running() && timer().remaining === FOCUS_DURATIONS[timer().mode]}
+          disabled={!running() && timer().remaining === totalDuration()}
           aria-label="Reset timer"
           title="Reset timer"
           onClick={() => { newTabStore.resetTimer(timer().mode); newTabStore.setTimerNotice('Timer reset.') }}
         >{p.resetIcon}</button>
       </div>
+
+      <Show when={suggestedBreak()}>
+        {minutes => (
+          <div class="harbor-break-chip" role="region" aria-label="Break suggestion">
+            <span class="harbor-break-chip-text">
+              Time for a {minutes()}-minute break?
+            </span>
+            <div class="harbor-break-chip-actions">
+              <button
+                type="button"
+                class="harbor-pad-btn primary"
+                onClick={() => newTabStore.acceptBreakSuggestion()}
+              >Take {minutes()}m break</button>
+              <button
+                type="button"
+                class="harbor-pad-btn"
+                aria-label="Dismiss break suggestion"
+                onClick={() => newTabStore.dismissBreakSuggestion()}
+              >Dismiss</button>
+            </div>
+          </div>
+        )}
+      </Show>
 
       <Show when={focusSessionActive()}>
         <div class="harbor-pad">
