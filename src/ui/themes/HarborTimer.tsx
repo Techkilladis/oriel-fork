@@ -1,5 +1,5 @@
 import { createEffect, For, on, onCleanup, Show, type JSX } from 'solid-js'
-import { FOCUS_DURATIONS, type FocusMode } from './newTabStore'
+import { DISTRACTION_PAD_MAX_LENGTH, FOCUS_DURATIONS, type FocusMode } from './newTabStore'
 import { newTabStore, useNewTabRev } from './newTabInstance'
 
 const MODE_LABELS: { id: FocusMode; label: string }[] = [
@@ -8,6 +8,10 @@ const MODE_LABELS: { id: FocusMode; label: string }[] = [
   { id: 'focus45', label: '45m' },
   { id: 'break', label: 'Break' },
 ]
+
+function formatPinnedTimestamp(ts: number): string {
+  return new Date(ts).toLocaleString()
+}
 
 export function HarborTimer(p: {
   visible: boolean
@@ -21,6 +25,11 @@ export function HarborTimer(p: {
   const digits = () => status().digits
   const running = () => status().running
   const complete = () => timer().remaining === 0
+  const padText = () => { rev(); return newTabStore.getDistractionPadText() }
+  const pendingNote = () => { rev(); return newTabStore.getPendingDistractionNote() }
+  const pinnedNotes = () => { rev(); return newTabStore.getPinnedNotes() }
+  const focusSessionActive = () =>
+    timer().mode !== 'break' && (running() || (timer().remaining < FOCUS_DURATIONS[timer().mode] && !complete()))
   const progress = () => {
     const total = FOCUS_DURATIONS[timer().mode]
     return Math.max(0, Math.min(1, (total - timer().remaining) / total))
@@ -96,6 +105,53 @@ export function HarborTimer(p: {
           onClick={() => { newTabStore.resetTimer(timer().mode); newTabStore.setTimerNotice('Timer reset.') }}
         >{p.resetIcon}</button>
       </div>
+
+      <Show when={focusSessionActive()}>
+        <div class="harbor-pad">
+          <div class="harbor-pad-head">
+            <label for="harbor-distraction-pad" class="harbor-pad-label">Distraction pad</label>
+            <span class="harbor-pad-count">{padText().length}/{DISTRACTION_PAD_MAX_LENGTH}</span>
+          </div>
+          <textarea
+            id="harbor-distraction-pad"
+            class="harbor-pad-input"
+            rows={2}
+            maxLength={DISTRACTION_PAD_MAX_LENGTH}
+            value={padText()}
+            placeholder="Park a distracting thought…"
+            onInput={e => newTabStore.setDistractionPadText(e.currentTarget.value)}
+          />
+        </div>
+      </Show>
+
+      <Show when={pendingNote() !== null}>
+        <div class="harbor-pad-prompt" role="region" aria-label="Keep this note?">
+          <p class="harbor-pad-prompt-title">Keep this note?</p>
+          <p class="harbor-pad-prompt-preview">{pendingNote()}</p>
+          <div class="harbor-pad-prompt-actions">
+            <button type="button" class="harbor-pad-btn primary" onClick={() => newTabStore.pinDistractionNote()}>Pin</button>
+            <button type="button" class="harbor-pad-btn" onClick={() => newTabStore.pinAllDistractionNotes()}>Pin all</button>
+            <button type="button" class="harbor-pad-btn" onClick={() => newTabStore.discardDistractionNote()}>Discard</button>
+          </div>
+        </div>
+      </Show>
+
+      <Show when={pinnedNotes().length > 0}>
+        <ul class="harbor-pinned-notes" aria-label="Pinned notes">
+          <For each={pinnedNotes()}>{(note, idx) => (
+            <li class="harbor-pinned-note" title={formatPinnedTimestamp(note.timestamp)}>
+              <span class="harbor-pinned-note-text">{note.text}</span>
+              <button
+                type="button"
+                class="harbor-pinned-note-remove"
+                aria-label="Remove pinned note"
+                title="Remove note"
+                onClick={() => newTabStore.removePinnedNote(idx())}
+              >×</button>
+            </li>
+          )}</For>
+        </ul>
+      </Show>
     </section>
     <Show when={p.visible}>
       <span class="harbor-sr-only" role="status">{notice()}</span>
