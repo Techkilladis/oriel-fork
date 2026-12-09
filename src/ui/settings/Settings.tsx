@@ -8,6 +8,7 @@
 import { createEffect, createMemo, createSignal, For, Match, on, onCleanup, onMount, Show, Switch as Choose, type JSX } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { pageFor } from '../lib/registry'
+import FocusPage from './FocusPage'
 import { announce, call, onUpdate, said } from './bridge'
 import { blocks, find, groupOf, groups, groupsOf, itemOf, items, itemsIn, pageNamed, pageOf, pageOfItem, pages, type Item, type PageID } from './catalog'
 import { Always, Card, GroupBlock, Hunt, Line, Menu, Nothing, Pictures, Pill, Segmented, SettingRow, Steps, Switch, Ticks } from './controls'
@@ -745,6 +746,9 @@ function Section(q: { page: PageID; lit: string | null }) {
       <Match when={q.page === 'privacy'}>
         <Groups page="privacy" lit={q.lit} />
         <GroupBlock title="Proxy" icon="network" id="proxy"><Proxy /></GroupBlock>
+      </Match>
+      <Match when={q.page === 'focus'}>
+        <FocusPage />
       </Match>
       <Match when={q.page === 'extensions'}>
         <Show when={pageFor('settings.extensions')} fallback={<Card><Nothing text="No extensions yet." /></Card>}>{c => <Dynamic component={c()} />}</Show>

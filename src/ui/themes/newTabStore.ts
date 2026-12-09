@@ -84,7 +84,35 @@ export const CANOPY_PREF_KEYS = {
   scrim: 'canopy.scrim',
   focusIntention: 'canopy.focusIntention',
   focusAnchor: 'canopy.focusAnchor',
+  focusBlocklist: 'canopy.focusBlocklist',
+  focusWhitelist: 'canopy.focusWhitelist',
+  focusSounds: 'canopy.focusSounds',
+  focusPinnedNotes: 'canopy.focusPinnedNotes',
+  focusSessionCount: 'canopy.focusSessionCount',
+  focusOverlayStyle: 'canopy.focusOverlayStyle',
+  focusHardBlockDefault: 'canopy.focusHardBlockDefault',
 } as const
+
+export interface FocusSessionEntry {
+  id: string
+  startedAt: number
+  endedAt: number | null
+  duration: number
+  mode: 'focus' | 'break'
+  intention: string
+  completed: boolean
+  bypasses: { type: 'hardBlock' | 'websiteBlocker'; at: number }[]
+}
+
+export interface SoundPreference {
+  soundId: string
+  volume: number
+}
+
+export interface WhitelistEntry {
+  type: 'domain' | 'tab'
+  pattern: string
+}
 
 export function isNaturalPalette(v: unknown): v is NaturalPaletteId {
   return v === 'linen' || v === 'mist' || v === 'cedar' || v === 'vellum'
@@ -134,6 +162,14 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     deadline: null,
     intention: '',
   }
+  // Focus tab state (F3, F1, F2, F4, F5, F6)
+  let blocklist: string[] = deps.prefs.get<string[]>(CANOPY_PREF_KEYS.focusBlocklist) ?? []
+  let whitelist: WhitelistEntry[] = deps.prefs.get<WhitelistEntry[]>(CANOPY_PREF_KEYS.focusWhitelist) ?? []
+  let sounds: SoundPreference = deps.prefs.get<SoundPreference>(CANOPY_PREF_KEYS.focusSounds) ?? { soundId: '', volume: 0.5 }
+  let pinnedNotes: { text: string; timestamp: number }[] = deps.prefs.get<{ text: string; timestamp: number }[]>(CANOPY_PREF_KEYS.focusPinnedNotes) ?? []
+  let sessionCount: number = deps.prefs.get<number>(CANOPY_PREF_KEYS.focusSessionCount) ?? 0
+  let distractionPadText: string = ''
+  let sessionData: FocusSessionEntry[] = []
 
   const emit = () => deps.onChange?.()
 
@@ -268,6 +304,104 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     return false
   }
 
+  // ── Focus tab methods (F3, F1, F2, F4, F5, F6) ──────────────────────────
+
+  function getBlocklist(): string[] {
+    return blocklist
+  }
+
+  function setBlocklist(items: string[]): void {
+    blocklist = items
+    deps.prefs.set(CANOPY_PREF_KEYS.focusBlocklist, items)
+    emit()
+  }
+
+  function getWhitelist(): WhitelistEntry[] {
+    return whitelist
+  }
+
+  function setWhitelist(entries: WhitelistEntry[]): void {
+    whitelist = entries
+    deps.prefs.set(CANOPY_PREF_KEYS.focusWhitelist, entries)
+    emit()
+  }
+
+  function getSounds(): SoundPreference {
+    return sounds
+  }
+
+  function setSounds(pref: SoundPreference): void {
+    sounds = pref
+    deps.prefs.set(CANOPY_PREF_KEYS.focusSounds, pref)
+    emit()
+  }
+
+  function getPinnedNotes(): { text: string; timestamp: number }[] {
+    return pinnedNotes
+  }
+
+  function setPinnedNotes(notes: { text: string; timestamp: number }[]): void {
+    pinnedNotes = notes
+    deps.prefs.set(CANOPY_PREF_KEYS.focusPinnedNotes, notes)
+    emit()
+  }
+
+  function getSessionCount(): number {
+    return sessionCount
+  }
+
+  function setSessionCount(count: number): void {
+    sessionCount = count
+    deps.prefs.set(CANOPY_PREF_KEYS.focusSessionCount, count)
+    emit()
+  }
+
+  function getDistractionPadText(): string {
+    return distractionPadText
+  }
+
+  function setDistractionPadText(text: string): void {
+    distractionPadText = text
+    emit()
+  }
+
+  function clearDistractionPad(): void {
+    distractionPadText = ''
+    emit()
+  }
+
+  function getSessionData(): FocusSessionEntry[] {
+    return sessionData
+  }
+
+  function setSessionData(data: FocusSessionEntry[]): void {
+    sessionData = data
+    emit()
+  }
+
+  function addSessionEntry(entry: FocusSessionEntry): void {
+    sessionData = [entry, ...sessionData]
+    emit()
+  }
+
+  function getOverlayStyle(): 'dim' | 'placeholder' {
+    return deps.prefs.get(CANOPY_PREF_KEYS.focusOverlayStyle) ?? 'dim'
+  }
+
+  function setOverlayStyle(style: 'dim' | 'placeholder'): void {
+    deps.prefs.set(CANOPY_PREF_KEYS.focusOverlayStyle, style)
+    emit()
+  }
+
+  function getHardBlockDefault(): boolean {
+    return deps.prefs.get(CANOPY_PREF_KEYS.focusHardBlockDefault) ?? true
+  }
+
+  function setHardBlockDefault(enabled: boolean): void {
+    deps.prefs.set(CANOPY_PREF_KEYS.focusHardBlockDefault, enabled)
+    emit()
+  }
+
   return {
     getUse24h,
     setUse24h,
@@ -290,5 +424,25 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     setTimerNotice,
     toggleTimer,
     tickTimer,
+    getBlocklist,
+    setBlocklist,
+    getWhitelist,
+    setWhitelist,
+    getSounds,
+    setSounds,
+    getPinnedNotes,
+    setPinnedNotes,
+    getSessionCount,
+    setSessionCount,
+    getDistractionPadText,
+    setDistractionPadText,
+    clearDistractionPad,
+    getSessionData,
+    setSessionData,
+    addSessionEntry,
+    getOverlayStyle,
+    setOverlayStyle,
+    getHardBlockDefault,
+    setHardBlockDefault,
   }
 }
