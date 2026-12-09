@@ -1,0 +1,155 @@
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createFocusBlocker } from '../src/main/focus/blocker.ts'
+import { createNewTabStore, FOCUS_DURATIONS } from '../src/ui/themes/newTabStore.ts'
+
+describe('Website Blocker (F3)', () => {
+  it('matches exact and wildcard domain patterns only when focus session is active', () => {
+    const blocker = createFocusBlocker()
+    blocker.reloadBlocklist(['reddit.com', '*.twitter.com'])
+
+    // Inactive by default
+    assert.equal(blocker.isBlockedUrl('https://reddit.com/r/all'), false)
+    assert.equal(blocker.isBlockedUrl('https://x.twitter.com/home'), false)
+
+    // Active session
+    blocker.setActive(true, true)
+    assert.equal(blocker.isBlockedUrl('https://reddit.com/r/all'), true)
+    assert.equal(blocker.isBlockedUrl('https://REDDIT.COM/'), true)
+    assert.equal(blocker.isBlockedUrl('https://old.reddit.com/'), false)
+
+    assert.equal(blocker.isBlockedUrl('https://twitter.com/'), true)
+    assert.equal(blocker.isBlockedUrl('https://mobile.twitter.com/'), true)
+    assert.equal(blocker.isBlockedUrl('https://a.b.twitter.com/'), true)
+    assert.equal(blocker.isBlockedUrl('https://notwitter.com/'), false)
+    assert.equal(blocker.isBlockedUrl('https://github.com/'), false)
+  })
+
+  it('intercepts only mainFrame navigations and redirects to minimal 10s friction screen', () => {
+    const blocker = createFocusBlocker()
+    blocker.reloadBlocklist(['reddit.com'])
+    blocker.setActive(true, true)
+
+    // Non-mainFrame requests are ignored
+    assert.equal(blocker.handleBeforeRequest({ url: 'https://reddit.com/api.json', resourceType: 'xhr' }), undefined)
+    assert.equal(blocker.handleBeforeRequest({ url: 'https://reddit.com/frame', resourceType: 'subFrame' }), undefined)
+
+    // Non-blocked mainFrame is ignored
+    assert.equal(blocker.handleBeforeRequest({ url: 'https://github.com/', resourceType: 'mainFrame' }), undefined)
+
+    // Blocked mainFrame redirects to data:text/html friction screen
+    const res = blocker.handleBeforeRequest({ url: 'https://reddit.com/r/typescript', resourceType: 'mainFrame' })
+    assert.ok(res?.redirectURL?.startsWith('data:text/html;charset=utf-8,'))
+    const html = decodeURIComponent(res.redirectURL.slice('data:text/html;charset=utf-8,'.length))
+    assert.match(html, /You&#39;re in a focus session\. Leave\?|You're in a focus session\. Leave\?/)
+    assert.match(html, />10</)
+    assert.match(html, /Stay/)
+    assert.match(html, /Leave/)
+    assert.match(html, /disabled/)
+  })
+
+  it('disables blocker when paused, preserves session bypass on resume, and resets bypass on new session', () => {
+    const blocker = createFocusBlocker()
+    blocker.reloadBlocklist(['reddit.com', '*.youtube.com'])
+    blocker.setActive(true, true)
+
+    // First blocked navigation -> friction screen with bypass URL
+    const blocked = blocker.handleBeforeRequest({ url: 'https://reddit.com/r/all', resourceType: 'mainFrame' })
+    assert.ok(blocked?.redirectURL)
+    const html = decodeURIComponent(blocked.redirectURL.slice('data:text/html;charset=utf-8,'.length))
+    const match = html.match(/https:\/\/focus-bypass\.oriel\.local\/[^"']+/)
+    assert.ok(match, 'expected bypass URL in friction screen')
+
+    // Navigating to the bypass URL grants the one-time bypass and redirects to target URL
+    const bypassed = blocker.handleBeforeRequest({ url: match[0], resourceType: 'mainFrame' })
+    assert.deepEqual(bypassed, { redirectURL: 'https://reddit.com/r/all' })
+    assert.equal(blocker.isBypassed(), true)
+
+    // Subsequent navigations in the same session are allowed (one-time bypass used)
+    assert.equal(blocker.isBlockedUrl('https://reddit.com/r/all'), false)
+    assert.equal(blocker.handleBeforeRequest({ url: 'https://www.youtube.com/', resourceType: 'mainFrame' }), undefined)
+
+    // Calling bypassBlocker() a second time in the same session returns false
+    assert.equal(blocker.bypassBlocker(), false)
+
+    // Pausing and resuming the same session preserves bypass state
+    blocker.setActive(false)
+    assert.equal(blocker.isActive(), false)
+    blocker.setActive(true, false)
+    assert.equal(blocker.isBlockedUrl('https://reddit.com/'), false)
+
+    // Starting a NEW focus session resets bypass state
+    blocker.setActive(true, true)
+    assert.equal(blocker.isBypassed(), false)
+    assert.equal(blocker.isBlockedUrl('https://reddit.com/'), true)
+  })
+
+  it('supports direct bypassBlocker() command and Stay redirect to new tab', () => {
+    const blocker = createFocusBlocker()
+    blocker.reloadBlocklist(['reddit.com'])
+    blocker.setActive(true, true)
+
+    assert.equal(blocker.bypassBlocker(), true)
+    assert.equal(blocker.isBlockedUrl('https://reddit.com/'), false)
+
+    const stay = blocker.handleBeforeRequest({ url: 'https://focus-stay.oriel.local/', resourceType: 'mainFrame' })
+    assert.deepEqual(stay, { redirectURL: 'oriel://newtab' })
+  })
+
+  it('notifies onFocusActiveChange on newTabStore timer start, pause, resume, reset, and completion', () => {
+    const events: { active: boolean; resetBypass?: boolean }[] = []
+    let nowMs = 1_000_000
+    const prefsMap = new Map<string, unknown>()
+    const store = createNewTabStore({
+      prefs: {
+        get: <T>(k: string) => prefsMap.get(k) as T | undefined,
+        set: (k, v) => { prefsMap.set(k, v) },
+      },
+      now: () => nowMs,
+      onFocusActiveChange: (active, resetBypass) => {
+        events.push({ active, resetBypass })
+      },
+    })
+
+    // Start new focus session -> active: true, resetBypass: true
+    store.toggleTimer()
+    assert.deepEqual(events.at(-1), { active: true, resetBypass: true })
+
+    // Pause -> active: false
+    nowMs += 5_000
+    store.toggleTimer()
+    assert.deepEqual(events.at(-1), { active: false, resetBypass: undefined })
+
+    // Resume same session -> active: true, resetBypass: false
+    store.toggleTimer()
+    assert.deepEqual(events.at(-1), { active: true, resetBypass: false })
+
+    // Complete -> active: false
+    nowMs += FOCUS_DURATIONS.focus25
+    store.tickTimer()
+    assert.deepEqual(events.at(-1), { active: false, resetBypass: undefined })
+
+    // Reset after starting another session -> active: false
+    store.resetTimer('focus25')
+    store.toggleTimer()
+    assert.deepEqual(events.at(-1), { active: true, resetBypass: true })
+    store.resetTimer('focus25')
+    assert.deepEqual(events.at(-1), { active: false, resetBypass: undefined })
+
+    // Break mode does NOT activate blocker
+    store.resetTimer('break')
+    const countBeforeBreak = events.length
+    store.toggleTimer()
+    assert.equal(events.length, countBeforeBreak)
+  })
+
+  it('provides suggested distraction site toggles alongside manual blocklist input in FocusPage', () => {
+    const focusPage = readFileSync(new URL('../src/ui/settings/FocusPage.tsx', import.meta.url), 'utf8')
+    for (const label of ['Twitter / X', 'Reddit', 'YouTube', 'Facebook', 'TikTok', 'Instagram']) {
+      assert.ok(focusPage.includes(label), `expected ${label} in FocusPage`)
+    }
+    assert.match(focusPage, /aria-pressed=/)
+    assert.match(focusPage, /<textarea/)
+  })
+})

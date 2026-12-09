@@ -1,8 +1,17 @@
 // Focus settings page: blocklist, whitelist, hard block toggle, overlay style.
 // Owned by the focus module.
 
-import { createSignal } from 'solid-js'
+import { For, createSignal } from 'solid-js'
 import { newTabStore, useNewTabRev } from '../themes/newTabInstance'
+
+export const SUGGESTED_DISTRACTION_SITES = [
+  { id: 'twitter', label: 'Twitter / X', patterns: ['*.twitter.com', '*.x.com'] },
+  { id: 'reddit', label: 'Reddit', patterns: ['*.reddit.com'] },
+  { id: 'youtube', label: 'YouTube', patterns: ['*.youtube.com'] },
+  { id: 'facebook', label: 'Facebook', patterns: ['*.facebook.com'] },
+  { id: 'tiktok', label: 'TikTok', patterns: ['*.tiktok.com'] },
+  { id: 'instagram', label: 'Instagram', patterns: ['*.instagram.com'] },
+] as const
 
 export default function FocusPage() {
   const rev = useNewTabRev()
@@ -11,7 +20,24 @@ export default function FocusPage() {
     newTabStore.getWhitelist().map(e => `${e.type}:${e.pattern}`).join('\n'),
   )
 
+  const blocklist = () => { rev(); return newTabStore.getBlocklist() }
   const hardBlockDefault = () => { rev(); return newTabStore.getHardBlockDefault() }
+
+  function isSuggestedActive(patterns: readonly string[]): boolean {
+    const current = new Set(blocklist().map(s => s.trim().toLowerCase()))
+    return patterns.some(p => current.has(p.toLowerCase()))
+  }
+
+  function toggleSuggested(patterns: readonly string[]): void {
+    const current = blocklist()
+    const lowerSet = new Set(patterns.map(p => p.toLowerCase()))
+    const active = current.some(s => lowerSet.has(s.trim().toLowerCase()))
+    const next = active
+      ? current.filter(s => !lowerSet.has(s.trim().toLowerCase()))
+      : [...current, ...patterns.filter(p => !current.some(c => c.trim().toLowerCase() === p.toLowerCase()))]
+    newTabStore.setBlocklist(next)
+    setBlocklistText(next.join('\n'))
+  }
 
   function saveBlocklist(): void {
     const lines = blocklistText().split('\n').map(l => l.trim()).filter(Boolean)
@@ -40,8 +66,25 @@ export default function FocusPage() {
         <div class="st-group-head">Blocking</div>
         <div class="st-card" style={{ padding: '14px' }}>
           <p class="st-detail" style={{ 'margin-bottom': '8px' }}>
-            Enter domains to block during focus sessions (one per line, supports *.example.com).
+            Quick-toggle common distraction sites or enter domains below (one per line, supports *.example.com).
           </p>
+          <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '6px', 'margin-bottom': '10px' }}>
+            <For each={SUGGESTED_DISTRACTION_SITES}>
+              {site => {
+                const active = () => isSuggestedActive(site.patterns)
+                return (
+                  <button
+                    type="button"
+                    class={`pill-st${active() ? ' filled' : ''}`}
+                    aria-pressed={active()}
+                    onClick={() => toggleSuggested(site.patterns)}
+                  >
+                    {site.label}
+                  </button>
+                )
+              }}
+            </For>
+          </div>
           <textarea
             class="st-field"
             style={{ width: '100%', 'min-height': '100px', resize: 'vertical' }}
