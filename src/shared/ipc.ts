@@ -20,6 +20,8 @@ export const IPC = {
   /** main → interface: reading progress of the tab on screen, apart from state
    * because it changes on every scroll (Tab.swift keeps it apart too). */
   reading: 'search:reading',
+  /** main → interface: whether any tab's <video>/media is currently playing. */
+  focusVideoPlaying: 'focus:video-playing',
 } as const
 
 export interface KeyEvent {
@@ -44,6 +46,7 @@ export interface Bridge {
   overlayNow(): Promise<OverlayLayer | null>
   onKey(listener: (key: KeyEvent) => void): () => void
   onReading(listener: (value: { id: string; fraction: number }) => void): () => void
+  onFocusVideoPlaying(listener: (playing: boolean) => void): () => void
 }
 
 declare global {

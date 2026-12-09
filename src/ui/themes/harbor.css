@@ -249,7 +249,9 @@
 .harbor-scene-card:focus-visible,
 .harbor-segmented button:focus-visible,
 .harbor-toggle-row:focus-visible,
-.harbor-focus-input:focus-visible {
+.harbor-focus-input:focus-visible,
+.harbor-sound-select:focus-visible,
+.harbor-sound-volume:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -954,6 +956,7 @@
   color: var(--muted);
 }
 
+<<<<<<< HEAD
 /* Distraction pad (F6) */
 .harbor-pad {
   width: 100%;
@@ -1133,6 +1136,46 @@
 .harbor-pinned-note-remove:hover {
   background: var(--danger-wash);
   color: var(--danger-text);
+}
+
+/* Ambient sound mixer (F1) */
+.harbor-sound-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.harbor-sound-select {
+  flex: 1 1 auto;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  background: var(--frame);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-quick) var(--ease-out),
+    background-color var(--dur-quick) var(--ease-out);
+}
+
+.harbor-sound-select:hover {
+  border-color: var(--hairline-strong);
+}
+
+.harbor-sound-volume {
+  flex: 0 0 104px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.harbor-sound-volume:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .harbor-modes {

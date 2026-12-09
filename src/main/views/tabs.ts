@@ -18,6 +18,7 @@ import { groundPage } from '../pages/ground'
 import { localHost } from '../pages/lists'
 import { DnsRetry, GAVE_UP, askedFor, forgetPage, isLookupFailure, madeForTest } from './dns'
 import { forgetLoad, shownLoad, startLoad } from './turns'
+import { setTabMediaPlaying } from '../focus'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 export const pagePreload = path.join(here, '../preload/page.cjs')
@@ -531,7 +532,10 @@ export class TabRuntime {
     })
     wc.on('page-favicon-updated', (_e, favicons) => update({ favicon: favicons[0] }))
     wc.on('audio-state-changed', e => update({ audible: e.audible }))
-    wc.on('render-process-gone', (_e, details) => { if (mine()) this.gone(details.reason) })
+    wc.on('media-started-playing', () => setTabMediaPlaying(wcID, true))
+    wc.on('media-paused', () => setTabMediaPlaying(wcID, false))
+    wc.on('destroyed', () => setTabMediaPlaying(wcID, false))
+    wc.on('render-process-gone', (_e, details) => { setTabMediaPlaying(wcID, false); if (mine()) this.gone(details.reason) })
     wc.on('did-fail-load', (_e, failed, _description, url, isMainFrame) => {
       // Not errors: a load stopped or replaced, a page become a download (§2.33).
       if (!isMainFrame || failed === -3 || !mine()) return

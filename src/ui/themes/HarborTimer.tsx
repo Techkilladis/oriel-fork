@@ -1,4 +1,5 @@
 import { createEffect, For, on, onCleanup, Show, type JSX } from 'solid-js'
+import { AMBIENT_SOUNDS, createAmbientSoundController, syncAmbientSound } from './ambientSound'
 import { DISTRACTION_PAD_MAX_LENGTH, FOCUS_DURATIONS, type FocusMode } from './newTabStore'
 import { newTabStore, useNewTabRev } from './newTabInstance'
 
@@ -21,6 +22,8 @@ export function HarborTimer(p: {
   const timer = () => { rev(); return newTabStore.getTimer() }
   const notice = () => { rev(); return newTabStore.getNotice() }
   const status = () => { rev(); return newTabStore.timerStatus() }
+  const sounds = () => { rev(); return newTabStore.getSounds() }
+  const ambientSound = createAmbientSoundController()
   const seconds = () => Math.ceil(timer().remaining / 1000)
   const digits = () => status().digits
   const running = () => status().running
@@ -55,6 +58,18 @@ export function HarborTimer(p: {
     onCleanup(() => { clearInterval(interval); document.removeEventListener('visibilitychange', tick) })
   }))
 
+  createEffect(() => {
+    const { soundId, volume } = sounds()
+    syncAmbientSound(ambientSound, { running: running(), soundId, volume })
+  })
+
+  createEffect(() => {
+    const off = typeof window !== 'undefined' ? window.search?.onFocusVideoPlaying?.(playing => ambientSound.setVideoPlaying(playing)) : undefined
+    onCleanup(() => { off?.() })
+  })
+
+  onCleanup(() => ambientSound.stop())
+
   return <>
     <section class="harbor-center harbor-focus harbor-focus-sheet" aria-label="Focus timer">
       <div class="harbor-focus-head">
@@ -82,6 +97,31 @@ export function HarborTimer(p: {
         placeholder="One task for this block"
         onInput={e => newTabStore.setIntention(e.currentTarget.value)}
       />
+
+      <div class="harbor-sound-row" role="group" aria-label="Ambient sound controls">
+        <select
+          class="harbor-sound-select"
+          aria-label="Ambient sound"
+          value={sounds().soundId}
+          onChange={e => newTabStore.setSounds({ ...sounds(), soundId: e.currentTarget.value })}
+        >
+          <option value="">Sound: Off</option>
+          <For each={AMBIENT_SOUNDS}>{s => (
+            <option value={s.id}>{s.label}</option>
+          )}</For>
+        </select>
+        <input
+          type="range"
+          class="harbor-sound-volume"
+          min="0"
+          max="1"
+          step="0.05"
+          aria-label="Ambient sound volume"
+          disabled={!sounds().soundId}
+          value={sounds().volume}
+          onInput={e => newTabStore.setSounds({ ...sounds(), volume: Number(e.currentTarget.value) })}
+        />
+      </div>
 
       <div class="harbor-modes" role="group" aria-label="Timer duration" title={running() ? 'Pause timer to change duration' : undefined}>
         <For each={MODE_LABELS}>{m => (
