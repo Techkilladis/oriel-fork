@@ -50,8 +50,8 @@ export function saveSessions(sessions: FocusSession[]): void {
 }
 
 /** Prune sessions older than 90 days. */
-export function pruneSessions(sessions: FocusSession[]): FocusSession[] {
-  const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000
+export function pruneSessions(sessions: FocusSession[], now = Date.now()): FocusSession[] {
+  const cutoff = now - 90 * 24 * 60 * 60 * 1000
   return sessions.filter(s => s.startedAt > cutoff)
 }
 

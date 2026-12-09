@@ -1,7 +1,13 @@
-import { createEffect, For, on, onCleanup, Show, type JSX } from 'solid-js'
+import { createEffect, createSignal, For, on, onCleanup, Show, type JSX } from 'solid-js'
 import { AMBIENT_SOUNDS, createAmbientSoundController, syncAmbientSound } from './ambientSound'
-import { DISTRACTION_PAD_MAX_LENGTH, type FocusMode } from './newTabStore'
-import { newTabStore, useNewTabRev } from './newTabInstance'
+import {
+  DISTRACTION_PAD_MAX_LENGTH,
+  formatSessionDate,
+  formatSessionDuration,
+  formatWeeklySummary,
+  type FocusMode,
+} from './newTabStore'
+import { newTabStore, refreshFocusSessions, useNewTabRev } from './newTabInstance'
 
 const MODE_LABELS: { id: FocusMode; label: string }[] = [
   { id: 'focus15', label: '15m' },
@@ -34,6 +40,11 @@ export function HarborTimer(p: {
   const suggestedBreak = () => { rev(); return newTabStore.getSuggestedBreak() }
   const totalDuration = () => { rev(); return newTabStore.getTimerDuration() }
   const hardBlockEnabled = () => { rev(); return newTabStore.getHardBlockEnabled() }
+  const [historyOpen, setHistoryOpen] = createSignal(false)
+  const sessions = () => { rev(); return newTabStore.getSessionData() }
+  const recentSessions = () => sessions().slice(0, 7)
+  const weeklySummary = () => { rev(); return formatWeeklySummary(newTabStore.getWeeklySummary()) }
+  const streak = () => { rev(); return newTabStore.getStreak() }
   const focusSessionActive = () =>
     timer().mode !== 'break' && (running() || (timer().remaining < totalDuration() && !complete()))
   const progress = () => {
@@ -70,6 +81,10 @@ export function HarborTimer(p: {
     const off = typeof window !== 'undefined' ? window.search?.onFocusVideoPlaying?.(playing => ambientSound.setVideoPlaying(playing)) : undefined
     onCleanup(() => { off?.() })
   })
+
+  createEffect(on(() => p.visible, visible => {
+    if (visible) void refreshFocusSessions()
+  }))
 
   onCleanup(() => ambientSound.stop())
 
@@ -229,6 +244,51 @@ export function HarborTimer(p: {
           )}</For>
         </ul>
       </Show>
+
+      <div class="harbor-history">
+        <button
+          type="button"
+          class="harbor-history-summary"
+          aria-expanded={historyOpen()}
+          aria-controls="harbor-history-panel"
+          onClick={() => setHistoryOpen(v => !v)}
+        >
+          <span class="harbor-history-weekly">{weeklySummary()}</span>
+          <span class="harbor-history-meta">
+            <span class="harbor-history-streak">{streak()}d streak</span>
+            <span class="harbor-history-chevron" aria-hidden="true">▾</span>
+          </span>
+        </button>
+
+        <div
+          id="harbor-history-panel"
+          class="harbor-history-collapse"
+          data-open={historyOpen() ? 'true' : 'false'}
+          aria-hidden={!historyOpen()}
+        >
+          <div class="harbor-history-collapse-inner">
+            <Show
+              when={recentSessions().length > 0}
+              fallback={<p class="harbor-history-empty">No focus sessions recorded yet.</p>}
+            >
+              <ul class="harbor-history-log" aria-label="Recent sessions">
+                <For each={recentSessions()}>{entry => (
+                  <li class="harbor-history-row">
+                    <span class="harbor-history-date">{formatSessionDate(entry.startedAt)}</span>
+                    <span class="harbor-history-intention">
+                      {entry.intention.trim() || (entry.mode === 'break' ? 'Break' : 'Focus session')}
+                    </span>
+                    <span class="harbor-history-duration">{formatSessionDuration(entry.duration)}</span>
+                    <span class="harbor-history-status" data-completed={entry.completed ? 'true' : 'false'}>
+                      {entry.completed ? 'Completed' : 'Interrupted'}
+                    </span>
+                  </li>
+                )}</For>
+              </ul>
+            </Show>
+          </div>
+        </div>
+      </div>
     </section>
     <Show when={p.visible}>
       <span class="harbor-sr-only" role="status">{notice()}</span>

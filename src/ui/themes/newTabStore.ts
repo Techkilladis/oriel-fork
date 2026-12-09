@@ -95,6 +95,11 @@ export const CANOPY_PREF_KEYS = {
   focusHardBlockDefault: 'canopy.focusHardBlockDefault',
 } as const
 
+export interface FocusBypassEvent {
+  type: 'hardBlock' | 'websiteBlocker'
+  at: number
+}
+
 export interface FocusSessionEntry {
   id: string
   startedAt: number
@@ -103,7 +108,102 @@ export interface FocusSessionEntry {
   mode: 'focus' | 'break'
   intention: string
   completed: boolean
-  bypasses: { type: 'hardBlock' | 'websiteBlocker'; at: number }[]
+  bypasses: FocusBypassEvent[]
+}
+
+export interface WeeklySummary {
+  days: number
+  totalMinutes: number
+}
+
+const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000
+
+function localDayKey(ts: number): string {
+  const d = new Date(ts)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function localDayStart(now: number, daysAgo = 0): number {
+  const d = new Date(now)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysAgo, 0, 0, 0, 0).getTime()
+}
+
+/** Prune sessions older than 90 days. */
+export function pruneSessions<T extends { startedAt: number }>(sessions: T[], now = Date.now()): T[] {
+  const cutoff = now - NINETY_DAYS_MS
+  return sessions.filter(s => s.startedAt > cutoff)
+}
+
+/** Compute completed focus days (out of 7) and total focus minutes over the last 7 local calendar days. */
+export function computeWeeklySummary(sessions: readonly FocusSessionEntry[], now = Date.now()): WeeklySummary {
+  const windowStart = localDayStart(now, 6)
+  const windowEnd = localDayStart(now, -1)
+  const activeDays = new Set<string>()
+  let totalMs = 0
+
+  for (const s of sessions) {
+    if (s.mode !== 'focus' || !s.completed) continue
+    if (s.startedAt < windowStart || s.startedAt >= windowEnd) continue
+    activeDays.add(localDayKey(s.startedAt))
+    totalMs += Math.max(0, s.duration)
+  }
+
+  return {
+    days: activeDays.size,
+    totalMinutes: Math.round(totalMs / 60_000),
+  }
+}
+
+/** Format weekly summary for the Focus tab summary bar. */
+export function formatWeeklySummary(summary: WeeklySummary): string {
+  const hours = Math.floor(summary.totalMinutes / 60)
+  const mins = summary.totalMinutes % 60
+  const total = hours > 0 ? `${hours}h ${mins}m total` : `${mins}m total`
+  return `This week: ${summary.days}/7 days \u00b7 ${total}`
+}
+
+/** Compute consecutive local calendar days with at least one completed focus session. */
+export function computeStreak(sessions: readonly FocusSessionEntry[], now = Date.now()): number {
+  const completedDays = new Set<string>()
+  for (const s of sessions) {
+    if (s.mode === 'focus' && s.completed) {
+      completedDays.add(localDayKey(s.startedAt))
+    }
+  }
+  if (completedDays.size === 0) return 0
+
+  let offset = completedDays.has(localDayKey(now)) ? 0 : 1
+  if (!completedDays.has(localDayKey(localDayStart(now, offset)))) return 0
+
+  let streak = 0
+  while (completedDays.has(localDayKey(localDayStart(now, offset)))) {
+    streak += 1
+    offset += 1
+  }
+  return streak
+}
+
+/** Format a session duration in ms into a compact label (e.g. "25m", "<1m", "1h 5m"). */
+export function formatSessionDuration(durationMs: number): string {
+  const totalMinutes = Math.round(Math.max(0, durationMs) / 60_000)
+  if (totalMinutes < 1) return durationMs > 0 ? '<1m' : '0m'
+  const hours = Math.floor(totalMinutes / 60)
+  const mins = totalMinutes % 60
+  if (hours > 0) return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`
+  return `${mins}m`
+}
+
+/** Format a session timestamp for the expandable log row. */
+export function formatSessionDate(ts: number, now = Date.now()): string {
+  const d = new Date(ts)
+  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  if (localDayKey(ts) === localDayKey(now)) return `Today \u00b7 ${time}`
+  if (localDayKey(ts) === localDayKey(localDayStart(now, 1))) return `Yesterday \u00b7 ${time}`
+  const date = d.toLocaleDateString([], { month: 'short', day: 'numeric' })
+  return `${date} \u00b7 ${time}`
 }
 
 export interface SoundPreference {
@@ -146,6 +246,7 @@ export interface NewTabStoreDeps {
   onChange?: () => void
   onFocusActiveChange?: (active: boolean, resetBypass?: boolean) => void
   onHardBlockChange?: (enabled: boolean) => void
+  onSessionSave?: (session: FocusSessionEntry) => void
 }
 
 function readBoolPref(prefs: PrefsPort, key: string, fallback: boolean): boolean {
@@ -179,6 +280,10 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   let sessionData: FocusSessionEntry[] = []
   let hasActiveSession = false
   let hardBlockSession: boolean | null = null
+  let currentSessionId: string | null = null
+  let currentSessionStartedAt: number | null = null
+  let currentSessionBypasses: FocusBypassEvent[] = []
+  let sessionSeq = 0
 
   const emit = () => deps.onChange?.()
 
@@ -301,8 +406,31 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     emit()
   }
 
-  function completeSession(): string {
+  function finishSession(completed: boolean, duration: number): void {
+    const endedAt = now()
+    const startedAt = currentSessionStartedAt ?? Math.max(0, endedAt - duration)
+    const id = currentSessionId ?? `${startedAt}-${++sessionSeq}`
+    const entry: FocusSessionEntry = {
+      id,
+      startedAt,
+      endedAt,
+      duration,
+      mode: timer.mode === 'break' ? 'break' : 'focus',
+      intention: getIntention(),
+      completed,
+      bypasses: [...currentSessionBypasses],
+    }
     hasActiveSession = false
+    hardBlockSession = null
+    currentSessionId = null
+    currentSessionStartedAt = null
+    currentSessionBypasses = []
+    sessionData = pruneSessions([entry, ...sessionData], endedAt)
+    deps.onSessionSave?.(entry)
+  }
+
+  function completeSession(): string {
+    finishSession(true, getTimerDuration())
     completeSessionPad()
     if (timer.mode !== 'break') {
       sessionCount += 1
@@ -318,7 +446,15 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
 
   function resetTimer(mode: FocusMode): void {
     const wasRunning = timer.deadline !== null
-    hasActiveSession = false
+    if (hasActiveSession) {
+      const remaining = wasRunning
+        ? Math.max(0, Math.min(getTimerDuration(), timer.deadline! - now()))
+        : timer.remaining
+      const elapsed = Math.max(0, getTimerDuration() - remaining)
+      finishSession(false, elapsed)
+    } else {
+      hardBlockSession = null
+    }
     if (mode === 'break') breakDuration = FOCUS_DURATIONS.break
     timer = { ...timer, mode, remaining: mode === 'break' ? breakDuration : FOCUS_DURATIONS[mode], deadline: null }
     distractionPadText = ''
@@ -336,7 +472,6 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   function toggleTimer(): void {
     if (timer.deadline !== null) {
       const remaining = Math.max(0, Math.min(getTimerDuration(), timer.deadline - now()))
-      if (remaining === 0) { hasActiveSession = false; hardBlockSession = null }
       timer = { ...timer, remaining, deadline: null }
       if (remaining === 0) {
         notice = completeSession()
@@ -347,6 +482,10 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
       emit()
     } else if (timer.remaining === 0) {
       hasActiveSession = false
+      hardBlockSession = null
+      currentSessionId = null
+      currentSessionStartedAt = null
+      currentSessionBypasses = []
       timer = { ...timer, remaining: getTimerDuration(), deadline: null }
       distractionPadText = ''
       pendingDistractionNote = null
@@ -356,6 +495,12 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     } else {
       const remaining = timer.remaining || getTimerDuration()
       const resetBypass = !hasActiveSession
+      if (!hasActiveSession) {
+        const startedAt = now()
+        currentSessionStartedAt = startedAt
+        currentSessionId = `${startedAt}-${++sessionSeq}`
+        currentSessionBypasses = []
+      }
       hasActiveSession = true
       timer = { ...timer, remaining, deadline: now() + remaining }
       suggestedBreak = null
@@ -370,8 +515,6 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     const prevSeconds = Math.ceil(timer.remaining / 1000)
     const remaining = Math.max(0, Math.min(getTimerDuration(), timer.deadline - now()))
     if (remaining === 0) {
-      hasActiveSession = false
-      hardBlockSession = null
       timer = { ...timer, remaining, deadline: null }
       notice = completeSession()
       emit()
@@ -494,13 +637,26 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   }
 
   function setSessionData(data: FocusSessionEntry[]): void {
-    sessionData = data
+    sessionData = pruneSessions([...data], now()).sort((a, b) => b.startedAt - a.startedAt)
     emit()
   }
 
   function addSessionEntry(entry: FocusSessionEntry): void {
-    sessionData = [entry, ...sessionData]
+    sessionData = pruneSessions([entry, ...sessionData], now())
     emit()
+  }
+
+  function recordBypass(type: 'hardBlock' | 'websiteBlocker'): void {
+    if (!hasActiveSession) return
+    currentSessionBypasses.push({ type, at: now() })
+  }
+
+  function getWeeklySummary(): WeeklySummary {
+    return computeWeeklySummary(sessionData, now())
+  }
+
+  function getStreak(): number {
+    return computeStreak(sessionData, now())
   }
 
   function getOverlayStyle(): 'dim' | 'placeholder' {
@@ -578,6 +734,9 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     getSessionData,
     setSessionData,
     addSessionEntry,
+    recordBypass,
+    getWeeklySummary,
+    getStreak,
     getOverlayStyle,
     setOverlayStyle,
     getHardBlockDefault,
