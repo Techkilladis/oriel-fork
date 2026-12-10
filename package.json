@@ -1,7 +1,7 @@
 {
   "name": "pane",
   "productName": "Pane",
-  "version": "0.1.52",
+  "version": "0.1.53",
   "description": "Pane: a small, fast browser for Windows.",
   "license": "MIT",
   "private": true,
