@@ -7,7 +7,7 @@
 
 import raw from './index.json'
 
-export type PageID = 'general' | 'appearance' | 'themes' | 'tabs' | 'browsing' | 'spaces' | 'passwords' | 'privacy' | 'ai' | 'extensions' | 'keyboard' | 'about'
+export type PageID = 'general' | 'appearance' | 'themes' | 'tabs' | 'browsing' | 'spaces' | 'passwords' | 'privacy' | 'ai' | 'extensions' | 'keyboard' | 'about' | 'focus'
 
 export interface Group { id: string; page: PageID; title: string; icon: string }
 export interface Item {
@@ -36,13 +36,14 @@ export const pages: { id: PageID; title: string; icon: string }[] = [
   { id: 'privacy', title: 'Privacy', icon: 'hand.raised' },
   { id: 'extensions', title: 'Extensions', icon: 'puzzlepiece.extension' },
   { id: 'keyboard', title: 'Keyboard & Mouse', icon: 'keyboard' },
+  { id: 'focus', title: 'Focus', icon: 'timer' },
   { id: 'about', title: 'About', icon: 'info.circle' },
 ]
-/** The rail's three blocks (AI.shipped is false in 1.0.19: no AI). */
+/** The rail's four blocks (AI.shipped is false in 1.0.19: no AI). */
 export const blocks: PageID[][] = [
   ['general', 'appearance', 'themes', 'tabs', 'browsing', 'spaces'],
   ['passwords', 'privacy', 'extensions', 'keyboard'],
-  ['about'],
+  ['focus', 'about'],
 ]
 export const pageOf = (id: string) => pages.find(p => p.id === id)
 
@@ -298,8 +299,59 @@ const added: (Item & { after: string })[] = [
   },
 ]
 
+export const focusItems: Item[] = [
+  {
+    id: 'focus.blocklist',
+    group: 'focus.blocking',
+    icon: 'hand.raised.slash',
+    title: 'Block distracting sites',
+    detail: 'Enter domains to block during focus sessions (e.g., example.com)',
+    more: 'Supports wildcards like *.example.com to block all subdomains. Enter one domain per line.',
+    keys: ['canopy.focusBlocklist'],
+    kind: 'wide',
+    words: ['block', 'distract', 'site', 'domain', 'focus', 'blocklist', 'blocklist', 'canopy.focusBlocklist'],
+  },
+  {
+    id: 'focus.whitelist',
+    group: 'focus.blocking',
+    icon: 'checkmark.seal',
+    title: 'Whitelist exceptions',
+    detail: 'Sites that should be accessible during focus sessions',
+    more: 'Add domains or tab IDs that should always be accessible, even during focus sessions.',
+    keys: ['canopy.focusWhitelist'],
+    kind: 'wide',
+    words: ['whitelist', 'exception', 'allow', 'accessible', 'canopy.focusWhitelist'],
+  },
+  {
+    id: 'focus.hardblock',
+    group: 'focus.hardblock',
+    icon: 'lock.shield',
+    title: 'Hard Block mode',
+    detail: 'When enabled, blocked sites cannot be accessed during focus sessions',
+    more: 'Users must explicitly disable Hard Block to access blocked sites. When disabled, blocked sites show a warning but can still be accessed.',
+    keys: ['canopy.focusHardBlockDefault'],
+    words: ['hardblock', 'hard block', 'block', 'restrict', 'canopy.focusHardBlockDefault'],
+  },
+  {
+    id: 'focus.sounds',
+    group: 'focus.sounds',
+    icon: 'speaker',
+    title: 'Ambient sounds',
+    detail: 'Play background sounds during focus sessions',
+    more: 'Choose a sound (rain, cafe, white noise) and adjust the volume.',
+    keys: ['canopy.focusSounds'],
+    kind: 'wide',
+    words: ['sound', 'ambient', 'background', 'rain', 'cafe', 'noise', 'volume', 'canopy.focusSounds'],
+  },
+]
+
 export const groups: Group[] = (raw.groups as Group[])
   .filter(g => (raw.items as Item[]).some(i => i.group === g.id && !removed[i.id]))
+  .concat([
+    { id: 'focus.blocking', page: 'focus', title: 'Blocking', icon: 'hand.raised.slash' },
+    { id: 'focus.hardblock', page: 'focus', title: 'Hard Block', icon: 'lock.shield' },
+    { id: 'focus.sounds', page: 'focus', title: 'Ambient Sounds', icon: 'speaker' },
+  ] as const).map(g => g as Group)
 
 export const items: Item[] = (raw.items as Item[])
   .filter(i => !removed[i.id])
@@ -320,6 +372,7 @@ export const items: Item[] = (raw.items as Item[])
     // floating video) comes along too: each is placed right after the one it names.
     return [i, ...added.filter(a => a.after === i.id).flatMap(({ after: _, ...a }) => place(a))]
   })
+  .concat(focusItems)
 
 export const groupOf = (id: string) => groups.find(g => g.id === id)
 export const itemOf = (id: string) => items.find(i => i.id === id)

@@ -150,6 +150,112 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
    apart, on the band's middle as Inline's buttons and Classic's are. */
 .chrome-end { position: absolute; top: calc((var(--top, var(--caption-height)) - var(--door)) / 2); display: flex; align-items: center; gap: 2px; z-index: 10; }
 .chrome-end:empty { display: none; }
+/* Site permissions indicator (site-permissions-indicator). */
+.permissions-indicator {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--door);
+  height: var(--door);
+  border-radius: var(--door-radius);
+  cursor: pointer;
+  color: var(--g-muted);
+  transition: color var(--dur-quick) var(--ease-quick);
+}
+.permissions-indicator:hover {
+  color: var(--g-faint);
+}
+.permissions-indicator.active {
+  color: var(--accent);
+}
+.permissions-popover {
+  position: absolute;
+  top: calc(var(--door) + 4px);
+  right: 0;
+  width: 260px;
+  background: var(--card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--hairline);
+  z-index: 100;
+  animation: popover-in var(--dur-quick) var(--ease-out);
+  transform-origin: top right;
+  pointer-events: auto;
+}
+@keyframes popover-in {
+  from { opacity: 0; transform: scale(0.95) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.permissions-popover-header {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hairline);
+  font-size: var(--fs-detail);
+  font-weight: 600;
+  color: var(--ink);
+}
+.permissions-popover-site {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.permissions-popover-list {
+  padding: 4px 0;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.permissions-popover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  gap: 8px;
+}
+.permissions-popover-row:hover {
+  background: var(--hover);
+}
+.permissions-popover-label {
+  font-size: var(--fs-detail);
+  color: var(--secondary);
+  white-space: nowrap;
+}
+.permissions-popover-select {
+  font-size: var(--fs-detail);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+  background: var(--raised);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  cursor: pointer;
+  min-width: 72px;
+}
+.permissions-popover-select:hover {
+  border-color: var(--hairline-strong);
+}
+.permissions-popover-select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+}
+.permissions-popover-empty {
+  padding: 12px;
+  text-align: center;
+  font-size: var(--fs-detail);
+  color: var(--secondary);
+}
+.permissions-popover-private {
+  padding: 8px 12px;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--fs-detail);
+  color: var(--secondary);
+  font-style: italic;
+}
 /* The overlay's veils over the whole window (the switcher's, an extension's
    card's, Bring Things Over's) cover the window drawn by Oriel, with its
    corners, never the clear margin round it. */

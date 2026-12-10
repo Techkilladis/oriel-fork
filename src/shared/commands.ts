@@ -67,6 +67,18 @@ export interface Commands {
   'download.open': { id: ID }
   'download.reveal': { id: ID }
   'download.cancel': { id: ID }
+  // focus tab
+  'focus.setActive': { active: boolean; resetBypass?: boolean; hardBlock?: boolean }
+  'focus.setHardBlock': { enabled: boolean }
+  'focus.whitelistTab': { tabId: string; whitelisted?: boolean }
+  'focus.tabs': None
+  'focus.bypassHardBlock': None
+  'focus.bypassBlocker': None
+  'focus.checkUrl': { url: string }
+  'focus.getSessions': None
+  'focus.saveSession': { session: { id: string; startedAt: number; endedAt: number | null; duration: number; mode: 'focus' | 'break'; intention: string; completed: boolean; bypasses: { type: 'hardBlock' | 'websiteBlocker'; at: number }[] } }
+  'focus.getSessionCount': None
+  'focus.setSessionCount': { count: number }
   // internal pages ask for data
   'page.data': { kind: string; query?: unknown }
 }

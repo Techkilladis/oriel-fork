@@ -75,11 +75,11 @@ describe('First-Run Onboarding (FirstRunSetup) & Release Notes Sign-Off (#49)', 
   })
 
   // Shipped in 0.1.52: the release moved these notes out of unreleased.md
-  // (scripts/release-helpers.mjs promote-notes), which each release resets.
+  // (scripts/release-helpers.mjs promote-notes), which each release resets to
+  // the empty template: no test may assert on unreleased.md's content.
   it('published clean, user-facing Sunlit Study release notes in release-notes/v0.1.52.md', () => {
     const result = validateReleaseNotesFile('release-notes/v0.1.52.md')
     assert.equal(result.ok, true, result.errors.join('; '))
-    assert.equal(validateReleaseNotesFile('release-notes/unreleased.md').ok, true)
 
     const notes = read('release-notes/v0.1.52.md')
 

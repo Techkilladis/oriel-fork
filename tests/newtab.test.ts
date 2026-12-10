@@ -230,7 +230,7 @@ describe('Natural Sanctuary UI, WCAG Contrast, and Design System Contract', () =
 
     // Removed clutter from HarborHome & HarborTimer
     assert.equal(/Ambient sound|canopy-ambient-btn|toggleAmbient|SOUND_OPTIONS|Paper grid|data-grid|getParticles|harbor-hints|Quick jump|getGreeting|sparkle/i.test(home), false)
-    assert.equal(/Ambient sound|harbor-focus-sound|toggleAmbient|SOUND_OPTIONS|sparkle/i.test(timer), false)
+    assert.equal(/harbor-focus-sound|toggleAmbient|SOUND_OPTIONS|sparkle/i.test(timer), false)
 
     // Focus timer synced intention & accessibility
     assert.match(timer, /for="harbor-focus-intention"/)

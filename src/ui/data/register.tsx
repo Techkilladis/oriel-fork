@@ -11,6 +11,7 @@ import { SaveQuestion } from './SaveQuestion'
 import { ImportPanel } from './ImportPanel'
 import { BookmarkDoor, BookmarksPopover } from './BookmarkDoor'
 import { SettingsDoor } from '../settings/SettingsDoor'
+import { PermissionsIndicator } from '../chrome/PermissionsIndicator'
 import './data.css'
 
 const mine: Record<string, () => any> = {
@@ -25,7 +26,7 @@ for (const [name, component] of Object.entries(mine)) registerPanel(name, compon
 registerOutlet('sidebar.foot', () => <BookmarkDoor where="foot" />)
 // The Settings button (settings.door) just before the bookmark button, up top only.
 registerOutlet('strip.end', () => <><SettingsDoor where="strip" /><BookmarkDoor where="strip" /></>)
-registerOutlet('chrome.end', () => <><SettingsDoor where="corner" /><BookmarkDoor where="corner" /></>)
+registerOutlet('chrome.end', () => <><SettingsDoor where="corner" /><BookmarkDoor where="corner" /><PermissionsIndicator /></>)
 
 // oriel://history
 registerPage('history', lazy(() => import('./HistoryPage').then(m => ({ default: m.HistoryPage }))))

@@ -10,14 +10,14 @@
 import { openCompose } from '../tabs/pagelinks'
 import type { Session, WebContents } from 'electron'
 import type { ID } from '../../shared/state'
-import type { PermissionAsk, PermissionKind, SavedPermission } from '../../shared/modules/settings'
+import type { PermissionAsk, PermissionKind, SavedPermission, PermissionsView } from '../../shared/modules/settings'
 import { model } from '../model/model'
 import { handle } from '../router'
 import { need } from '../context'
 import { onPageSession, runtimes } from '../views/tabs'
 import { controllerFor, overlayFree, type WindowController } from '../views/window'
 import { isInternal } from './internal'
-import { markSettings, settingsPart, showPanel, hidePanel } from './slice'
+import { markAllSettings, markSettings, settingsPart, showPanel, hidePanel } from './slice'
 
 const suffix: Record<PermissionKind, string> = { camera: '0', microphone: '1', cameraAndMicrophone: '2', location: 'location', notifications: 'notifications' }
 const titles: Record<PermissionKind, string> = { camera: 'Camera', microphone: 'Microphone', cameraAndMicrophone: 'Camera and microphone together', location: 'Location', notifications: 'Notifications' }
@@ -318,8 +318,33 @@ onPageSession(s => guard(s))
 
 // Settings › Privacy
 
+// Settings › Privacy (PermissionSites.tsx) reads `saved` as the list; the
+// indicator in the window reads its own view from the settings slice.
 handle('permission.list', () => ({ saved: saved(), notificationsOn: !!model.pref<boolean>('notifications.ask'), titles }))
-handle('permission.set', ({ origin, kind, value }) => { setChoice(value, kind, origin); return { saved: saved() } })
-handle('permission.forget', () => { forgetPermissions(); return { saved: saved() } })
+handle('permission.set', ({ origin, kind, value }) => { setChoice(value, kind, origin); markAllSettings(); return { saved: saved() } })
+handle('permission.forget', () => { forgetPermissions(); markAllSettings(); return { saved: saved() } })
 
-settingsPart(c => ({ asking: askingIn(c) }))
+/** Convert the saved answers array to the nested record the popover expects. */
+function toSavedRecord(saved: SavedPermission[]): PermissionsView['saved'] {
+  const out: Record<string, Record<string, 'allow' | 'ask' | 'refuse'>> = {}
+  for (const p of saved) {
+    if (!out[p.origin]) out[p.origin] = {}
+    out[p.origin][p.kind] = p.choice === 'different' ? 'ask' : p.choice
+  }
+  return out
+}
+
+/** The permissions view for the popover (PermissionsView). */
+function savedView(): PermissionsView {
+  const all = saved()
+  return {
+    saved: toSavedRecord(all),
+    notificationsOn: !!model.pref<boolean>('notifications.ask'),
+    titles,
+  }
+}
+
+settingsPart(c => ({
+  asking: askingIn(c),
+  permissions: savedView()
+}))

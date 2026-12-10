@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js'
 import { cmd, state } from '../lib/store'
-import { CANOPY_PREF_KEYS, createNewTabStore } from './newTabStore'
+import { CANOPY_PREF_KEYS, createNewTabStore, type FocusSessionEntry } from './newTabStore'
 
 const [rev, setRev] = createSignal(0)
 
@@ -30,6 +30,36 @@ export const newTabStore = createNewTabStore({
     },
   },
   onChange: () => setRev(r => r + 1),
+  onFocusActiveChange: (active, resetBypass) => {
+    void cmd({
+      do: 'focus.setActive',
+      active,
+      ...(resetBypass ? { resetBypass: true } : {}),
+      hardBlock: newTabStore.getHardBlockEnabled(),
+    })
+  },
+  onHardBlockChange: enabled => {
+    void cmd({ do: 'focus.setHardBlock', enabled })
+  },
+  onSessionSave: session => {
+    void cmd({ do: 'focus.saveSession', session })
+  },
 })
 
+export async function refreshFocusSessions(): Promise<void> {
+  if (typeof window === 'undefined' || !window.search?.cmd) return
+  try {
+    const sessions = await cmd({ do: 'focus.getSessions' })
+    if (Array.isArray(sessions)) {
+      newTabStore.setSessionData(sessions as FocusSessionEntry[])
+    }
+  } catch { /* ignore when IPC unavailable */ }
+}
+
+void refreshFocusSessions()
+
 export const useNewTabRev = () => rev
+
+// Bypasses happen in the main process (hard block overlay, blocked-site page):
+// they go into this window's running session, if it has one.
+if (typeof window !== 'undefined') window.search?.onFocusBypass?.(type => newTabStore.recordBypass(type))
