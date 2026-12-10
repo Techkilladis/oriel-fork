@@ -142,7 +142,8 @@ const windowHitCandidates = () =>
   zOrderedControllers().map(c => ({
     id: c.record.id,
     shy: !!c.record.shy,
-    bounds: c.base.getBounds(),
+    // The window you see: a drawn frame's transparent shadow margin isn't it.
+    bounds: c.frame.visual(),
     visible: c.base.isVisible(),
     minimized: c.base.isMinimized(),
   }))
@@ -171,7 +172,8 @@ handle('tab.detach', ({ id, screenX, screenY }, ctx) => {
   if (targetCtrl) {
     src.detachView(id)
     const res = model.detachTab(src.record, id, targetCtrl.record)
-    if (!res) return false
+    // Not moved after all: its page goes back where it was.
+    if (!res) { src.placePages(); return false }
     if (!src.base.isDestroyed()) src.placePages()
     targetCtrl.placePages()
     targetCtrl.base.focus()
@@ -195,6 +197,7 @@ handle('tab.detach', ({ id, screenX, screenY }, ctx) => {
   const res = model.detachTab(src.record, id, dest.record, true)
   if (!res) {
     dest.base.close()
+    src.placePages()
     return false
   }
   src.placePages()

@@ -390,9 +390,11 @@ export class WindowController {
       if (!watched.has(view.webContents)) {
         watched.add(view.webContents)
         // studio/01 §8.16: a click (or Tab) in a page of a split gives it the keys.
+        // Once per page, so the window is the one holding the tab now (a tab
+        // dragged to another window keeps its page).
         view.webContents.on('focus', () => {
-          const r = this.record
-          if (r.active[r.space] !== id && r.splits.some(s => s.tabs.includes(id))) model.selectTab(r, id)
+          const r = model.windowOf(id)
+          if (r && r.active[r.space] !== id && r.splits.some(s => s.tabs.includes(id))) model.selectTab(r, id)
         })
         for (const f of pageAttached) f(id, view.webContents)
       }

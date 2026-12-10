@@ -50,6 +50,7 @@ function makeHarness() {
   }
 
   const closedWindows: string[] = []
+  const rehomed: string[] = []
   const touched: Array<{ winId: string; slices: string[] }> = []
   const deps: DetachDeps = {
     getTab: id => tabs.get(id),
@@ -91,9 +92,25 @@ function makeHarness() {
     touch: (w, slices) => { touched.push({ winId: w.id, slices }) },
     sessionNow: () => {},
     closeWindow: id => { closedWindows.push(id) },
+    // As model.leave: the most recently used awake tab, a loose one before a pin.
+    leave: (w, t) => {
+      const others = (w.tabs[t.space] ?? []).map(id => tabs.get(id)!).filter(x => x && x.id !== t.id && !x.asleep)
+      const loose = others.filter(x => !x.pinID)
+      const pool = loose.length ? loose : others
+      const back = pool.reduce<TabRecord | null>((best, x) => (!best || (x.touched ?? 0) > (best.touched ?? 0) ? x : best), null)
+      if (back) w.active[t.space] = back.id
+    },
+    hasOtherTabs: (w, s) => Object.entries(w.tabs).some(([k, ids]) => k !== s && ids.length > 0),
+    freshTab: (w, s) => {
+      const id = `tab-${++seq}`
+      tabs.set(id, { id, url: '', title: 'New Tab', loading: false, audible: false, muted: false, asleep: false, empty: true, canGoBack: false, canGoForward: false, win: w.id, space: s } as TabRecord)
+      ;(w.tabs[s] ??= []).push(id)
+      w.active[s] = id
+    },
+    rehome: id => { rehomed.push(id) },
   }
 
-  return { tabs, windows, closedWindows, touched, makeWin, addTab, deps }
+  return { tabs, windows, closedWindows, touched, rehomed, makeWin, addTab, deps }
 }
 
 describe('detachTabCore', () => {
@@ -311,5 +328,54 @@ describe('detachTabCore', () => {
     const res = detachTabCore(h.deps, src, t2.id, fresh, true)
     assert.ok(res)
     assert.deepEqual(h.deps.spaceTabs(fresh), [t2.id])
+  })
+
+  it('keeps the source window when its space empties but other spaces still hold tabs', () => {
+    const h = makeHarness()
+    const src = h.makeWin(false)
+    const only = h.addTab(src)
+    src.tabs['space-2'] = ['tab-elsewhere-1', 'tab-elsewhere-2']
+    const dest = h.makeWin(false)
+    h.addTab(dest)
+
+    const res = detachTabCore(h.deps, src, only.id, dest)
+    assert.ok(res)
+    assert.deepEqual(h.closedWindows, [])
+    assert.deepEqual(src.tabs['space-2'], ['tab-elsewhere-1', 'tab-elsewhere-2'])
+    const left = h.deps.spaceTabs(src, 'space-1')
+    assert.equal(left.length, 1)
+    assert.equal(h.tabs.get(left[0])?.empty, true)
+    assert.equal(src.active['space-1'], left[0])
+  })
+
+  it('selects the tab used before, not a sleeping pin, when the active tab leaves', () => {
+    const h = makeHarness()
+    const src = h.makeWin(false)
+    h.addTab(src, { pinID: 'pin-a', asleep: true, touched: 50 })
+    h.addTab(src, { pinID: 'pin-b', asleep: true, touched: 60 })
+    const before = h.addTab(src, { touched: 10 })
+    const recent = h.addTab(src, { touched: 40 })
+    const moving = h.addTab(src, { touched: 100 })
+    assert.equal(src.active[src.space], moving.id)
+
+    detachTabCore(h.deps, src, moving.id)
+    assert.equal(src.active[src.space], recent.id)
+    assert.notEqual(src.active[src.space], before.id)
+  })
+
+  it('moves the page to the target space cookie store when spaces differ', () => {
+    const h = makeHarness()
+    const src = h.makeWin(false)
+    h.addTab(src)
+    const moving = h.addTab(src)
+    const dest = h.makeWin(false)
+    dest.space = 'space-2'
+    dest.tabs['space-2'] = []
+    h.addTab(dest)
+
+    const res = detachTabCore(h.deps, src, moving.id, dest)
+    assert.ok(res)
+    assert.equal(moving.space, 'space-2')
+    assert.deepEqual(h.rehomed, [moving.id])
   })
 })

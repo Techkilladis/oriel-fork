@@ -16,6 +16,14 @@ export interface DetachDeps {
   touch: (win: WindowRecord, slices: DetachSlice[]) => void
   sessionNow: (win: WindowRecord, space: ID) => void
   closeWindow: (id: ID) => void
+  /** Off the tab you're on as closing it would (the tab before, never a pin put down). */
+  leave: (win: WindowRecord, tab: TabRecord) => void
+  /** Tabs in a space other than this one, in this window. */
+  hasOtherTabs: (win: WindowRecord, space: ID) => boolean
+  /** A new empty tab, selected, in a space left without tabs. */
+  freshTab: (win: WindowRecord, space: ID) => void
+  /** The page moves to its new space's cookie store when that differs (model.moveToSpace). */
+  rehome: (id: ID, from: ID, to: ID) => void
 }
 
 /** Detach an ordinary (non-pinned) tab from `win` into `target` (or a newly
@@ -43,21 +51,19 @@ export function detachTabCore(
   if (tab.shy && !tab.store) tab.store = win.id
 
   const wasActive = win.active[sourceSpace] === id
-  const index = deps.removeFromRow(win, id)
+  if (wasActive && sourceRow.length > 1) deps.leave(win, tab)
+  deps.removeFromRow(win, id) // out of its split too
   if (tab.groupID) {
     const g = tab.groupID
     delete tab.groupID
     deps.removeEmptyGroup(win, sourceSpace, g)
   }
-  const remaining = deps.spaceTabs(win, sourceSpace)
-  if (wasActive) {
-    const next = remaining[Math.min(index, remaining.length - 1)]
-    win.active[sourceSpace] = null
-    if (next) deps.selectTab(win, next)
-  }
+  // Its space left empty: the window goes only when it holds no other tabs.
+  const emptied = deps.spaceTabs(win, sourceSpace).length === 0
+  if (emptied && deps.hasOtherTabs(win, sourceSpace)) deps.freshTab(win, sourceSpace)
   deps.touch(win, ['tabs', 'activeID', 'groups', 'splits', 'picked'])
   deps.sessionNow(win, sourceSpace)
-  if (remaining.length === 0) deps.closeWindow(win.id)
+  if (emptied && !deps.hasOtherTabs(win, sourceSpace)) deps.closeWindow(win.id)
 
   if (isNewWindow && !tab.shy && deps.spaceExists(sourceSpace) && dest.space !== sourceSpace) {
     dest.space = sourceSpace
@@ -74,6 +80,7 @@ export function detachTabCore(
   }
   tab.win = dest.id
   tab.space = destSpace
+  if (!tab.shy && destSpace !== sourceSpace) deps.rehome(tab.id, sourceSpace, destSpace)
   destRow.push(tab.id)
   deps.selectTab(dest, tab.id)
   deps.touch(dest, ['tabs', 'activeID', 'groups', 'splits'])

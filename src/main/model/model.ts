@@ -2503,6 +2503,17 @@ export class Model extends EventEmitter {
         touch: (w, slices) => this.touch(w, slices),
         sessionNow: (w, space) => this.sessionNow(w, space),
         closeWindow: wid => this.emit('close-window', wid),
+        leave: (w, t) => this.leave(w, t),
+        hasOtherTabs: (w, space) => Object.entries(w.tabs).some(([s, ids]) => s !== space && ids.length > 0),
+        freshTab: (w, space) => {
+          const fresh = this.makeTab(w, space, { empty: true })
+          this.spaceTabs(w, space).push(fresh.id)
+          w.active[space] = fresh.id
+          fresh.touched = Date.now()
+        },
+        rehome: (tid, from, to) => {
+          if (this.ownsStore(from) !== this.ownsStore(to) || (this.ownsStore(from) && from !== to)) this.emit('tab-rehome', tid)
+        },
       },
       win,
       id,
