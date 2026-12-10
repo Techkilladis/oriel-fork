@@ -19,6 +19,7 @@ import {
   type SpaceFile, type WindowFile, type Placement,
 } from './formats'
 import * as tree from './pintree'
+import { detachTabCore } from './detach'
 
 export { firstSpaceID }
 export type { Placement }
@@ -219,7 +220,10 @@ export class WindowRecord {
   dirty = new Set<ID>()
   sessionTimer: NodeJS.Timeout | null = null
 
-  constructor(readonly id: ID, shy: boolean, sidebar: SidebarState) {
+  readonly id: ID
+
+  constructor(id: ID, shy: boolean, sidebar: SidebarState) {
+    this.id = id
     this.shy = shy
     this.sidebar = sidebar
   }
@@ -235,7 +239,7 @@ export type Slice = 'tabs' | 'pins' | 'spaces' | 'space' | 'activeID' | 'sidebar
 
 export type SpaceRecord = SpaceView & { downloads?: string }
 
-class Model extends EventEmitter {
+export class Model extends EventEmitter {
   tabs = new Map<ID, TabRecord>()
   windows = new Map<ID, WindowRecord>()
   /** Personal's spaces, in their order. */
@@ -2480,6 +2484,42 @@ class Model extends EventEmitter {
     this.touch(win, ['tabs', 'activeID', 'groups', 'pins'])
     this.sessionNow(win, from)
     this.sessionNow(win, space)
+  }
+
+  /** Detach an ordinary (non-pinned) tab from `win` into `target` (or a new window).
+   * Returns null if the tab is missing, pinned, or is the sole tab in `win`. */
+  detachTab(win: WindowRecord, id: ID, target?: WindowRecord, freshTarget = false): { source: WindowRecord; target: WindowRecord; tab: TabRecord } | null {
+    return detachTabCore(
+      {
+        getTab: tid => this.tabs.get(tid),
+        spaceTabs: (w, space) => this.spaceTabs(w, space),
+        removeFromRow: (w, tid) => this.removeFromRow(w, tid),
+        removeEmptyGroup: (w, space, gid) => this.removeEmptyGroup(w, space, gid),
+        selectTab: (w, tid) => this.selectTab(w, tid),
+        newWindow: opts => this.newWindow(opts),
+        dropTab: tid => this.dropTab(tid),
+        spaceExists: space => !!this.spaceOf(space),
+        loadRow: (w, space) => this.loadRow(w, space),
+        touch: (w, slices) => this.touch(w, slices),
+        sessionNow: (w, space) => this.sessionNow(w, space),
+        closeWindow: wid => this.emit('close-window', wid),
+        leave: (w, t) => this.leave(w, t),
+        hasOtherTabs: (w, space) => Object.entries(w.tabs).some(([s, ids]) => s !== space && ids.length > 0),
+        freshTab: (w, space) => {
+          const fresh = this.makeTab(w, space, { empty: true })
+          this.spaceTabs(w, space).push(fresh.id)
+          w.active[space] = fresh.id
+          fresh.touched = Date.now()
+        },
+        rehome: (tid, from, to) => {
+          if (this.ownsStore(from) !== this.ownsStore(to) || (this.ownsStore(from) && from !== to)) this.emit('tab-rehome', tid)
+        },
+      },
+      win,
+      id,
+      target,
+      freshTarget,
+    )
   }
 
   /** Move Group to Space: whole, after the groups there (§7.31). */

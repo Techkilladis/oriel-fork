@@ -15,6 +15,7 @@ if (window.top === window) {
   require('./page/translate')
   require('./page/ground')
   require('./page/reading')
+  require('./page/hardBlock')
 } else {
   require('./page/frame')
 }

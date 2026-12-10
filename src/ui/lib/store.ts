@@ -14,6 +14,7 @@ const empty: WindowState = {
   sidebar: { layout: 'side', width: 240, folded: false, side: 'left', icons: false },
   field: { open: false, target: 'new', text: '', suggestions: [], selected: 0, refused: 0 },
   extensions: [], downloads: [], prefs: {},
+  permissionsPopover: false,
 }
 
 export const [state, setState] = createStore<WindowState>(empty)

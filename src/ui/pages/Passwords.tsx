@@ -2,11 +2,12 @@
 // PasswordsPanel, studio/05 §2), over the data module's commands. Show and
 // Copy ask Windows Hello first (the data module's proof).
 
-import { createEffect, createMemo, createSignal, For, onMount, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import type { KeptLogin } from '../../shared/modules/data'
 import { brand } from '../../shared/brand'
 import { announce, call, said } from '../settings/bridge'
 import { Nothing } from '../settings/controls'
+import { attachSlashSearchFocus } from '../data/listUtils'
 import { Symbol } from '../settings/symbols'
 
 export function PasswordsPage() {
@@ -23,6 +24,7 @@ export function PasswordsPage() {
     setLoaded(true)
   }
   onMount(() => { document.title = 'Passwords'; void load(); hunt?.focus() })
+  onMount(() => onCleanup(attachSlashSearchFocus(() => hunt)))
   createEffect(() => { void query(); setConfirmingRemoveAll(false) })
 
   const sites = createMemo(() => {
@@ -76,7 +78,11 @@ export function PasswordsPage() {
                 placeholder="Search sites and accounts"
                 aria-label="Search sites and accounts"
                 onInput={e => setQuery(e.currentTarget.value)}
-                onKeyDown={e => { if (e.key === 'Escape' && query()) { setQuery(''); e.preventDefault() } }}
+                onKeyDown={e => {
+                  if (e.key !== 'Escape') return
+                  if (query()) { e.preventDefault(); setQuery('') }
+                  else e.currentTarget.blur()
+                }}
               />
               <Show when={query()}>
                 <button class="pw-search-clear" aria-label="Clear search" onClick={() => setQuery('')}>

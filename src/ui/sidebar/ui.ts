@@ -18,6 +18,8 @@ export interface Carry {
   x: number
   /** Over a block that would take it as something else: faded (§6.16). */
   faded: boolean
+  /** Outside the source window: the original slot stays dimmed in place. */
+  outside?: boolean
   /** The other pages of its split, hung from it: line key → how far under it (§8.18). */
   with?: Record<string, number>
 }

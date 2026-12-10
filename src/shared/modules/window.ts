@@ -51,6 +51,8 @@ declare module '../commands' {
     'split.separate': { id?: string }
     /** Where the room beside the page ended up (measured by the interface). */
     'window.room': { rect: { x: number; y: number; width: number; height: number } | null }
+    /** Content bounds of the source window in screen DIPs. */
+    'window.contentBounds': {}
     /** Page zoom, kept for each site (studio/01 §2.22): times `by`, or back
      * to the default. */
     'view.zoom': { by?: number; reset?: boolean; id?: string }

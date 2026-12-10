@@ -410,6 +410,7 @@ export function HarborHome() {
             class="harbor-timer-status"
             onClick={() => newTabStore.setView('focus')}
             title="Open Focus timer"
+            aria-label={`Open Focus timer (${timerStatus().digits}, ${timerStatus().running ? 'Focusing' : 'Focus ready'})`}
           >
             <span class="harbor-timer-digits">{timerStatus().digits}</span>
             <span class="harbor-timer-state">{timerStatus().running ? 'Focusing' : 'Focus ready'}</span>

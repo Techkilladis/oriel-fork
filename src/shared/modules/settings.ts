@@ -35,6 +35,16 @@ export interface SavedPermission {
   alternativeSpelling: boolean
 }
 
+/** Permissions view for the permissions indicator popover. */
+export interface PermissionsView {
+  /** All saved permissions, keyed by origin then kind. */
+  saved: Record<string, Record<string, 'allow' | 'refuse' | 'ask'>>
+  /** Whether sites are allowed to request notifications. */
+  notificationsOn: boolean
+  /** Display names for each permission kind. */
+  titles: Record<PermissionKind, string>
+}
+
 /** Live differential update download progress. */
 export interface DownloadProgress {
   percent: number
@@ -101,6 +111,8 @@ export interface ShortcutsView {
 
 export interface SettingsState {
   asking: PermissionAsk | null
+  /** Permissions for the permissions indicator popover (site-permissions-indicator). */
+  permissions: PermissionsView | null
   /** The downloads card floating by the button. */
   downloadsOpen: boolean
   /** Something is coming in, or the list holds something, or Always show. */

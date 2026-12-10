@@ -13,6 +13,7 @@ import type { OverlayLayer } from '../../shared/state'
 import { state, cmd } from '../lib/store'
 import { announce, call, onUpdate, said } from './bridge'
 import { Card, Nothing, Pill } from './controls'
+import { attachSlashSearchFocus } from '../data/listUtils'
 import { Symbol } from './symbols'
 
 export interface Listed { current: DownloadEntry[]; completed: DownloadEntry[]; folder: string; folderName: string }
@@ -312,18 +313,10 @@ export function DownloadsPage() {
     document.title = 'Downloads'
     void load()
     const offUpdate = onUpdate('downloads', () => void load())
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
-      const target = e.target as HTMLElement | null
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
-      e.preventDefault()
-      huntEl?.focus()
-      huntEl?.select()
-    }
-    window.addEventListener('keydown', onKey)
+    const offSlash = attachSlashSearchFocus(() => huntEl)
     onCleanup(() => {
       offUpdate()
-      window.removeEventListener('keydown', onKey)
+      offSlash()
     })
   })
   const hasAny = () => !!data() && (data()!.current.length > 0 || data()!.completed.length > 0)

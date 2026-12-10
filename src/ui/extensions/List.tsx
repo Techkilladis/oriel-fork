@@ -29,7 +29,7 @@ export function List() {
         <div class="ext-region" onPointerDown={e => { if (e.target === e.currentTarget) void cmd({ do: 'ext.menuClose' }) }}
           onKeyDown={e => { if (e.key === 'Escape') void cmd({ do: 'ext.menuClose' }) }} tabindex={-1}>
           <Arrow side={m().arrow.side} at={m().arrow.at} card={m().rect} room={CARD_ROOM} />
-          <div class="ext-card ext-list plate" style={{ left: `${CARD_ROOM}px`, top: `${CARD_ROOM}px`, width: `${m().rect.width}px`, height: `${m().rect.height}px`, '--plate-origin': plateOrigin(m().arrow.side, m().arrow.at, m().rect) }}>
+          <div class="ext-card ext-list plate" role="dialog" aria-label="Extensions" style={{ left: `${CARD_ROOM}px`, top: `${CARD_ROOM}px`, width: `${m().rect.width}px`, height: `${m().rect.height}px`, '--plate-origin': plateOrigin(m().arrow.side, m().arrow.at, m().rect) }}>
             <div class="ext-rows">
               <Show when={rows().length} fallback={<p class="ext-empty">None of your extensions is on</p>}>
                 <For each={rows()}>{e => (
