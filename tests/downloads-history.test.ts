@@ -93,7 +93,7 @@ describe('Downloads (Page, Float & Update Peek), History & Archived Tabs (#47)',
     assert.match(downloadsTsx, /inner-header/)
     assert.match(downloadsTsx, /col-704/)
     assert.match(downloadsTsx, /compact-search/)
-    assert.match(downloadsTsx, /e\.key !== '\/'/)
+    assert.match(downloadsTsx, /attachSlashSearchFocus\(\(\) => huntEl\)/)
   })
 
   it('styles oriel://history and oriel://archive with 56px header, 44px unified :focus-within search (/ shortcut), 704px day-grouped 12px cards, and tabular-nums timestamps', () => {

@@ -28,7 +28,7 @@ export function Manage() {
   return (
     <Show when={ext()?.manage}>
       <div class="ext-veil" onPointerDown={e => { if (e.target === e.currentTarget) close() }}>
-        <div class="ext-plate plate plate-modal" ref={plate} tabindex={-1} onKeyDown={e => { if (e.key === 'Escape') close() }}>
+        <div class="ext-plate plate plate-modal" ref={plate} tabindex={-1} role="dialog" aria-modal="true" aria-label="Extensions" onKeyDown={e => { if (e.key === 'Escape') close() }}>
           <div class="ext-plate-head">
             <h1>Extensions</h1>
             <button class="ext-pill" onClick={close}>Done</button>
@@ -42,7 +42,7 @@ export function Manage() {
               <button class="ext-pill" onClick={() => void cmd({ do: 'ext.store' })}>Open the Store</button>
             </div>
             <div class="ext-field-row">
-              <input class="ext-field" placeholder="Paste a link to an extension, or its id" value={text()}
+              <input class="ext-field" placeholder="Paste a link to an extension, or its id" aria-label="Extension link or id" value={text()}
                 onInput={e => setText(e.currentTarget.value)} onKeyDown={e => { if (e.key === 'Enter') add() }} spellcheck={false} />
               <Show when={!(ext()?.busy.length)} fallback={<span class="ext-spin" />}>
                 <button class="ext-pill full" disabled={!hasId(text())} onClick={add}>Add</button>
@@ -65,7 +65,7 @@ export function Manage() {
                     onClick={ev => { const r = ev.currentTarget.getBoundingClientRect(); void cmd({ do: 'ext.context', id: e.id, x: r.left, y: r.bottom, overlay: true }) }}>
                     <Ellipsis size={14} />
                   </button>
-                  <button class="ext-switch" classList={{ on: e.enabled }} role="switch" aria-checked={e.enabled} title={e.enabled ? 'Turn off' : 'Turn on'}
+                  <button class="ext-switch" classList={{ on: e.enabled }} role="switch" aria-checked={e.enabled} aria-label={e.name} title={e.enabled ? 'Turn off' : 'Turn on'}
                     onClick={() => void cmd({ do: 'ext.enable', id: e.id, on: !e.enabled })}><span /></button>
                 </div>
               )}</For>
