@@ -12,12 +12,15 @@
 
 import { batch, createRoot, createEffect } from 'solid-js'
 import { state, cmd } from '../lib/store'
-import type { TabView } from '../../shared/state'
+import type { Rect, TabView } from '../../shared/state'
 import { layout, pinCells, type Item, GAP } from './layout'
 import { P, pref, parts, folderLines, foldersShown, pinOf, splitMates, type Move } from './derive'
 import { setCarry, setShifted, setDropMark, setDropTarget, setSquareGhost, setRowGhost, carry } from './ui'
 import { splitHintAt, canSplitWith } from '../chrome/SplitDrop'
 import type { SplitDropHint } from '../../shared/modules/window'
+import { classifyDragPointer, createDragTargetTracker, windowRelativePoint } from '../lib/dragBoundary'
+import type { DragTargetResult } from '../../shared/modules/tabs'
+import { detachPreview, setDetachPreview } from '../chrome/DragDetachPreview'
 
 export interface Pressed {
   key: string
@@ -63,7 +66,11 @@ let held: {
   /** Shift is down (told by the pointer's events and the key's own). */
   shift: boolean
   /** The pointer's last place, to read again when Shift comes or goes. */
-  last: { x: number; y: number }
+  last: { x: number; y: number; screenX: number; screenY: number }
+  /** Source window content bounds in screen DIPs (for folded mode in overlay). */
+  winBounds: Rect | null
+  /** Pointer is outside the source window's bounds for detachment. */
+  detach: boolean
   /** Shift held on another tab's line: let go, it splits with that tab. */
   onto: string | null
 } | null = null
@@ -73,10 +80,20 @@ export function press(e: PointerEvent, p: Pressed): void {
   if (e.button !== 0 || !column) return
   const item = itemOf(p.key)
   const sq = p.kind === 'square' ? squareCell(p.tab!) : null
-  held = {
+  const current = {
     p, x0: e.clientX, y0: e.clientY, itemX: sq?.x ?? 0, itemY: sq?.y ?? item?.y ?? 0,
     pointer: e.pointerId, carrying: false, move: null, place: null, group: null, out: false, split: null,
-    cameFrom: state.activeID ?? null, broughtBack: false, with: followers(p, item), shift: e.shiftKey, last: { x: e.clientX, y: e.clientY }, onto: null,
+    cameFrom: state.activeID ?? null, broughtBack: false, with: followers(p, item), shift: e.shiftKey,
+    last: { x: e.clientX, y: e.clientY, screenX: e.screenX, screenY: e.screenY },
+    winBounds: null,
+    detach: false,
+    onto: null,
+  }
+  held = current
+  if (state.sidebar.folded) {
+    void cmd({ do: 'window.contentBounds' }).then(b => {
+      if (held === current && b) held.winBounds = b as Rect
+    })
   }
   window.addEventListener('pointermove', onMove)
   window.addEventListener('pointerup', onUp)
@@ -100,9 +117,18 @@ function followers(p: Pressed, own: Item | undefined): Record<string, number> | 
 }
 
 /** The carried line drawn at a place, its followers with it. */
-function lift(y: number, x: number, faded: boolean): void {
-  setCarry({ key: held!.p.key, y, x, faded, with: held!.with })
+function lift(y: number, x: number, faded: boolean, outside = false): void {
+  setCarry({ key: held!.p.key, y, x, faded, outside, with: held!.with })
 }
+
+const targetTracker = createDragTargetTracker(
+  (id, screenX, screenY) => cmd({ do: 'tab.dragTarget', id, screenX, screenY }) as Promise<DragTargetResult>,
+  target => {
+    if (!held?.detach) return
+    const cur = detachPreview()
+    setDetachPreview({ tabId: held.p.tab ?? cur?.tabId ?? '', x: held.last.x, y: held.last.y, target })
+  },
+)
 function squareCell(tab: string) {
   const { squares } = parts()
   const i = squares.findIndex(t => t.id === tab)
@@ -112,7 +138,7 @@ function squareCell(tab: string) {
 function onMove(e: PointerEvent): void {
   if (!held) return
   held.shift = e.shiftKey
-  held.last = { x: e.clientX, y: e.clientY }
+  held.last = { x: e.clientX, y: e.clientY, screenX: e.screenX, screenY: e.screenY }
   follow()
 }
 
@@ -129,6 +155,43 @@ function follow(): void {
   }
   const body = column.body.getBoundingClientRect()
   const px = x - body.left, py = y - body.top
+  const tab = held.p.kind === 'row' ? state.tabs.find(t => t.id === held!.p.tab) : undefined
+  if (!state.sidebar.folded || held.winBounds) {
+    const pt = windowRelativePoint({
+      clientX: x,
+      clientY: y,
+      screenX: held.last.screenX,
+      screenY: held.last.screenY,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+      windowBounds: state.sidebar.folded ? held.winBounds : null,
+    })
+    if (classifyDragPointer({ ...pt, tab }) === 'outside') {
+      if (held.split) { held.split = null; void cmd({ do: 'split.dropHint', hint: null }) }
+      held.detach = true
+      held.move = null
+      held.place = null
+      held.group = null
+      held.onto = null
+      const curTarget = detachPreview()?.tabId === tab!.id ? detachPreview()!.target : null
+      targetTracker.update(tab!.id, held.last.screenX, held.last.screenY)
+      batch(() => {
+        lift(held!.itemY, 0, true, true)
+        setDetachPreview({ tabId: tab!.id, x, y, target: curTarget })
+        setShifted({})
+        setDropMark(null)
+        setDropTarget(null)
+        setSquareGhost(null)
+        setRowGhost(null)
+      })
+      return
+    }
+  }
+  if (held.detach) {
+    held.detach = false
+    targetTracker.reset()
+    setDetachPreview(null)
+  }
   if (overPage(x, y)) return
   if (ontoTab(py)) return
   if (held.p.kind === 'square') carrySquare(px, py, dx, dy)
@@ -427,6 +490,7 @@ function onUp(): void {
   if (h.onto && h.p.tab) { void cmd({ do: 'split.pair', id: h.p.tab, side: 'right', target: h.onto }); return }
   // Let go in a band: beside the page; over the page elsewhere, nothing.
   if (h.split) { if (h.split.side && h.p.tab) void cmd({ do: 'split.pair', id: h.p.tab, side: h.split.side, target: h.split.page }); return }
+  if (h.detach && h.p.tab) { void cmd({ do: 'tab.detach', id: h.p.tab, screenX: h.last.screenX, screenY: h.last.screenY }); return }
   void land(h)
 }
 
@@ -443,6 +507,7 @@ function onKey(e: KeyboardEvent): void {
 function end(): void {
   if (held?.split) void cmd({ do: 'split.dropHint', hint: null })
   held = null
+  targetTracker.reset()
   window.removeEventListener('pointermove', onMove)
   window.removeEventListener('pointerup', onUp)
   window.removeEventListener('pointercancel', onCancel)
@@ -451,6 +516,7 @@ function end(): void {
   document.documentElement.classList.remove('carrying')
   batch(() => {
     setCarry(null)
+    setDetachPreview(null)
     setShifted({})
     setDropMark(null)
     setDropTarget(null)

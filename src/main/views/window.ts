@@ -41,6 +41,13 @@ export function isInterfacePage(url: string): boolean {
 interface Slot { insets: { left: number; top: number; right: number; bottom: number }; radius: number }
 
 const controllers = new Map<ID, WindowController>()
+const zOrder: WindowController[] = []
+function raiseController(c: WindowController): void {
+  const idx = zOrder.indexOf(c)
+  if (idx === 0) return
+  if (idx > 0) zOrder.splice(idx, 1)
+  zOrder.unshift(c)
+}
 /** Modules hear of each page the first time it comes on screen (zoom). */
 export const pageAttached: ((id: ID, contents: Electron.WebContents) => void)[] = []
 /** Pages whose focus is already watched (a click in a page of a split gives it the keys). */
@@ -61,6 +68,7 @@ export function overlayFree(layer: OverlayLayer): boolean {
 
 export function controllerFor(id: ID): WindowController | undefined { return controllers.get(id) }
 export function allControllers(): WindowController[] { return [...controllers.values()] }
+export function zOrderedControllers(): WindowController[] { return zOrder.filter(c => !c.base.isDestroyed()) }
 export function focusedController(): WindowController | undefined {
   return allControllers().find(c => c.base.isFocused()) ?? allControllers()[0]
 }
@@ -108,11 +116,12 @@ export class WindowController {
   pageTrace: { t: number; id: ID; rect: Rect }[] | null = null
   private room: { side: 'left' | 'right'; width: number; place: (rect: Rect | null) => void; insets?: Slot['insets'] } | null = null
 
-  constructor(readonly record: WindowRecord, readonly pageSession: Session) {
+  constructor(readonly record: WindowRecord, readonly pageSession: Session, options?: { bounds?: Rect; fullScreen?: boolean }) {
     const dark = nativeTheme.shouldUseDarkColors
     const kind = frameKind(this.chrome)
     const front = focusedController()
-    this.base = new BaseWindow({ ...windowOptions(kind, dark), ...cascadeFrom(front && !front.base.isFullScreen() ? { kind: front.frame.kind, visual: front.frame.normalVisual() } : null, kind) })
+    const placement = options?.bounds ?? cascadeFrom(front && !front.base.isFullScreen() ? { kind: front.frame.kind, visual: front.frame.normalVisual() } : null, kind)
+    this.base = new BaseWindow({ ...windowOptions(kind, dark), ...placement })
     // Developing the Windows look on a Mac with Windows' frame: our buttons.
     if (process.platform === 'darwin' && kind === 'native') this.base.setWindowButtonVisibility(false)
     this.frame = new Frame(this, kind)
@@ -145,8 +154,8 @@ export class WindowController {
     // A window closed before its interface had loaded: nothing to show.
     this.ui.webContents.once('did-finish-load', () => {
       if (this.base.isDestroyed() || this.base.isVisible()) return
-      // Open browser windows in borderless full screen from the start.
-      if (!this.record.shy && !(process.platform === 'darwin' && !!testEnv('SEARCH_PROBE') && testEnv('SEARCH_SHOW') !== '1')) {
+      // Open browser windows in borderless full screen from the start unless suppressed (e.g. detached window).
+      if (options?.fullScreen !== false && !this.record.shy && !(process.platform === 'darwin' && !!testEnv('SEARCH_PROBE') && testEnv('SEARCH_SHOW') !== '1')) {
         this.frame.setFullScreen(true)
       }
       this.base.show()
@@ -168,9 +177,9 @@ export class WindowController {
     this.base.on('minimize', () => rest(true))
     this.base.on('hide', () => rest(true))
     this.base.on('restore', () => rest(false))
-    this.base.on('show', () => rest(false))
+    this.base.on('show', () => { rest(false); raiseController(this) })
     this.base.on('maximize', () => rest(false))
-    this.base.on('focus', () => rest(false))
+    this.base.on('focus', () => { rest(false); raiseController(this) })
 
     this.layout()
     // The frame is read again first, so the margin is right before the pages move.
@@ -183,6 +192,8 @@ export class WindowController {
     this.base.on('blur', () => this.mark('window'))
     this.base.on('closed', () => {
       controllers.delete(record.id)
+      const zi = zOrder.indexOf(this)
+      if (zi >= 0) zOrder.splice(zi, 1)
       for (const id of this.shown) runtimes.get(id)?.destroy()
       for (const ids of Object.values(record.tabs)) for (const id of ids) runtimes.get(id)?.destroy()
       model.removeWindow(record.id)
@@ -208,6 +219,7 @@ export class WindowController {
       nativeTheme.off('updated', this.onTheme)
     })
     controllers.set(record.id, this)
+    raiseController(this)
   }
 
   private onTheme = () => {
@@ -362,8 +374,8 @@ export class WindowController {
     const want = new Set<ID>()
     for (const id of this.slots.keys()) {
       const tab = model.tabs.get(id)
-      // Only what the model has on screen: the tab in front and its split.
-      if (tab && !tab.empty && model.onScreen(id) && !this.held.has(id)) want.add(id)
+      // Only what the model has on screen in this window: the tab in front and its split.
+      if (tab && !tab.empty && tab.win === this.record.id && model.onScreen(id) && !this.held.has(id)) want.add(id)
     }
     for (const id of [...this.shown]) {
       if (want.has(id)) continue
@@ -378,9 +390,11 @@ export class WindowController {
       if (!watched.has(view.webContents)) {
         watched.add(view.webContents)
         // studio/01 §8.16: a click (or Tab) in a page of a split gives it the keys.
+        // Once per page, so the window is the one holding the tab now (a tab
+        // dragged to another window keeps its page).
         view.webContents.on('focus', () => {
-          const r = this.record
-          if (r.active[r.space] !== id && r.splits.some(s => s.tabs.includes(id))) model.selectTab(r, id)
+          const r = model.windowOf(id)
+          if (r && r.active[r.space] !== id && r.splits.some(s => s.tabs.includes(id))) model.selectTab(r, id)
         })
         for (const f of pageAttached) f(id, view.webContents)
       }
@@ -406,6 +420,15 @@ export class WindowController {
 
   /** The floating video landed: placePages takes the page back. */
   release(id: ID): void { this.held.delete(id) }
+
+  /** Detach a tab's live WebContentsView from this window before moving it to another window. */
+  detachView(id: ID): void {
+    const view = runtimes.get(id)?.view
+    if (view && this.base.contentView.children.includes(view)) this.base.contentView.removeChildView(view)
+    this.shown.delete(id)
+    this.slots.delete(id)
+    if (this.filling === id) { this.filling = null; this.stopGlide() }
+  }
 
   private placeOne(id: ID): void {
     const rt = runtimes.get(id)

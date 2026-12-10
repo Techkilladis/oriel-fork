@@ -1,14 +1,17 @@
 // Tabs, pins, pin folders, groups and spaces: the commands (studio/01 §2,
 // §3, §6, §7, §9). Owned by the tabs module.
 
-import { Menu, clipboard, type MenuItemConstructorOptions } from 'electron'
+import { Menu, clipboard, screen, type MenuItemConstructorOptions } from 'electron'
 import { handle } from '../router'
 import { model, spaceIcons, internalKind, type TabRecord } from '../model/model'
 import { runtimeFor, runtimes } from '../views/tabs'
 import { resolveInput } from '../address'
-import { need, tabRuntime } from '../context'
+import { need, openWindow, tabRuntime } from '../context'
+import { ROOM, frameKind } from '../window/frame'
+import { computeDetachedWindowBounds } from '../window/detachBounds'
+import { classifyDragTarget, findCompatibleDropTarget } from '../window/hitTest'
 import { closeField, fieldShowing, launch, openField, putAway, stayUp } from '../field/commands'
-import type { WindowController } from '../views/window'
+import { controllerFor, zOrderedControllers, type WindowController } from '../views/window'
 import { putToSleep } from './sleep'
 import { focusPageSoon } from './focus'
 
@@ -134,6 +137,73 @@ handle('tab.switch', ({ by }, ctx) => model.switchStep(win(need(ctx)), by))
 handle('tab.switchEnd', ({ cancel }, ctx) => model.switchEnd(win(need(ctx)), cancel))
 handle('tab.group', ({ ids, group }, ctx) => model.moveToGroup(win(need(ctx)), ids, group))
 handle('tab.toSpace', ({ ids, space }, ctx) => model.moveToSpace(win(need(ctx)), ids, space))
+
+const windowHitCandidates = () =>
+  zOrderedControllers().map(c => ({
+    id: c.record.id,
+    shy: !!c.record.shy,
+    // The window you see: a drawn frame's transparent shadow margin isn't it.
+    bounds: c.frame.visual(),
+    visible: c.base.isVisible(),
+    minimized: c.base.isMinimized(),
+  }))
+
+handle('tab.dragTarget', ({ id, screenX, screenY }, ctx) => {
+  const src = need(ctx)
+  const tab = model.tabs.get(id)
+  const count = tab ? model.spaceTabs(src.record, tab.space).length : 0
+  return classifyDragTarget(windowHitCandidates(), src.record.id, { x: screenX, y: screenY }, tab, count)
+})
+
+handle('tab.detach', ({ id, screenX, screenY }, ctx) => {
+  const src = need(ctx)
+  const tab = model.tabs.get(id)
+  if (!tab || tab.win !== src.record.id || tab.pinID || tab.letter) return false
+
+  const hit = findCompatibleDropTarget(
+    windowHitCandidates(),
+    src.record.id,
+    { x: screenX, y: screenY },
+    !!tab.shy,
+  )
+  const targetCtrl = hit ? controllerFor(hit.id) : undefined
+  if (!targetCtrl && model.spaceTabs(src.record, tab.space).length <= 1) return false
+
+  if (targetCtrl) {
+    src.detachView(id)
+    const res = model.detachTab(src.record, id, targetCtrl.record)
+    // Not moved after all: its page goes back where it was.
+    if (!res) { src.placePages(); return false }
+    if (!src.base.isDestroyed()) src.placePages()
+    targetCtrl.placePages()
+    targetCtrl.base.focus()
+    return true
+  }
+
+  const kind = frameKind(src.chrome)
+  const margin = kind === 'drawn' ? ROOM : { top: 0, right: 0, bottom: 0, left: 0 }
+  const isMaxOrFull = src.base.isMaximized() || src.frame.isFullScreen()
+  const sourceSize = isMaxOrFull ? null : src.frame.visual()
+  const workArea = screen.getDisplayNearestPoint({ x: Math.round(screenX), y: Math.round(screenY) }).workArea
+  const bounds = computeDetachedWindowBounds({
+    drop: { x: screenX, y: screenY },
+    workArea,
+    sourceSize: sourceSize ? { width: sourceSize.width, height: sourceSize.height } : null,
+    margin,
+  })
+
+  const dest = openWindow({ shy: !!tab.shy, restore: false, bounds, fullScreen: false })
+  src.detachView(id)
+  const res = model.detachTab(src.record, id, dest.record, true)
+  if (!res) {
+    dest.base.close()
+    src.placePages()
+    return false
+  }
+  src.placePages()
+  dest.placePages()
+  return true
+})
 
 // pins
 

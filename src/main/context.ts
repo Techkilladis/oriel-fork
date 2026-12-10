@@ -1,6 +1,7 @@
 // Helpers every command module uses: the window a command is for, a tab's
 // runtime, opening windows. Owned by the orchestrator.
 
+import type { Rect } from '../shared/state'
 import { model } from './model/model'
 import { controllerFor, focusedController, WindowController } from './views/window'
 import { runtimeFor } from './views/tabs'
@@ -38,10 +39,10 @@ function quiet(c: WindowController): void {
 
 let browserOpened = false
 
-export function openWindow(options: { shy?: boolean; restore?: boolean } = {}): WindowController {
+export function openWindow(options: { shy?: boolean; restore?: boolean; bounds?: Rect; fullScreen?: boolean } = {}): WindowController {
   if (!options.shy) browserOpened = true
   const record = model.newWindow(options)
-  const c = new WindowController(record, pageSessionFor(!!options.shy, record.id))
+  const c = new WindowController(record, pageSessionFor(!!options.shy, record.id), { bounds: options.bounds, fullScreen: options.fullScreen })
   if (quietTests) quiet(c)
   wireKeys(c, c.ui.webContents, false)
   wireKeys(c, c.overlay.webContents, false)
