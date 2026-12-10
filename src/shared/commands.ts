@@ -71,6 +71,7 @@ export interface Commands {
   'focus.setActive': { active: boolean; resetBypass?: boolean; hardBlock?: boolean }
   'focus.setHardBlock': { enabled: boolean }
   'focus.whitelistTab': { tabId: string; whitelisted?: boolean }
+  'focus.tabs': None
   'focus.bypassHardBlock': None
   'focus.bypassBlocker': None
   'focus.checkUrl': { url: string }

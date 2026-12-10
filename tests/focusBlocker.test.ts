@@ -26,8 +26,9 @@ describe('Website Blocker (F3)', () => {
     assert.equal(blocker.isBlockedUrl('https://github.com/'), false)
   })
 
-  it('intercepts only mainFrame navigations and redirects to minimal 10s friction screen', () => {
-    const blocker = createFocusBlocker()
+  it('intercepts only mainFrame navigations and shows a minimal 10s friction screen in the tab', () => {
+    const shown: { id?: number; url: string }[] = []
+    const blocker = createFocusBlocker({ show: (id, url) => shown.push({ id, url }) })
     blocker.reloadBlocklist(['reddit.com'])
     blocker.setActive(true, true)
 
@@ -38,10 +39,13 @@ describe('Website Blocker (F3)', () => {
     // Non-blocked mainFrame is ignored
     assert.equal(blocker.handleBeforeRequest({ url: 'https://github.com/', resourceType: 'mainFrame' }), undefined)
 
-    // Blocked mainFrame redirects to data:text/html friction screen
-    const res = blocker.handleBeforeRequest({ url: 'https://reddit.com/r/typescript', resourceType: 'mainFrame' })
-    assert.ok(res?.redirectURL?.startsWith('data:text/html;charset=utf-8,'))
-    const html = decodeURIComponent(res.redirectURL.slice('data:text/html;charset=utf-8,'.length))
+    // Blocked mainFrame: cancelled (Chromium refuses a redirect to data:), the page loaded into its tab
+    const res = blocker.handleBeforeRequest({ url: 'https://reddit.com/r/typescript', resourceType: 'mainFrame', webContentsId: 7 })
+    assert.deepEqual(res, { cancel: true })
+    assert.equal(shown.length, 1)
+    assert.equal(shown[0].id, 7)
+    assert.ok(shown[0].url.startsWith('data:text/html;charset=utf-8,'))
+    const html = decodeURIComponent(shown[0].url.slice('data:text/html;charset=utf-8,'.length))
     assert.match(html, /You&#39;re in a focus session\. Leave\?|You're in a focus session\. Leave\?/)
     assert.match(html, />10</)
     assert.match(html, /Stay/)
@@ -50,21 +54,25 @@ describe('Website Blocker (F3)', () => {
   })
 
   it('disables blocker when paused, preserves session bypass on resume, and resets bypass on new session', () => {
-    const blocker = createFocusBlocker()
+    const pages: string[] = []
+    let bypasses = 0
+    const blocker = createFocusBlocker({ show: (_id, url) => pages.push(url), onBypass: () => bypasses++ })
     blocker.reloadBlocklist(['reddit.com', '*.youtube.com'])
     blocker.setActive(true, true)
 
-    // First blocked navigation -> friction screen with bypass URL
-    const blocked = blocker.handleBeforeRequest({ url: 'https://reddit.com/r/all', resourceType: 'mainFrame' })
-    assert.ok(blocked?.redirectURL)
-    const html = decodeURIComponent(blocked.redirectURL.slice('data:text/html;charset=utf-8,'.length))
-    const match = html.match(/https:\/\/focus-bypass\.oriel\.local\/[^"']+/)
-    assert.ok(match, 'expected bypass URL in friction screen')
+    // Two blocked tabs before either is left: the first page's Leave still works.
+    const bypassOf = (page: string) =>
+      decodeURIComponent(page.slice('data:text/html;charset=utf-8,'.length)).match(/https:\/\/focus-bypass\.oriel\.local\/[^"']+/)
+    blocker.handleBeforeRequest({ url: 'https://reddit.com/r/all', resourceType: 'mainFrame' })
+    blocker.handleBeforeRequest({ url: 'https://www.youtube.com/watch', resourceType: 'mainFrame' })
+    const match = bypassOf(pages[0])
+    assert.ok(match && bypassOf(pages[1]), 'expected bypass URL in friction screen')
 
     // Navigating to the bypass URL grants the one-time bypass and redirects to target URL
     const bypassed = blocker.handleBeforeRequest({ url: match[0], resourceType: 'mainFrame' })
     assert.deepEqual(bypassed, { redirectURL: 'https://reddit.com/r/all' })
     assert.equal(blocker.isBypassed(), true)
+    assert.equal(bypasses, 1)
 
     // Subsequent navigations in the same session are allowed (one-time bypass used)
     assert.equal(blocker.isBlockedUrl('https://reddit.com/r/all'), false)
@@ -85,16 +93,18 @@ describe('Website Blocker (F3)', () => {
     assert.equal(blocker.isBlockedUrl('https://reddit.com/'), true)
   })
 
-  it('supports direct bypassBlocker() command and Stay redirect to new tab', () => {
-    const blocker = createFocusBlocker()
+  it('supports direct bypassBlocker() command and Stay leaving the friction page', () => {
+    const stayed: (number | undefined)[] = []
+    const blocker = createFocusBlocker({ stay: id => stayed.push(id) })
     blocker.reloadBlocklist(['reddit.com'])
     blocker.setActive(true, true)
 
     assert.equal(blocker.bypassBlocker(), true)
     assert.equal(blocker.isBlockedUrl('https://reddit.com/'), false)
 
-    const stay = blocker.handleBeforeRequest({ url: 'https://focus-stay.oriel.local/', resourceType: 'mainFrame' })
-    assert.deepEqual(stay, { redirectURL: 'oriel://newtab' })
+    const stay = blocker.handleBeforeRequest({ url: 'https://focus-stay.oriel.local/', resourceType: 'mainFrame', webContentsId: 3 })
+    assert.deepEqual(stay, { cancel: true })
+    assert.deepEqual(stayed, [3])
   })
 
   it('notifies onFocusActiveChange on newTabStore timer start, pause, resume, reset, and completion', () => {

@@ -1,17 +1,19 @@
 // Focus Tab backend: preference defaults, session persistence, URL blocking.
 // Owned by the focus module; registers its handlers via router.handle().
 
-import { ipcMain } from 'electron'
+import { ipcMain, webContents } from 'electron'
 import { net } from '../net'
 import { handle, type Context } from '../router'
 import { model } from '../model/model'
 import { addDefaults } from '../../shared/prefs'
 import { readJSON, writeJSON } from '../model/persist'
+import { IPC } from '../../shared/ipc'
 import { allControllers, pageAttached } from '../views/window'
+import { allowPage } from '../settings/internal'
 import { runtimes, type TabRuntime } from '../views/tabs'
 import { createFocusBlocker } from './blocker'
 import { createHardBlockManager, type OverlayStyle, type WhitelistEntry } from './hardBlock'
-import { createMediaTracker } from './mediaTracker'
+import { onTabMediaChange } from './mediaTracker'
 
 // ── Preference defaults ────────────────────────────────────────────────────
 
@@ -41,11 +43,18 @@ export interface FocusSession {
   bypasses: { type: 'hardBlock' | 'websiteBlocker'; at: number }[]
 }
 
+// Read once, then kept here: writeJSON waits 400ms, so the file can be
+// behind what was just saved.
+let sessionCache: FocusSession[] | null = null
+
 export function loadSessions(): FocusSession[] {
-  return readJSON<FocusSession[]>(SESSION_FILE, [])
+  sessionCache ??= readJSON<FocusSession[]>(SESSION_FILE, [], raw =>
+    Array.isArray(raw) ? raw.filter((s): s is FocusSession => !!s && typeof s.id === 'string' && typeof s.startedAt === 'number') : null)
+  return sessionCache
 }
 
 export function saveSessions(sessions: FocusSession[]): void {
+  sessionCache = sessions
   writeJSON(SESSION_FILE, () => sessions)
 }
 
@@ -57,7 +66,31 @@ export function pruneSessions(sessions: FocusSession[], now = Date.now()): Focus
 
 // ── Website blocker (F3) ───────────────────────────────────────────────────
 
-const blocker = createFocusBlocker()
+/** A bypass, for the session history the window's Focus timer keeps. */
+function tellBypass(type: 'hardBlock' | 'websiteBlocker'): void {
+  for (const c of allControllers()) {
+    if (!c.ui.webContents.isDestroyed()) c.ui.webContents.send(IPC.focusBypass, type)
+  }
+}
+
+const liveContents = (id: number | undefined) => {
+  const wc = id === undefined ? undefined : webContents.fromId(id)
+  return wc && !wc.isDestroyed() ? wc : null
+}
+
+const blocker = createFocusBlocker({
+  show: (id, pageUrl) => setImmediate(() => { void liveContents(id)?.loadURL(pageUrl).catch(() => {}) }),
+  stay: id => setImmediate(() => {
+    const wc = liveContents(id)
+    if (!wc) return
+    if (wc.navigationHistory.canGoBack()) { wc.navigationHistory.goBack(); return }
+    // Nothing to go back to: the tab was opened for the blocked site.
+    const rt = [...runtimes.values()].find(r => r.contents === wc)
+    const win = rt ? model.windowOf(rt.id) : undefined
+    if (rt && win) model.close(win, rt.id)
+  }),
+  onBypass: () => tellBypass('websiteBlocker'),
+})
 
 export function reloadBlocklist(): void {
   const raw = model.pref<string[]>('canopy.focusBlocklist') ?? []
@@ -130,13 +163,30 @@ pageAttached.push((tabId, wc) => {
 })
 
 ipcMain.on('focus:hard-block-bypass', () => {
-  if (hardBlock.bypassHardBlock()) syncAllTabOverlays()
+  if (hardBlock.bypassHardBlock()) { tellBypass('hardBlock'); syncAllTabOverlays() }
 })
 
 // ── Router handlers ────────────────────────────────────────────────────────
 
-handle('focus.setActive', (args: { active: boolean; resetBypass?: boolean; hardBlock?: boolean }, _ctx: Context): void => {
+// The interface whose timer turned Focus on: if it goes (its window closed,
+// or reloaded and its timer with it), nothing is left to turn Focus off.
+let owner: Electron.WebContents | null = null
+const ownerGone = (wc: Electron.WebContents) => () => {
+  if (owner !== wc) return
+  owner = null
+  setFocusActive(false)
+}
+const watchedOwners = new WeakSet<Electron.WebContents>()
+
+handle('focus.setActive', (args: { active: boolean; resetBypass?: boolean; hardBlock?: boolean }, ctx: Context): void => {
   setFocusActive(args.active, args.resetBypass, args.hardBlock)
+  const wc = ctx.sender && !ctx.sender.isDestroyed() ? ctx.sender : null
+  owner = args.active ? wc : null
+  if (wc && !watchedOwners.has(wc)) {
+    watchedOwners.add(wc)
+    wc.on('destroyed', ownerGone(wc))
+    wc.on('did-start-navigation', d => { if (d.isMainFrame && !d.isSameDocument) ownerGone(wc)() })
+  }
 })
 
 handle('focus.setHardBlock', (args: { enabled: boolean }, _ctx: Context): void => {
@@ -150,9 +200,20 @@ handle('focus.whitelistTab', (args: { tabId: string; whitelisted?: boolean }, _c
   return { whitelisted, tabs: hardBlock.getWhitelistedTabs() }
 })
 
-handle('focus.bypassHardBlock', (_args: {}, _ctx: Context): { bypassed: boolean } => {
+/** Open web tabs for Settings › Focus, with this session's exemptions. */
+handle('focus.tabs', (_args: {}, _ctx: Context): { tabs: { id: string; title: string; url: string }[]; exempt: string[] } => {
+  const tabs = [...model.tabs.values()]
+    .filter(t => !t.bench && /^https?:/i.test(t.url))
+    .map(t => ({ id: t.id, title: t.title, url: t.url }))
+  return { tabs, exempt: hardBlock.getWhitelistedTabs() }
+})
+
+// Settings › Focus (oriel://settings) only reaches these through window.oriel.
+allowPage('settings', { commands: ['focus.tabs', 'focus.whitelistTab'] })
+
+handle('focus.bypassHardBlock',(_args: {}, _ctx: Context): { bypassed: boolean } => {
   const bypassed = hardBlock.bypassHardBlock()
-  if (bypassed) syncAllTabOverlays()
+  if (bypassed) { tellBypass('hardBlock'); syncAllTabOverlays() }
   return { bypassed }
 })
 
@@ -202,14 +263,10 @@ net.onBeforeRequest('focus-blocker', 350, d => blocker.handleBeforeRequest(d))
 
 // ── Media playback tracking (F1 auto-mute) ─────────────────────────────────
 
-const mediaTracker = createMediaTracker(playing => {
+onTabMediaChange(playing => {
   for (const c of allControllers()) {
     if (!c.ui.webContents.isDestroyed()) {
       c.ui.webContents.send('focus:video-playing', playing)
     }
   }
 })
-
-export function setTabMediaPlaying(wcId: number, playing: boolean): void {
-  mediaTracker.setTabPlaying(wcId, playing)
-}

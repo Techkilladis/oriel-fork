@@ -12,6 +12,7 @@ const IPC = {
   key: 'search:key',
   reading: 'search:reading',
   focusVideoPlaying: 'focus:video-playing',
+  focusBypass: 'focus:bypass',
 }
 
 // The window minimized half a minute: its interface lets its caches go.
@@ -41,6 +42,7 @@ const bridge: Bridge = {
   onKey: listener => on(IPC.key, listener),
   onReading: listener => on(IPC.reading, listener),
   onFocusVideoPlaying: listener => on(IPC.focusVideoPlaying, listener),
+  onFocusBypass: listener => on(IPC.focusBypass, listener),
 }
 
 contextBridge.exposeInMainWorld('search', bridge)

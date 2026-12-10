@@ -59,3 +59,7 @@ export async function refreshFocusSessions(): Promise<void> {
 void refreshFocusSessions()
 
 export const useNewTabRev = () => rev
+
+// Bypasses happen in the main process (hard block overlay, blocked-site page):
+// they go into this window's running session, if it has one.
+if (typeof window !== 'undefined') window.search?.onFocusBypass?.(type => newTabStore.recordBypass(type))

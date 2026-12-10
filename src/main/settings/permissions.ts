@@ -17,7 +17,7 @@ import { need } from '../context'
 import { onPageSession, runtimes } from '../views/tabs'
 import { controllerFor, overlayFree, type WindowController } from '../views/window'
 import { isInternal } from './internal'
-import { markSettings, settingsPart, showPanel, hidePanel } from './slice'
+import { markAllSettings, markSettings, settingsPart, showPanel, hidePanel } from './slice'
 
 const suffix: Record<PermissionKind, string> = { camera: '0', microphone: '1', cameraAndMicrophone: '2', location: 'location', notifications: 'notifications' }
 const titles: Record<PermissionKind, string> = { camera: 'Camera', microphone: 'Microphone', cameraAndMicrophone: 'Camera and microphone together', location: 'Location', notifications: 'Notifications' }
@@ -318,9 +318,11 @@ onPageSession(s => guard(s))
 
 // Settings › Privacy
 
-handle('permission.list', () => savedView())
-handle('permission.set', ({ origin, kind, value }) => { setChoice(value, kind, origin); return savedView() })
-handle('permission.forget', () => { forgetPermissions(); return savedView() })
+// Settings › Privacy (PermissionSites.tsx) reads `saved` as the list; the
+// indicator in the window reads its own view from the settings slice.
+handle('permission.list', () => ({ saved: saved(), notificationsOn: !!model.pref<boolean>('notifications.ask'), titles }))
+handle('permission.set', ({ origin, kind, value }) => { setChoice(value, kind, origin); markAllSettings(); return { saved: saved() } })
+handle('permission.forget', () => { forgetPermissions(); markAllSettings(); return { saved: saved() } })
 
 /** Convert the saved answers array to the nested record the popover expects. */
 function toSavedRecord(saved: SavedPermission[]): PermissionsView['saved'] {

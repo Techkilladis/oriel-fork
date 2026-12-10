@@ -166,9 +166,12 @@ describe('Hard Block Mode (F2)', () => {
     const commands = readFileSync(new URL('../src/shared/commands.ts', import.meta.url), 'utf8')
     const preloadHardBlock = readFileSync(new URL('../src/preload/page/hardBlock.ts', import.meta.url), 'utf8')
 
-    assert.match(focusPage, /setOverlayStyle\('dim'\)/)
-    assert.match(focusPage, /setOverlayStyle\('placeholder'\)/)
-    assert.match(focusPage, /focus\.whitelistTab/)
+    // oriel://settings has window.oriel only: the window store (window.search) isn't there.
+    assert.match(focusPage, /from '\.\/bridge'/)
+    assert.doesNotMatch(focusPage, /lib\/store|newTabInstance/)
+    assert.match(focusPage, /setPref\(KEYS\.overlayStyle, 'dim'\)/)
+    assert.match(focusPage, /setPref\(KEYS\.overlayStyle, 'placeholder'\)/)
+    assert.match(focusPage, /focus\.whitelistTab', tabId, whitelisted:/)
 
     assert.match(harborTimer, /getHardBlockEnabled/)
     assert.match(harborTimer, /setHardBlockEnabled/)

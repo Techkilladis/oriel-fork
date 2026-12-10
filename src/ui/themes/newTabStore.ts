@@ -268,11 +268,6 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     intention: '',
   }
   // Focus tab state (F3, F1, F2, F4, F5, F6)
-  let blocklist: string[] = deps.prefs.get<string[]>(CANOPY_PREF_KEYS.focusBlocklist) ?? []
-  let whitelist: WhitelistEntry[] = deps.prefs.get<WhitelistEntry[]>(CANOPY_PREF_KEYS.focusWhitelist) ?? []
-  let sounds: SoundPreference = deps.prefs.get<SoundPreference>(CANOPY_PREF_KEYS.focusSounds) ?? { soundId: '', volume: 0.5 }
-  let pinnedNotes: { text: string; timestamp: number }[] = deps.prefs.get<{ text: string; timestamp: number }[]>(CANOPY_PREF_KEYS.focusPinnedNotes) ?? []
-  let sessionCount: number = deps.prefs.get<number>(CANOPY_PREF_KEYS.focusSessionCount) ?? 0
   let distractionPadText: string = ''
   let pendingDistractionNote: string | null = null
   let suggestedBreak: 5 | 15 | null = null
@@ -433,7 +428,7 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
     finishSession(true, getTimerDuration())
     completeSessionPad()
     if (timer.mode !== 'break') {
-      sessionCount += 1
+      const sessionCount = getSessionCount() + 1
       deps.prefs.set(CANOPY_PREF_KEYS.focusSessionCount, sessionCount)
       suggestedBreak = sessionCount % 4 === 0 ? 15 : sessionCount % 2 === 0 ? 5 : null
       deps.onFocusActiveChange?.(false)
@@ -531,51 +526,46 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   // ── Focus tab methods (F3, F1, F2, F4, F5, F6) ──────────────────────────
 
   function getBlocklist(): string[] {
-    return blocklist
+    return deps.prefs.get<string[]>(CANOPY_PREF_KEYS.focusBlocklist) ?? []
   }
 
   function setBlocklist(items: string[]): void {
-    blocklist = items
     deps.prefs.set(CANOPY_PREF_KEYS.focusBlocklist, items)
     emit()
   }
 
   function getWhitelist(): WhitelistEntry[] {
-    return whitelist
+    return deps.prefs.get<WhitelistEntry[]>(CANOPY_PREF_KEYS.focusWhitelist) ?? []
   }
 
   function setWhitelist(entries: WhitelistEntry[]): void {
-    whitelist = entries
     deps.prefs.set(CANOPY_PREF_KEYS.focusWhitelist, entries)
     emit()
   }
 
   function getSounds(): SoundPreference {
-    return sounds
+    return deps.prefs.get<SoundPreference>(CANOPY_PREF_KEYS.focusSounds) ?? { soundId: '', volume: 0.5 }
   }
 
   function setSounds(pref: SoundPreference): void {
-    sounds = pref
     deps.prefs.set(CANOPY_PREF_KEYS.focusSounds, pref)
     emit()
   }
 
   function getPinnedNotes(): { text: string; timestamp: number }[] {
-    return pinnedNotes
+    return deps.prefs.get<{ text: string; timestamp: number }[]>(CANOPY_PREF_KEYS.focusPinnedNotes) ?? []
   }
 
   function setPinnedNotes(notes: { text: string; timestamp: number }[]): void {
-    pinnedNotes = notes
     deps.prefs.set(CANOPY_PREF_KEYS.focusPinnedNotes, notes)
     emit()
   }
 
   function getSessionCount(): number {
-    return sessionCount
+    return deps.prefs.get<number>(CANOPY_PREF_KEYS.focusSessionCount) ?? 0
   }
 
   function setSessionCount(count: number): void {
-    sessionCount = count
     deps.prefs.set(CANOPY_PREF_KEYS.focusSessionCount, count)
     emit()
   }
@@ -601,7 +591,7 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   function appendPinnedNote(raw: string): void {
     const text = raw.trim()
     if (!text) return
-    setPinnedNotes([...pinnedNotes, { text, timestamp: now() }])
+    setPinnedNotes([...getPinnedNotes(), { text, timestamp: now() }])
   }
 
   function pinDistractionNote(): void {
@@ -628,6 +618,7 @@ export function createNewTabStore(deps: NewTabStoreDeps) {
   }
 
   function removePinnedNote(index: number): void {
+    const pinnedNotes = getPinnedNotes()
     if (index < 0 || index >= pinnedNotes.length) return
     setPinnedNotes(pinnedNotes.filter((_, i) => i !== index))
   }

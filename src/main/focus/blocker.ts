@@ -8,6 +8,19 @@ export const FOCUS_STAY_URL = 'https://focus-stay.oriel.local/'
 export interface BeforeRequestInput {
   url: string
   resourceType?: string
+  webContentsId?: number
+}
+
+/** What the blocker asks of the browser (focus/index.ts). Chromium refuses a
+ * redirect to a data: page (ERR_UNSAFE_REDIRECT) and Oriel refuses one to
+ * its own pages (settings/internal.ts), so a blocked request is cancelled and
+ * the friction page is loaded into its tab instead. */
+export interface FocusBlockerHooks {
+  show?: (webContentsId: number | undefined, pageUrl: string) => void
+  /** Stay: the tab leaves the friction page. */
+  stay?: (webContentsId: number | undefined) => void
+  /** A one-time bypass was granted (logged in the session history). */
+  onBypass?: () => void
 }
 
 export interface BeforeRequestResult {
@@ -81,12 +94,13 @@ function buildFrictionHtml(bypassUrl: string, stayUrl: string): string {
 </html>`
 }
 
-export function createFocusBlocker() {
+export function createFocusBlocker(hooks: FocusBlockerHooks = {}) {
   let exactDomains = new Set<string>()
   let wildcardDomains = new Set<string>()
   let focusActive = false
   let bypassUsed = false
-  let pendingToken: string | null = null
+  // One per friction page shown: a second blocked tab doesn't void the first's Leave.
+  const pendingTokens = new Set<string>()
 
   function reloadBlocklist(patterns: readonly string[]): void {
     const nextExact = new Set<string>()
@@ -109,7 +123,7 @@ export function createFocusBlocker() {
     focusActive = active
     if (resetBypass) {
       bypassUsed = false
-      pendingToken = null
+      pendingTokens.clear()
     }
   }
 
@@ -124,7 +138,8 @@ export function createFocusBlocker() {
   function bypassBlocker(): boolean {
     if (!focusActive || bypassUsed) return false
     bypassUsed = true
-    pendingToken = null
+    pendingTokens.clear()
+    hooks.onBypass?.()
     return true
   }
 
@@ -147,7 +162,8 @@ export function createFocusBlocker() {
   function handleBeforeRequest(d: BeforeRequestInput): BeforeRequestResult | undefined {
     if (d.resourceType !== 'mainFrame') return undefined
     if (d.url.startsWith(FOCUS_STAY_URL)) {
-      return { redirectURL: 'oriel://newtab' }
+      hooks.stay?.(d.webContentsId)
+      return { cancel: true }
     }
     if (d.url.startsWith(`${FOCUS_BYPASS_ORIGIN}/`)) {
       try {
@@ -157,23 +173,25 @@ export function createFocusBlocker() {
         const targetProto = target ? new URL(target).protocol : ''
         if (
           token &&
-          pendingToken &&
-          token === pendingToken &&
+          pendingTokens.has(token) &&
           target &&
           (targetProto === 'http:' || targetProto === 'https:') &&
           bypassBlocker()
         ) {
           return { redirectURL: target }
         }
-      } catch { /* fall through to new tab */ }
-      return { redirectURL: 'oriel://newtab' }
+      } catch { /* a bad bypass address: stay */ }
+      hooks.stay?.(d.webContentsId)
+      return { cancel: true }
     }
     if (!focusActive || bypassUsed) return undefined
     if (!isBlockedUrl(d.url)) return undefined
-    pendingToken = randomUUID()
-    const bypassUrl = `${FOCUS_BYPASS_ORIGIN}/?token=${encodeURIComponent(pendingToken)}&target=${encodeURIComponent(d.url)}`
+    const token = randomUUID()
+    pendingTokens.add(token)
+    const bypassUrl = `${FOCUS_BYPASS_ORIGIN}/?token=${encodeURIComponent(token)}&target=${encodeURIComponent(d.url)}`
     const html = buildFrictionHtml(bypassUrl, FOCUS_STAY_URL)
-    return { redirectURL: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) }
+    hooks.show?.(d.webContentsId, 'data:text/html;charset=utf-8,' + encodeURIComponent(html))
+    return { cancel: true }
   }
 
   return {

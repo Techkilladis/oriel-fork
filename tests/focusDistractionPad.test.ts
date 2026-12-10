@@ -148,4 +148,20 @@ describe('F6 — Distraction Pad', () => {
     assert.match(tsx, /removePinnedNote/)
     assert.match(tsx, /title=\{formatPinnedTimestamp\(note\.timestamp\)\}/)
   })
+
+  it('reads saved Focus prefs that arrive after the store is made', () => {
+    // The window's store exists before hello() fills state.prefs.
+    const { store, prefsMap } = makeStore()
+    prefsMap.set(CANOPY_PREF_KEYS.focusPinnedNotes, [{ text: 'earlier note', timestamp: 1 }])
+    prefsMap.set(CANOPY_PREF_KEYS.focusSessionCount, 3)
+    prefsMap.set(CANOPY_PREF_KEYS.focusBlocklist, ['*.reddit.com'])
+
+    assert.deepEqual(store.getBlocklist(), ['*.reddit.com'])
+    assert.equal(store.getSessionCount(), 3)
+
+    store.setDistractionPadText('new note')
+    store.pinAllDistractionNotes()
+    const notes = prefsMap.get(CANOPY_PREF_KEYS.focusPinnedNotes) as { text: string }[]
+    assert.deepEqual(notes.map(n => n.text), ['earlier note', 'new note'])
+  })
 })

@@ -74,11 +74,14 @@ describe('First-Run Onboarding (FirstRunSetup) & Release Notes Sign-Off (#49)', 
     assert.deepEqual(runChecks(), [])
   })
 
-  it('publishes clean, user-facing Sunlit Study release notes in release-notes/unreleased.md', () => {
-    const result = validateReleaseNotesFile('release-notes/unreleased.md')
+  // Shipped in 0.1.52: the release moved these notes out of unreleased.md
+  // (scripts/release-helpers.mjs promote-notes), which each release resets.
+  it('published clean, user-facing Sunlit Study release notes in release-notes/v0.1.52.md', () => {
+    const result = validateReleaseNotesFile('release-notes/v0.1.52.md')
     assert.equal(result.ok, true, result.errors.join('; '))
+    assert.equal(validateReleaseNotesFile('release-notes/unreleased.md').ok, true)
 
-    const notes = read('release-notes/unreleased.md')
+    const notes = read('release-notes/v0.1.52.md')
 
     // Summarizes the full Sunlit Study (Linen & Stone) overhaul including Settings, Downloads/History/Archive, Passwords/Error pages, and First-Run Setup
     assert.match(notes, /Linen & Stone/i)

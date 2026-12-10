@@ -3,61 +3,61 @@
 // selectors (Allow / Block / Ask). Only permissions the site has asked for
 // are shown. Owned by the permissions indicator feature.
 
-import { createEffect, Show } from 'solid-js'
+import { createEffect, For, on, onCleanup, Show } from 'solid-js'
 import { state, setState, cmd, activeTab } from '../lib/store'
 import type { PermissionKind } from '../../shared/modules/settings'
 
 /** Permission kinds the backend tracks, in display order. */
 const listedKinds: PermissionKind[] = ['camera', 'microphone', 'location', 'notifications']
 
+/** Saved answers are kept by origin (https://meet.google.com), not by the
+ * tab's registrable domain (tab.site). */
+function originOf(url: string | undefined): string {
+  if (!url || !/^https?:/i.test(url)) return ''
+  try { return new URL(url).origin } catch { return '' }
+}
+
+const currentOrigin = () => originOf(activeTab()?.url)
+const sitePerms = () => {
+  const origin = currentOrigin()
+  return origin ? state.settings?.permissions?.saved?.[origin] : undefined
+}
+
 /** Whether any site has at least one non-'ask' saved permission. */
 function hasPermissions(): boolean {
   const saved = state.settings?.permissions?.saved
   if (!saved) return false
-  for (const origin of Object.keys(saved)) {
-    const kinds = saved[origin]
-    for (const v of Object.values(kinds)) {
-      if (v !== 'ask') return true
-    }
-  }
-  return false
+  return Object.values(saved).some(kinds => Object.values(kinds).some(v => v !== 'ask'))
 }
 
-/** Whether the current tab has any saved non-'ask' permission. */
-function currentSiteHasPermissions(): boolean | undefined {
-  const tab = activeTab()
-  const site = tab?.site ?? ''
-  if (!site) return undefined
-  const saved = state.settings?.permissions?.saved
-  if (!saved || !saved[site]) return undefined
-  for (const v of Object.values(saved[site])) {
-    if (v !== 'ask') return true
-  }
-  return false
-}
+/** Whether the current tab's site has any saved non-'ask' permission. */
+const currentHas = () => Object.values(sitePerms() ?? {}).some(v => v !== 'ask')
+
+const close = () => setState('permissionsPopover', false)
 
 export function PermissionsIndicator() {
-  const visible = () => hasPermissions()
-  const currentHas = () => currentSiteHasPermissions()
+  // Close on navigation or tab switch, not on opening.
+  createEffect(on(() => activeTab()?.url, close, { defer: true }))
 
-  function toggle() {
-    setState('permissionsPopover', !state.permissionsPopover)
-  }
-
-  // Close popover on tab URL change (navigation).
+  // Close on a click anywhere else in the window's interface, or Escape.
   createEffect(() => {
-    const url = activeTab()?.url
-    if (url && state.permissionsPopover) {
-      setState('permissionsPopover', false)
-    }
+    if (!state.permissionsPopover) return
+    const down = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest?.('.permissions-indicator')) close() }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    document.addEventListener('pointerdown', down, true)
+    document.addEventListener('keydown', key, true)
+    onCleanup(() => {
+      document.removeEventListener('pointerdown', down, true)
+      document.removeEventListener('keydown', key, true)
+    })
   })
 
   return (
-    <Show when={visible()}>
+    <Show when={hasPermissions()}>
       <div
         class="permissions-indicator"
         classList={{ active: currentHas() }}
-        onClick={toggle}
+        onClick={() => setState('permissionsPopover', !state.permissionsPopover)}
         title="Site permissions"
       >
         <svg width="14" height="16" viewBox="0 0 14 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -75,62 +75,49 @@ export function PermissionsIndicator() {
 // --- Popover ---
 
 function PermissionsPopover() {
-  const show = () => state.permissionsPopover
-  const perms = state.settings?.permissions
-  const tab = activeTab()
-  const site = tab?.site ?? ''
-  const sitePerms = site ? perms?.saved?.[site] : undefined
-  const titles = perms?.titles
+  const titles = () => state.settings?.permissions?.titles
 
   function handlePermissionChange(kind: PermissionKind, value: string) {
-    if (!site) return
+    const origin = currentOrigin()
+    if (!origin) return
     const boolValue = value === 'allow' ? true : value === 'refuse' ? false : null
-    cmd({
-      do: 'permission.set',
-      origin: site,
-      kind,
-      value: boolValue
-    })
-  }
-
-  // Close on outside click.
-  function handleOutsideClick(e: MouseEvent) {
-    const el = (e.target as HTMLElement).closest('.permissions-indicator')
-    if (!el) setState('permissionsPopover', false)
+    void cmd({ do: 'permission.set', origin, kind, value: boolValue })
   }
 
   return (
-    <Show when={show()}>
-      <div class="permissions-popover" onClick={handleOutsideClick}>
+    <Show when={state.permissionsPopover}>
+      {/* Clicks inside don't reach the indicator's toggle. */}
+      <div class="permissions-popover" onClick={e => e.stopPropagation()}>
         <div class="permissions-popover-header">
           <span class="permissions-popover-site">
-            {site || 'No site selected'}
+            {currentOrigin().replace(/^https?:\/\//, '') || 'No site selected'}
           </span>
         </div>
         <div class="permissions-popover-list">
-          {listedKinds.map(kind => {
-            const value = sitePerms?.[kind]
-            if (!value) return null
-            return (
-              <div class="permissions-popover-row" data-key={kind}>
-                <span class="permissions-popover-label">{titles?.[kind] ?? kind}</span>
-                <select
-                  class="permissions-popover-select"
-                  value={value}
-                  onClick={e => e.stopPropagation()}
-                  onChange={e => handlePermissionChange(kind, e.target.value)}
-                >
-                  <option value="allow">Allow</option>
-                  <option value="refuse">Block</option>
-                  <option value="ask">Ask</option>
-                </select>
-              </div>
-            )
-          })}
-          <Show when={!sitePerms || Object.keys(sitePerms).length === 0}>
+          <For each={listedKinds}>
+            {kind => (
+              <Show when={sitePerms()?.[kind]}>
+                {value => (
+                  <div class="permissions-popover-row" data-key={kind}>
+                    <span class="permissions-popover-label">{titles()?.[kind] ?? kind}</span>
+                    <select
+                      class="permissions-popover-select"
+                      value={value()}
+                      onChange={e => handlePermissionChange(kind, e.currentTarget.value)}
+                    >
+                      <option value="allow">Allow</option>
+                      <option value="refuse">Block</option>
+                      <option value="ask">Ask</option>
+                    </select>
+                  </div>
+                )}
+              </Show>
+            )}
+          </For>
+          <Show when={!sitePerms() || Object.keys(sitePerms()!).length === 0}>
             <div class="permissions-popover-empty">No permissions set for this site</div>
           </Show>
-          <Show when={tab?.shy}>
+          <Show when={activeTab()?.shy}>
             <div class="permissions-popover-private">Permissions aren't saved in private tabs.</div>
           </Show>
         </div>

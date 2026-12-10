@@ -17,3 +17,11 @@ export function createMediaTracker(onChange: (playing: boolean) => void) {
     isPlaying: () => active.size > 0,
   }
 }
+
+/** The tracker every tab page reports to (views/tabs.ts). A leaf module, so
+ * the tab runtimes don't import the Focus module (which needs views/window). */
+const listeners: ((playing: boolean) => void)[] = []
+export const tabMedia = createMediaTracker(playing => { for (const f of listeners) f(playing) })
+export function onTabMediaChange(f: (playing: boolean) => void): void {
+  listeners.push(f)
+}

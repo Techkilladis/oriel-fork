@@ -40,10 +40,6 @@ export const cmd = (c: Parameters<typeof window.search.cmd>[0]) => window.search
 export function connect(): void {
   window.search.onState(apply)
   void window.search.hello().then(p => p && apply(p))
-  // Fetch permissions once on init (site-permissions-indicator).
-  cmd({ do: 'permission.list' } as never).then(result => {
-    if (result) setState('settings', 'permissions', result)
-  })
 }
 
 export const activeTab = () => state.tabs.find(t => t.id === state.activeID) ?? null

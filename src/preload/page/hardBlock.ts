@@ -178,9 +178,16 @@ function mountOverlay(state: HardBlockState): void {
   hostEl = host
 }
 
+// The main process re-sends the state on every prefs change, load event and
+// in-page navigation: an overlay already up for the same state keeps its
+// countdown rather than starting it again (a page retitling itself included).
+let shownKey = ''
 ipcRenderer.on('focus:hard-block', (_e, state: HardBlockState) => {
-  if (state && state.blocked) mountOverlay(state)
-  else removeOverlay()
+  if (!state || !state.blocked) { shownKey = ''; removeOverlay(); return }
+  const key = JSON.stringify([state.style, state.countdownSeconds, state.message])
+  if (active && hostEl?.isConnected && key === shownKey) return
+  shownKey = key
+  mountOverlay(state)
 })
 
 window.addEventListener('pagehide', removeOverlay)
