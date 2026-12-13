@@ -87,7 +87,7 @@ export const removed: Record<string, string> = {
   'pages.bounce': 'Chromium on Windows stretches a page only under a precision touchpad, so it is left out',
   'agents': 'no bridge for coding agents yet (studio/03 §8.2): back with it',
   // The tabs module (studio/08 area B):
-  'profiles.oneWindow': 'no profiles in Oriel yet (Personal alone): back with them',
+  'profiles.oneWindow': 'no profiles in Pane yet (Personal alone): back with them',
 }
 
 /** The Mac's keys as Windows has them (src/main/keys.ts's table). */
@@ -103,7 +103,7 @@ const chords: [string, string][] = [
 ]
 
 const words: [RegExp, string][] = [
-  [/\bSearch\b(?! with| a site| Tabs)/g, 'Oriel'],
+  [/\bSearch\b(?! with| a site| Tabs)/g, 'Pane'],
   [/\bthis Mac\b/g, 'this PC'], [/\byour Mac\b/g, 'your PC'], [/\bthe Mac\b/g, 'Windows'], [/\bMac's\b/g, "PC's"],
 ]
 
@@ -117,17 +117,17 @@ export function windowsText(s: string): string {
 
 /** Rows rewritten for Windows where a word swap isn't enough. */
 const overrides: Record<string, Partial<Item>> = {
-  'general.default': { detail: 'Make Oriel the browser Outlook, Slack and the rest send links to' },
+  'general.default': { detail: 'Make Pane the browser Outlook, Slack and the rest send links to' },
   // Search 1.0.22's row; Oriel has no File menu: the command is in Settings › Keyboard & Mouse, to give it a key.
   'general.exportSpaces': {
-    more: "A bookmarks file any browser imports, a folder per space with its pins and folders and its open tabs in a folder of their own; or Oriel's own spaces file, which keeps colours and icons and comes back in through Bring Things Over › File…, in Oriel or in Search on a Mac. Export Spaces… can be given a key in Settings › Keyboard & Mouse.",
+    more: "A bookmarks file any browser imports, a folder per space with its pins and folders and its open tabs in a folder of their own; or Pane's own spaces file, which keeps colours and icons and comes back in through Bring Things Over › File…, in Pane or in Search on a Mac. Export Spaces… can be given a key in Settings › Keyboard & Mouse.",
   },
   // Alt+F4 is how Windows quits a program (settings/quit.ts).
-  'quit.confirm': { detail: 'Ask before Alt+F4 or Quit Oriel closes the browser', words: ['quit', 'alt f4', 'ctrl shift q', 'close'] },
+  'quit.confirm': { detail: 'Ask before Alt+F4 or Quit Pane closes the browser', words: ['quit', 'alt f4', 'ctrl shift q', 'close'] },
   'mail.default': { more: 'Windows asks you to choose it in Settings › Apps › Default apps. Pick another app there to undo it.' },
   'sync': {
     title: 'Sync with your other computers',
-    more: 'Choose a folder your computers share, in OneDrive or Dropbox for example, and turn this on with the same folder in Oriel, or in Search on a Mac, on each one. Each profile syncs on its own. Never your history, passwords, cookies, sign-ins or open tabs. No account and no server: only small files in that folder.',
+    more: 'Choose a folder your computers share, in OneDrive or Dropbox for example, and turn this on with the same folder in Pane, or in Search on a Mac, on each one. Each profile syncs on its own. Never your history, passwords, cookies, sign-ins or open tabs. No account and no server: only small files in that folder.',
   },
   'sidebar.slides': { more: 'With Animation effects off in Windows Settings › Accessibility › Visual effects, the column fades in and out instead. With Reduce animations on, it comes and goes at once.' },
   'sidebar.narrowIcons': { detail: 'Pulled narrower than 200 pixels, the sidebar becomes a strip of site icons and its buttons' },
@@ -137,7 +137,7 @@ const overrides: Record<string, Partial<Item>> = {
     detail: 'Simpler motion on battery; idle tabs sleep sooner with Energy Saver on',
     more: 'With Energy Saver on, or on battery. Pages are left as they are.',
   },
-  'motion.instant': { more: 'For Oriel alone, whatever Animation effects in Windows Settings says. The tab Ctrl+1 to Ctrl+9 picks is lit at once, and the page shows at once.' },
+  'motion.instant': { more: 'For Pane alone, whatever Animation effects in Windows Settings says. The tab Ctrl+1 to Ctrl+9 picks is lit at once, and the page shows at once.' },
   // One switch (studio/06 §1.5 #78): the Mac's choice between Search's window
   // and macOS's picture in picture is gone, one floating video is left. The
   // row keeps the Mac's id and place in index.json; its key is float.enabled.
@@ -166,14 +166,14 @@ const overrides: Record<string, Partial<Item>> = {
   'passwords.fill.prove': {
     title: 'Ask for Windows Hello before filling',
     detail: 'Or your PIN, before a saved password goes into a page',
-    more: "Once you've said yes, Oriel doesn't ask again for a minute, until your PC sleeps or locks. Extensions ask in their own way.",
+    more: "Once you've said yes, Pane doesn't ask again for a minute, until your PC sleeps or locks. Extensions ask in their own way.",
   },
   'passkeys': { detail: 'Windows Hello or a passkey on your phone, on sites that offer one' },
   'notifications.ask': { detail: "Only a site you allow reaches Windows' notifications" },
   'links.optionSplit': { more: 'Off, Alt-click follows the link as a click does. In Chrome it downloads the link instead.' },
   'autoscroll': { detail: 'Click the wheel, then move the mouse to scroll, as in Chrome' },
   // Chromium's own glide, read as each page is made (pages/smooth.ts).
-  'wheel.smooth': { more: 'New tabs follow at once, tabs already open once Oriel restarts. A touchpad is left as it is, and a page still gets each notch as it comes. With Animation effects off in Windows Settings › Accessibility › Visual effects, a notch moves the page at once, as in Chrome.' },
+  'wheel.smooth': { more: 'New tabs follow at once, tabs already open once Pane restarts. A touchpad is left as it is, and a page still gets each notch as it comes. With Animation effects off in Windows Settings › Accessibility › Visual effects, a notch moves the page at once, as in Chrome.' },
   // The tabs module (studio/08 area B): Oriel has no View menu, and no site card yet.
   'note.panel': { detail: 'Always there: right-click a tab › Open in Side Panel' },
   // Split View (studio/01 §8): holding Shift while carrying a tab onto another is the way in from the tab list.
@@ -189,7 +189,7 @@ const overrides: Record<string, Partial<Item>> = {
     detail: 'As in Safari, sites inside others get no cookies. Private tabs keep it on',
     more: "On, a site inside another (a tracker's frame, a share button, an ad) is sent no cookies and keeps none, from its requests or its scripts, so it can't follow you from one site to the next; what it stores is kept apart for each site you visit. A sign-in inside another site (a comment box, a video player) may ask again. Off, as in Chrome, sites inside others get their cookies.",
   },
-  'mail.webmail': { more: "Email (mailto:) links clicked in a page open the webmail's new message in a tab beside it, with the address, subject and text filled in. From a private tab too, in an ordinary tab, where you're signed in. Links from other apps go there once Oriel opens email links." },
+  'mail.webmail': { more: "Email (mailto:) links clicked in a page open the webmail's new message in a tab beside it, with the address, subject and text filled in. From a private tab too, in an ordinary tab, where you're signed in. Links from other apps go there once Pane opens email links." },
   'launcher.on': { detail: "A key of your own raises it over the app you're in, as the Start menu's search does" },
   'bench': { detail: 'A local pipe for testing; its tabs never take over' },
   'autocorrect': { detail: 'Now in Edit › Spelling and Grammar' },
@@ -200,7 +200,7 @@ const overrides: Record<string, Partial<Item>> = {
 
 const keep = (title: string) => title // titles keep their words when an override leaves them
 
-/** Rows Oriel has and Search doesn't, each right after the row it names. */
+/** Rows Pane has and Search doesn't, each right after the row it names. */
 const added: (Item & { after: string })[] = [
   {
     id: 'downloads.peek', group: 'downloads', icon: 'arrow.down.circle', after: 'downloads.open',
@@ -220,9 +220,9 @@ const added: (Item & { after: string })[] = [
   },
   {
     id: 'privacy.clearOnQuit', group: 'clear', icon: 'trash', after: 'clear.cache',
-    title: 'Clear all data when Oriel quits',
+    title: 'Clear all data when Pane quits',
     detail: 'Cookies, passwords, history, the cache and the tabs it would bring back are erased each time you quit',
-    more: 'Asks first when you turn it on. Bookmarks, pins, spaces, Settings and downloaded files stay. If Oriel is closed without quitting (a crash, the power going), the next launch erases first.',
+    more: 'Asks first when you turn it on. Bookmarks, pins, spaces, Settings and downloaded files stay. If Pane is closed without quitting (a crash, the power going), the next launch erases first.',
     keys: ['privacy.clearOnQuit'],
     words: ['clear', 'delete', 'erase', 'wipe', 'cookies', 'passwords', 'history', 'quit', 'close', 'private', 'forget', 'everything'],
   },
@@ -276,8 +276,8 @@ const added: (Item & { after: string })[] = [
   {
     id: 'pages.scrollbars', group: 'pages', icon: 'arrow.up.and.down', after: 'pages.allowCopy',
     title: 'Scroll bars',
-    detail: "Oriel's: thin, rounded and quiet, the same on every site. Windows' own: the system's, with arrows",
-    more: "Oriel's replace the scroll bars a site draws for itself too. Pages already open change at once.",
+    detail: "Pane's: thin, rounded and quiet, the same on every site. Windows' own: the system's, with arrows",
+    more: "Pane's replace the scroll bars a site draws for itself too. Pages already open change at once.",
     keys: ['pages.scrollbars'],
     words: ['scroll', 'scrollbar', 'scroll bar', 'thin', 'stock', 'native', 'windows', 'arrows'],
   },
@@ -285,7 +285,7 @@ const added: (Item & { after: string })[] = [
   {
     id: 'text.scale', group: 'theme', icon: 'textformat.size', after: 'look',
     title: 'Text size',
-    detail: "Oriel's own text, bigger: tabs, menus, Settings, What's New and the other Oriel pages",
+    detail: "Pane's own text, bigger: tabs, menus, Settings, What's New and the other Pane pages",
     more: 'Websites keep their own size: Ctrl and + makes a page bigger.',
     keys: ['text.scale'],
     words: ['text size', 'font size', 'bigger text', 'larger text', 'font', 'read', 'accessibility', 'zoom'],

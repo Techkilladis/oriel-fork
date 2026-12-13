@@ -19,3 +19,10 @@ __pycache__/
 
 # uBlock Origin lists fetched for the bundled snapshot (scripts/build.mjs)
 build/blocker/
+
+# Playwright visual test artifacts
+tests/playwright/screenshots/
+playwright-report/
+test-results/
+
+.superdesign/tmp/

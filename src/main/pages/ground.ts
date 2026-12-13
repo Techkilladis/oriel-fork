@@ -13,7 +13,7 @@
 import { ipcMain, nativeTheme, type WebContents, type WebContentsView } from 'electron'
 
 /** The page card's ground in the dark (tokens.css, Linen & Stone Night --ground). */
-export const DARK_GROUND = '#151917'
+export const DARK_GROUND = '#080608'
 const WHITE = '#FFFFFF'
 
 /** Pages not painted yet, with the view whose ground waits for them. */

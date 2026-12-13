@@ -20,14 +20,18 @@
     "check": "npm run typecheck && node scripts/build.mjs --offline && npm test",
     "dist": "node scripts/build.mjs --release && electron-builder --win --x64",
     "licenses": "node scripts/licenses.mjs",
-    "icon": "node scripts/make-icon.mjs"
+    "icon": "node scripts/make-icon.mjs",
+    "test:smoke": "npx playwright test smoke",
+    "test:visual": "npx playwright test visual",
+    "test:visual:baseline": "npx playwright test visual --update-snapshots"
   },
   "engines": {
     "node": ">=24"
   },
   "dependencies": {
     "@browsermt/bergamot-translator": "0.4.9",
-    "@fontsource-variable/plus-jakarta-sans": "5.3.0",
+    "@fontsource-variable/inter": "5.3.1",
+    "@fontsource/roboto-mono": "5.3.1",
     "@ghostery/adblocker": "2.20.3",
     "eld": "2.1.1",
     "electron-chrome-extensions": "4.10.0",
@@ -39,11 +43,13 @@
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",
+    "@playwright/test": "^1.65.2",
     "@types/node": "26.6.6",
     "electron": "45.4.1",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
     "oxlint": "^1.96.0",
+    "playwright": "^1.65.2",
     "tsrs": "^7.1.0-beta.tsrs9",
     "typescript": "7.0.2",
     "vite": "8.3.8",
@@ -64,7 +70,7 @@
       "package.json",
       "!**/*.map",
       "!**/node_modules/{solid-js,seroval,seroval-plugins,csstype,tldts,tldts-core,tldts-experimental,electron-updater,builder-util-runtime,fs-extra,graceful-fs,jsonfile,universalify,js-yaml,argparse,lazy-val,lodash.escaperegexp,lodash.isequal,semver,sax,tiny-typed-emitter}/**",
-      "!**/node_modules/{@fontsource-variable,@ghostery,@remusao,@types}/**",
+      "!**/node_modules/{@fontsource-variable,@fontsource,@ghostery,@remusao,@types}/**",
       "!**/node_modules/eld/src/ngrams/{large,medium,extrasmall}.js",
       "!**/node_modules/**/{README.md,CHANGELOG.md,*.d.ts}"
     ],

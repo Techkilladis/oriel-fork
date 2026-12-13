@@ -70,7 +70,7 @@ export function frameKind(chrome: 'windows' | 'mac'): FrameKind {
   return model.pref<boolean>('window.nativeFrame') ? 'native' : 'drawn'
 }
 
-export function frameColour(dark: boolean): string { return dark ? '#1B201E' : '#ECE7DD' }
+export function frameColour(dark: boolean): string { return dark ? '#030003' : '#F2F2F4' }
 
 export function windowOptions(kind: FrameKind, dark: boolean): BaseWindowConstructorOptions {
   const frame = frameColour(dark)
@@ -105,7 +105,7 @@ export function windowOptions(kind: FrameKind, dark: boolean): BaseWindowConstru
 }
 
 export function overlayColours(dark: boolean) {
-  return { color: frameColour(dark), symbolColor: dark ? '#EEECE5' : '#1E2421', height: CAPTION.height }
+  return { color: frameColour(dark), symbolColor: dark ? '#F5F4F5' : '#0B0B0C', height: CAPTION.height }
 }
 
 /** studio/01 §1.3: a new window takes the front window's size, 22 down and

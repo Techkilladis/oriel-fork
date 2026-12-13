@@ -110,7 +110,7 @@ const measure = (() => {
     if (cache.has(text)) return cache.get(text)!
     ctx ??= document.createElement('canvas').getContext('2d')
     if (!ctx) return text.length * 7
-    ctx.font = '500 12.5px "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'
+    ctx.font = '500 13px "Inter Variable", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif'
     const w = Math.ceil(ctx.measureText(text).width)
     cache.set(text, w)
     return w

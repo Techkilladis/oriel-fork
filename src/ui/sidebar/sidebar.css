@@ -379,3 +379,113 @@
   position: absolute; opacity: 0; pointer-events: none; transition: opacity var(--dur-glide) var(--ease-glide); }
 .row.addressing .body > .mark { left: 10px; }
 .row.addressing .body > .titles { right: 10px; }
+
+/* ── Obsidian (DESIGN.md, design/obsidian/00-new-tab-overview.html) ───────────
+   The column is a panel inset by the card's gap: --rail, a hairline, radius 18;
+   the brand, the address chip, PINNED tiles and TODAY rows inside it. */
+.sidebar { --title: 14px; --row-h: 36px; --mark-s: 16px; padding: var(--card-gap); }
+.sidebar::before { content: ""; position: absolute; inset: var(--card-gap); z-index: -1; pointer-events: none;
+  background: var(--rail); border: 1px solid var(--hairline); border-radius: var(--radius-xl); }
+.wash { display: none; }
+.group-wash, .line.wash { display: none; }
+
+/* the band: the brand, the column's own buttons */
+.band { height: 52px; padding: 8px 10px 0 12px; }
+.sidebar.icons .band { height: 52px; padding: 8px 0 0; justify-content: center; }
+.brand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding-left: 2px; }
+.brand.compact { flex: none; padding: 0; }
+.brand-mark { width: 20px; height: 20px; border-radius: 5px; flex: none; -webkit-user-drag: none; }
+.brand-name { flex: 1; min-width: 0; font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.6px; color: var(--ink); white-space: nowrap; }
+.brand .fold-door { margin-left: auto; }
+.door { color: var(--faint); }
+@media (hover: hover) and (pointer: fine) {
+  .door:not(:disabled):hover { background: var(--raised-hover); color: var(--ink); }
+}
+
+/* the address chip, a search glyph before it */
+.address-room { padding: 8px 12px 16px; }
+.address-room .address-line { height: 36px; padding: 0 12px 0 34px; border-radius: var(--radius-lg); background: var(--raised); box-shadow: inset 0 0 0 1px var(--hairline);
+  font-size: var(--fs-small); color: var(--dim); }
+.address-room .address-line::before { content: ""; position: absolute; left: 13px; top: 50%; width: 13px; height: 13px; margin-top: -6.5px; background: var(--faint);
+  -webkit-mask: var(--glyph-search) center / contain no-repeat; mask: var(--glyph-search) center / contain no-repeat; }
+.sidebar { --glyph-search: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.6%22 stroke-linecap=%22round%22%3E%3Ccircle cx=%227%22 cy=%227%22 r=%224.6%22/%3E%3Cpath d=%22m10.6 10.6 3 3%22/%3E%3C/svg%3E"); }
+.address-room .address-line.editing::before { display: none; }
+.address-room .address-line:hover, .address-room .address-line.editing { background: var(--raised-hover); }
+.address-room .address-line .address-text, .address-room .address-line.empty .address-text { color: var(--dim); }
+
+/* the section labels: mono, uppercase */
+.side-label { flex: none; padding: 0 20px 10px; font-family: var(--font-mono); font-size: var(--fs-label); line-height: 16px; letter-spacing: .6px; text-transform: uppercase; color: var(--dim); }
+.side-body > .side-label { padding: 0 8px 10px; }
+
+/* the body: the panel's padding */
+.side-body { padding: 0 12px; }
+
+/* the pinned tiles: 52 high, the site's icon over its name */
+.pins { margin-bottom: 20px !important; }
+.square .ground { background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--card-edge); }
+.square:hover .ground { background: var(--raised-hover); }
+.square.live .ground { background: var(--raised); box-shadow: inset 0 0 0 1px var(--hairline-strong); }
+.square { grid-template-rows: auto auto; align-content: center; row-gap: 4px; }
+.square .glyph { color: var(--ink); }
+.pin-name { position: relative; max-width: calc(100% - 10px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 13px; color: var(--muted); }
+.square.live .pin-name { color: var(--ink); }
+.pin-letter { color: var(--ink); }
+
+/* the rows: 36, radius 12; at rest dim, the live one on the control ground with its hairline */
+.row, .row .ground { border-radius: var(--row-radius); }
+.row .body { gap: 10px; padding: 0 10px; }
+.title { color: var(--dim); }
+.row:hover .ground { background: var(--hover); }
+.row:hover .title { color: var(--muted); }
+.row.live .ground { background: var(--raised); box-shadow: inset 0 0 0 1px var(--card-edge); }
+.row.live .title { color: var(--ink); font-weight: 400; }
+.live-pill { border-radius: var(--row-radius); background: var(--raised); box-shadow: inset 0 0 0 1px var(--card-edge); }
+.live-pill.on-square { background: var(--raised); }
+.row .tab-dot { display: none; }
+.row .x { width: 32px; }
+.row.live .x { opacity: 1; pointer-events: auto; }
+.row.live.closable:not(.status) .body { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 42px), transparent calc(100% - 26px)); mask-image: linear-gradient(to right, #000 calc(100% - 42px), transparent calc(100% - 26px)); }
+.x .disc { width: 20px; height: 20px; border-radius: 6px; background: transparent; color: var(--faint); }
+.x:hover .disc { background: var(--raised-hover); color: var(--ink); }
+.mark .letter { background: var(--raised); color: var(--muted); }
+
+/* a group: its dot, its name, a chevron; its tabs indented on a hairline */
+.group-heading { gap: 8px; padding: 0 10px; font-size: 12px; color: var(--muted); }
+.group-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.group-heading .fold-mark { opacity: 1; color: var(--faint); }
+.line.in-group .row::before { content: ""; position: absolute; left: -1px; top: -2px; bottom: -2px; width: 1px; background: var(--hairline); }
+.line.in-group .row, .line.in-group .row .ground { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+
+/* New tab */
+.quiet { gap: 10px; padding-left: 10px; color: var(--muted); }
+.quiet:hover { color: var(--ink); background: var(--hover); }
+.quiet-icon { width: 16px; }
+
+/* the foot: a hairline, the space's switcher, the doors */
+.foot { height: 56px; margin: 0 12px; padding: 12px 2px 8px; border-top: 1px solid var(--hairline); gap: 2px; }
+.foot.vertical { margin: 0; border-top: 0; }
+.foot > .space-dot { order: 0; margin-right: auto; }
+.space-dot { width: auto; min-width: var(--door); height: 32px; padding: 0 8px 0 6px; display: inline-flex; align-items: center; gap: 8px; border-radius: 10px; color: var(--ink); }
+.space-dot .dot-clip { position: relative; inset: auto; width: 20px; height: 20px; flex: none; border-radius: 6px; background: var(--accent-wash); color: var(--accent-text); }
+.space-dot.tinted { background: transparent; color: var(--ink); }
+.space-dot.tinted .dot-clip { background: var(--tint-wash); color: var(--tint); }
+.space-dot:hover, .space-dot.tinted:hover { background: var(--raised-hover); color: var(--ink); }
+.space-label { font-size: 13px; font-weight: 500; white-space: nowrap; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.space-chevrons { color: var(--faint); flex: none; }
+.foot.vertical .space-dot { padding: 0; width: var(--door); justify-content: center; }
+.foot.vertical .space-label, .foot.vertical .space-chevrons { display: none; }
+
+/* the column of icons */
+.sidebar.icons .side-body { padding: 0 calc(var(--card-gap) / 2); align-items: center; }
+.tile .ground { border-radius: var(--radius-lg); }
+.tile.live .ground { background: var(--raised); box-shadow: inset 0 0 0 1px var(--card-edge); }
+.grip { right: calc(var(--card-gap) - 6px); }
+.sidebar.right .grip { left: calc(var(--card-gap) - 6px); right: auto; }
+.empty-mark { width: 16px; height: 16px; flex: none; display: grid; place-items: center; color: var(--faint); }
+.row.live .empty-mark { color: var(--muted); }
+.foot:empty { height: 12px; border-top: 0; padding: 0; }
+
+/* Obsidian: the folded column comes out as the same panel, floating with the plate shadow. */
+.fold-out { background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.fold-out .sidebar::before { box-shadow: var(--shadow-lg); }
+.fold-out.top { background: var(--frame); border-bottom: 1px solid var(--hairline); }

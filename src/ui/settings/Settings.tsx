@@ -13,7 +13,7 @@ import { announce, call, onUpdate, said } from './bridge'
 import { blocks, find, groupOf, groups, groupsOf, itemOf, items, itemsIn, pageNamed, pageOf, pageOfItem, pages, type Item, type PageID } from './catalog'
 import { Always, Card, GroupBlock, Hunt, Line, Menu, Nothing, Pictures, Pill, Segmented, SettingRow, Steps, Switch, Ticks } from './controls'
 import { Symbol } from './symbols'
-import { ButtonsPicture, CardPicture, LayoutPicture, LookPicture } from './pictures'
+import { ButtonsPicture, CardPicture, LayoutPicture, LookPicture, WallPicture } from './pictures'
 import { PermissionSites, PopupSites } from './PermissionSites'
 import { MENU_DEFAULT, MENU_KEY } from '../../shared/modules/translate'
 import {
@@ -285,8 +285,34 @@ function control(i: Item): JSX.Element {
     case 'window.buttons': return <Pictures value={p<string>('window.buttons') === 'classic' ? 'classic' : 'inline'} set={v => void set('window.buttons', v)}
       options={[['inline', 'Inline', () => <ButtonsPicture style="inline" />], ['classic', 'Classic', () => <ButtonsPicture style="classic" />]]} />
     // Appearance
-    case 'look': return <Pictures value={p<string>('look') ?? 'system'} set={v => void set('look', v)}
-      options={[['light', 'Light', () => <LookPicture look="light" />], ['dark', 'Dark', () => <LookPicture look="dark" />], ['system', 'Auto', () => <LookPicture look="system" />]]} />
+    // Obsidian and Graphite are the dark look's two grounds (canopy.palette); Light the light look; Auto follows Windows.
+    case 'look': {
+      const chosen = () => { const l = p<string>('look') ?? 'dark'; return l === 'light' || l === 'system' ? l : p<string>('canopy.palette') === 'graphite' ? 'graphite' : 'obsidian' }
+      const pick = (v: string) => { if (v === 'obsidian' || v === 'graphite') { void set('canopy.palette', v); void set('look', 'dark') } else void set('look', v) }
+      return <Pictures value={chosen()} set={pick}
+        options={[['obsidian', 'Obsidian', () => <LookPicture look="dark" />], ['graphite', 'Graphite', () => <LookPicture look="graphite" />], ['light', 'Light', () => <LookPicture look="light" />], ['system', 'Auto', () => <LookPicture look="system" />]]} />
+    }
+    // The New Tab's optional picture (themes/HarborHome.tsx): under a solid veil of the page's ground.
+    // "Your image" is the Image home theme's picture (Settings › Themes).
+    case 'newtab.wallpaper': {
+      const chosen = () => p<string>('newtab.wallpaper') ?? 'none'
+      const pick = (v: string) => { void set('newtab.wallpaper', v); void set('home.theme', v === 'image' ? 'image' : 'off') }
+      const dim = () => { const d = Number(p<number>('newtab.wallpaperDim')); return Number.isFinite(d) ? d : 0.78 }
+      return (
+        <div class="st-wall">
+          <Pictures value={chosen()} set={pick}
+            options={[['none', 'None', () => <WallPicture kind="none" />], ['night', 'Night study', () => <WallPicture kind="night" />], ['grain', 'Grain', () => <WallPicture kind="grain" />], ['image', 'Your image', () => <WallPicture kind="image" />]]} />
+          <Show when={chosen() !== 'none'}>
+            <label class="st-wall-dim">
+              <span>Dim wallpaper</span>
+              <input type="range" class="st-slider" min="0.4" max="0.95" step="0.01" value={dim()} aria-label="Dim wallpaper"
+                onInput={e => void set('newtab.wallpaperDim', Number(e.currentTarget.value))} />
+              <span class="st-wall-n">{Math.round(dim() * 100)}%</span>
+            </label>
+          </Show>
+        </div>
+      )
+    }
     case 'tabs.layout': return <Pictures value={merged<string>('tabs.layout')} set={v => void set('tabs.layout', v)}
       options={(['top', 'left', 'right', 'icons'] as const).map(l => [l, { top: 'Top', left: 'Left', right: 'Right', icons: 'Icons only' }[l], () => <LayoutPicture layout={l} />])} />
     case 'layout.cards': return <Pictures value={p<boolean>('layout.cards') !== false} set={v => void set('layout.cards', v)}

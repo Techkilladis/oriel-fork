@@ -158,8 +158,8 @@ function trackPage(wc: WebContents): void {
 
 function pageTheme(): { look: string; palette: string } {
   return {
-    look: model.pref<string>('look') || 'system',
-    palette: model.pref<string>('canopy.palette') || 'linen',
+    look: model.pref<string>('look') || 'dark',
+    palette: model.pref<string>('canopy.palette') || 'obsidian',
   }
 }
 

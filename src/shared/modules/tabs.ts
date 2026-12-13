@@ -116,7 +116,7 @@ declare module '../state' {
     picked?: ID[]
     /** ⇧⌘T's title, "Reopen Closed Tab" or "Reopen 3 Closed Tabs", and
      * History › Recently Closed (§9.17). */
-    reopen?: { title: string; can: boolean; recent: { id: ID; title: string; url: string }[] }
+    reopen?: { title: string; can: boolean; recent: { id: ID; title: string; url: string; at?: number; favicon?: string }[] }
     /** ⌃Tab's cards while ⌃ is held, the picked one at `index` (§3.25). */
     switcher?: { cards: ID[]; index: number } | null
     /** Spaces on (Settings › Spaces & Pins › Spaces, §7.1). */

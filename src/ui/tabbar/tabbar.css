@@ -162,3 +162,11 @@
 /* A private tab's eye, before its title. */
 .strip-tab .sign { margin-right: 5px; }
 .strip-tab.live .sign { color: var(--ink); }
+
+/* Obsidian (DESIGN.md): the strip on the window's ground, tabs as pills of radius 10, the live one raised with its edge. */
+.tabbar { background: var(--frame); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.strip-tab, .strip-tab .ground { border-radius: var(--radius-btn); }
+.strip-tab { height: 32px; }
+.strip-tab:hover .ground { background: var(--hover); }
+.strip-tab:not(.titled) .ground { background: var(--card-solid); }
+.strip-tab.live .ground { background: var(--raised); box-shadow: inset 0 0 0 1px var(--card-edge); }

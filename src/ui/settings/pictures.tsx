@@ -1,3 +1,4 @@
+import nightStudy from '../themes/assets/sunlit-night.jpg'
 // The small pictures of Appearance's choices: a window in miniature drawn in
 // the look itself (Settings.swift:1390-1535, LayoutPicture, CardPicture,
 // LookPicture). 76 × 50, in CSS boxes of the Mac's sizes.
@@ -55,11 +56,11 @@ export function CardPicture(p: { card: boolean }) {
 }
 
 /** Drawn in the look itself, not the one Oriel is in now; Auto is both halves. */
-export function LookPicture(p: { look: 'light' | 'dark' | 'system' }) {
-  const win = (dark: boolean) => {
-    const ground = dark ? '#151917' : '#F6F3EC'
-    const wash = dark ? '#1B201E' : '#ECE7DD'
-    const i = (a: number) => (dark ? `rgba(238,236,229,${a})` : `rgba(30,36,33,${a})`)
+export function LookPicture(p: { look: 'light' | 'dark' | 'graphite' | 'system' }) {
+  const win = (dark: boolean, graphite = false) => {
+    const ground = graphite ? '#1D1D20' : dark ? '#080608' : '#FFFFFF'
+    const wash = graphite ? '#18181A' : dark ? '#030003' : '#F2F2F4'
+    const i = (a: number) => (dark ? `rgba(255, 255, 255,${a})` : `rgba(11, 11, 12,${a})`)
     return (
       <span class="mini mini-row" style={{ background: wash }}>
         <span class="mini-column" style={{ width: '16px', 'padding-top': '8px' }}>{cap(14, 3.5, i(0.55))}{cap(14, 3.5, i(0.2))}</span>
@@ -67,7 +68,7 @@ export function LookPicture(p: { look: 'light' | 'dark' | 'system' }) {
       </span>
     )
   }
-  if (p.look !== 'system') return win(p.look === 'dark')
+  if (p.look !== 'system') return win(p.look !== 'light', p.look === 'graphite')
   return (
     <span class="mini-auto">
       {win(false)}
@@ -115,6 +116,21 @@ export function ButtonsPicture(p: { style: 'inline' | 'classic' }) {
         </span>
       )}
       <span style={{ position: 'absolute', left: '23px', right: '3px', top: `${top}px`, bottom: '-4px', 'border-radius': '4px', background: 'var(--ground)', 'box-shadow': '0 .5px 3px rgba(0,0,0,.12)' }} />
+    </span>
+  )
+}
+
+/** The New Tab wallpaper choices (Settings › Appearance): the page's ground, the night study and grain under their veil, and a picture of your own. */
+export function WallPicture(p: { kind: 'none' | 'night' | 'grain' | 'image' }) {
+  const style = {
+    none: { background: 'var(--ground)' },
+    night: { background: `linear-gradient(rgb(8 6 8 / .45), rgb(8 6 8 / .45)), url("${nightStudy}") center / cover`, filter: 'grayscale(.5)' },
+    grain: { background: 'radial-gradient(rgb(var(--ink-rgb) / .12) 1px, transparent 1px) 0 0 / 5px 5px, var(--ground)' },
+    image: { background: 'var(--raised)', 'box-shadow': 'inset 0 0 0 1px var(--hairline-strong)' },
+  }[p.kind]
+  return (
+    <span class="mini" style={style}>
+      {p.kind === 'image' && <svg class="wall-plus" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg>}
     </span>
   )
 }

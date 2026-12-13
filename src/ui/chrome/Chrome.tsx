@@ -17,6 +17,8 @@ import { capBand, cornerRight } from '../data/where'
 import { BookmarksBar, barShown } from '../data/BookmarksBar'
 import { TopLoadingBar } from './LoadingBar'
 import { DownloadsPeek } from '../settings/Downloads'
+import { CardBar, barHoldsButtons } from './CardBar'
+import { cornerDoorsWidth } from '../data/where'
 
 export function ChromeRoot() {
   let slot!: HTMLDivElement
@@ -117,6 +119,13 @@ export function ChromeRoot() {
   const ownButtons = () => state.chrome === 'windows' && where() !== 'fullScreen' &&
     (kind() === 'drawn' || window.search.platform === 'darwin')
   const resizable = () => kind() === 'drawn' && (where() === 'free' || where() === 'snapped')
+  // The card's bar holds the window's buttons and the doors beside them when the
+  // card reaches the window's right edge in a window Pane draws (CardBar.tsx).
+  const cardAtRight = () => !onRight() && state.room?.side !== 'right'
+  const barButtons = () => ownButtons() && barHoldsButtons() && cardAtRight() && !strip() && !fills()
+  const barDoors = () => capBand() && barButtons()
+  const barReserve = () => (barButtons() ? state.controlsWidth + 4 : 0) + (barDoors() ? cornerDoorsWidth() + 40 : 0)
+  const hideBar = () => where() === 'fullScreen' && !pref('layout.cardsFullScreen')
 
   return (
     <div class="frame" ref={frameEl}
@@ -129,7 +138,7 @@ export function ChromeRoot() {
       {/* The window's own buttons don't keep the keys after a click, as
           the Mac's don't: the + kept them, and the next key (Escape, Tab)
           drew a focus ring around it beside the tab. */}
-      <div class="window on-frame" onMouseDown={e => { const btn = (e.target as HTMLElement).closest('button'); if (btn && btn.closest('.tabbar, .sidebar, .caption-buttons')) e.preventDefault() }} classList={{ curtained: !!state.curtain && state.curtain !== 'off', windows: state.chrome === 'windows', blurred: !state.focused, fill: fills(), top: strip(), 'col-right': onRight(), compact: pref('tabs.compact'), 'btn-inline': ownButtons() && buttonStyle() === 'inline', [`room-${state.room?.side}`]: !!state.room, bm: barShown() }}
+      <div class="window on-frame" onMouseDown={e => { const btn = (e.target as HTMLElement).closest('button'); if (btn && btn.closest('.tabbar, .sidebar, .caption-buttons')) e.preventDefault() }} classList={{ curtained: !!state.curtain && state.curtain !== 'off', windows: state.chrome === 'windows', 'bar-buttons': barButtons(), 'no-card-bar': hideBar(), blurred: !state.focused, fill: fills(), top: strip(), 'col-right': onRight(), compact: pref('tabs.compact'), 'btn-inline': ownButtons() && buttonStyle() === 'inline', [`room-${state.room?.side}`]: !!state.room, bm: barShown() }}
         style={{ '--side': `${side()}px`, '--fold-shift': columnShift(), '--top': strip() ? (pref('tabs.compact') ? 'var(--strip-compact)' : 'var(--strip)') : undefined, '--room': `${state.room?.width ?? 0}px` }}>
         <TopLoadingBar />
         <Show when={!state.sidebar.folded || slide.out() !== null}>
@@ -138,7 +147,9 @@ export function ChromeRoot() {
         <div class="top-strip" />
         {/* Settings › Appearance › Show the bookmarks bar: right above the page (data/BookmarksBar.tsx). */}
         <Show when={barShown()}><BookmarksBar /></Show>
-        <div class="card" ref={slot} classList={{ stage: !!split() }}>
+        <div class="card" classList={{ stage: !!split(), web: !!split() || (!!activeTab() && !activeTab()!.empty && !activeTab()!.internal && !activeTab()!.error) }}>
+          <Show when={!hideBar()}><CardBar reserve={barReserve()} end={barDoors()} /></Show>
+          <div class="card-slot" ref={slot} classList={{ stage: !!split() }}>
           <Show when={split()} fallback={<>
             <Show when={activeTab()?.empty}>
               <div class="empty-page" classList={{ "harbor-home": !activeTab()?.shy, "private-page": !!activeTab()?.shy }}>
@@ -177,13 +188,14 @@ export function ChromeRoot() {
           </>}>
             {s => <Panes split={s()} width={stageWidth()} onLaid={() => queueMicrotask(measure)} />}
           </Show>
+          </div>
         </div>
         <Show when={state.room}>
           <div class="side-room" ref={roomEl} />
         </Show>
         {/* Beside the window's buttons, up in the band above the page: the
             bookmark button (data/where.ts), 12 left of them. */}
-        <Show when={capBand()}>
+        <Show when={capBand() && !barDoors()}>
           <div class="chrome-end" style={{ right: `${cornerRight()}px` }}>
             <For each={outlet('chrome.end')}>{C => <C />}</For>
           </div>

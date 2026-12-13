@@ -6,7 +6,9 @@
 import { render } from 'solid-js/web'
 import { Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
-import '@fontsource-variable/plus-jakarta-sans'
+import '@fontsource-variable/inter'
+import '@fontsource/roboto-mono/400.css'
+import '@fontsource/roboto-mono/500.css'
 import '../shared/tokens.css'
 import './app.css'
 import './lib/plates.css'
@@ -21,7 +23,7 @@ document.documentElement.dataset.root = 'page'
 const dark = matchMedia('(prefers-color-scheme: dark)')
 const initial = (window as unknown as { oriel?: { theme?: { look?: string; palette?: string }; on?: (l: (u: { kind: string; value: unknown }) => void) => () => void } }).oriel
 let lookPref: unknown = initial?.theme?.look ?? 'system'
-let palettePref: unknown = initial?.theme?.palette ?? 'linen'
+let palettePref: unknown = initial?.theme?.palette ?? 'obsidian'
 const sync = () => syncRootTheme(resolveLook(lookPref, dark.matches), palettePref)
 
 sync()

@@ -414,3 +414,133 @@ html[data-root="page"] { --rail-ease: linear(0, 0.0720, 0.2326, 0.4206, 0.5990, 
   .sr-control { margin-left: 44px; }
   .st-line { flex-wrap: wrap; gap: 10px; }
 }
+
+/* ── Obsidian (DESIGN.md, design/obsidian/02-settings-general.html) ─────────
+   A 220 rail beside a 640 column; mono group labels over cards of radius 18;
+   rows without icon boxes; the shared controls every page uses. */
+.st { font-size: 14px; line-height: 20px; }
+.rail { width: var(--settings-rail); padding: 24px 12px; gap: 4px; background: var(--ground); }
+.rail-title { display: none; }
+.st-find { height: 36px; padding: 0 12px; gap: 8px; margin-bottom: 12px; border-radius: var(--radius-lg); background: var(--raised); border: 1px solid var(--hairline); color: var(--faint); }
+.st-find:focus-within { border-color: var(--rule-strong); box-shadow: 0 0 0 3px var(--accent-wash); }
+.st-find input { font-size: 13px; }
+.st-find input::placeholder { color: var(--dim); }
+.st-find-key { font-size: 11px; color: var(--dim); background: transparent; border: 0; padding: 0; }
+.rail-row { height: 34px; gap: 10px; padding: 0 10px; border-radius: var(--radius-lg); color: var(--dim); }
+.rail-row svg { width: 15px; color: currentColor; }
+@media (hover: hover) and (pointer: fine) { .rail-row:hover:not(.on) { background: var(--hover); color: var(--muted); } }
+.rail-row.on { color: var(--ink); font-weight: 400; }
+.rail-name { font-size: 13.5px; }
+.rail-count { background: var(--raised); border-color: var(--card-edge); font-weight: 400; color: var(--muted); }
+.rail-white { border-radius: var(--radius-lg); background: var(--raised); border: 1px solid var(--card-edge); box-shadow: none; }
+.rail-rule { margin: 6px 10px; background: var(--hair); }
+.st-hairline { background: var(--hairline); }
+
+.st-head { min-height: 0; max-width: calc(var(--settings-column) + 48px); padding: 32px 24px 16px; border-bottom: 0; background: var(--ground); }
+.st-head h1 { font-size: var(--fs-page-title); line-height: 28px; letter-spacing: -0.4px; font-weight: 600; }
+.st-head .sym, .st-head svg { display: none; }
+.st-scroll { padding-top: 8px; }
+.st-column { max-width: calc(var(--settings-column) + 48px); gap: 24px; padding-bottom: 40px; }
+.st-group { gap: 10px; }
+.st-group-head, .found-head { padding-inline: 4px; font-family: var(--font-mono); font-size: var(--fs-label); line-height: 16px; letter-spacing: .6px; text-transform: uppercase; font-weight: 400; color: var(--dim); }
+.st-group-head svg, .st-group-head .sym { display: none; }
+.st-caption { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: .6px; text-transform: uppercase; font-weight: 400; color: var(--dim); }
+
+.card-st { border-radius: var(--radius-xl); background: var(--card-solid); border: 1px solid var(--card-edge); box-shadow: none; }
+.st-rule { background: var(--hair); }
+.sr { padding: 12px 20px; min-height: 60px; justify-content: center; }
+.sr.lit { background: var(--raised-hover); }
+.sr-main { gap: 16px; }
+.sr-tile { display: none; }
+.sr-title { font-size: 14px; line-height: 20px; font-weight: 400; }
+.sr-detail, .sr-more { font-size: 13px; line-height: 18px; color: var(--muted); }
+.sr-info { color: var(--faint); }
+.sr-wide { padding-left: 0; }
+.st-line { padding: 12px 20px; }
+.st-line-title { font-size: 14px; font-weight: 400; }
+.st-line-detail, .perm-note { font-size: 13px; color: var(--muted); }
+.st-under .st-line { padding-left: 20px; }
+.perm-head { padding: 12px 20px; }
+.perm-site { padding: 0 20px; color: var(--muted); }
+.perm-site:hover { background: var(--raised-hover); }
+.st-template { margin: 0 20px 12px; }
+.st-template-label { margin: -3px 20px 6px 30px; }
+.kw { margin: 0 20px 6px; }
+
+/* the switch: 32 × 18, cobalt when on */
+.st-sw { width: 32px; height: 18px; padding: 3px; border: 0; border-radius: 999px; background: var(--rule-strong); }
+.st-sw.on { background: var(--accent); }
+.st-sw-knob { width: 12px; height: 12px; background: #FFFFFF; box-shadow: none; }
+.st-sw:not(.on) .st-sw-knob { background: #BDBDBD; }
+.st-sw.on .st-sw-knob { transform: translateX(14px); background: #FFFFFF; }
+
+/* buttons: secondary, primary (filled), danger (red) */
+.pill-st { height: 34px; padding: 0 14px; border-radius: var(--radius-btn); font-size: 13px; background: var(--raised); color: var(--ink); border: 1px solid var(--card-edge); }
+@media (hover: hover) and (pointer: fine) { .pill-st:hover:not(:disabled):not(.filled) { background: var(--raised-hover); border-color: var(--hairline-strong); } }
+.pill-st.filled { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.pill-st.red { color: var(--danger-text); background: var(--danger-wash); border-color: var(--danger-edge); }
+
+/* segmented: a track on the page's ground, the chosen one raised */
+.st-seg { gap: 4px; padding: 4px; border-radius: var(--radius-lg); background: var(--ground); border: 1px solid var(--hairline); }
+.st-seg-knob { top: 4px; bottom: 4px; left: 4px; border-radius: var(--radius-md); background: var(--raised); border: 1px solid var(--card-edge); box-shadow: none; }
+.st-seg-item { font-size: 12px; line-height: 16px; padding: 5px 12px; border-radius: var(--radius-md); color: var(--muted); }
+.st-seg-item.on { font-weight: 400; color: var(--ink); }
+.st-ticks { border-radius: var(--radius-lg); background: var(--ground); border: 1px solid var(--hairline); padding: 4px; gap: 4px; }
+.st-tick { border-radius: var(--radius-md); font-size: 12px; }
+.st-tick.on { background: var(--raised); box-shadow: inset 0 0 0 1px var(--card-edge); font-weight: 400; }
+.st-steps { height: 30px; border-radius: var(--radius-btn); background: var(--raised); box-shadow: inset 0 0 0 1px var(--card-edge); }
+.st-steps-value { font-family: var(--font-mono); font-size: 12px; }
+.st-always { font-size: 12px; border-radius: var(--radius-md); background: var(--raised); color: var(--dim); }
+.st-quick { background: var(--raised); border: 1px solid var(--card-edge); }
+.st-hunt { border-radius: var(--radius-lg); background: var(--raised); border: 1px solid var(--hairline); }
+.st-slider { accent-color: var(--accent); }
+.keybox, .kbset-key { height: 26px; border-radius: var(--radius-sm); background: var(--raised); border: 1px solid var(--card-edge); color: var(--ink); font-size: 11.5px; }
+.kbset-key.listening, .keybox.listening { box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent-text); }
+.kbset-key.fixed { background: transparent; color: var(--muted); }
+.st-pic-ring { border-radius: 14px; }
+.st-pic-frame { border-radius: var(--radius-lg); }
+.st-said { border-radius: var(--radius-lg); border-color: var(--card-edge); }
+.about-name { font-size: 15px; }
+
+@media (max-width: 760px) {
+  .rail-row.on { background: var(--raised); box-shadow: inset 0 0 0 1px var(--card-edge); }
+  .st-head { padding: 20px 16px 12px; }
+}
+
+/* Appearance › New Tab wallpaper */
+.st-wall { display: flex; flex-direction: column; gap: 14px; }
+.st-wall .mini { display: grid; place-items: center; color: var(--faint); }
+.st-wall-dim { display: flex; align-items: center; gap: 14px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 14px; color: var(--ink); }
+.st-wall-dim > span:first-child { flex: 1; }
+.st-wall-n { min-width: 40px; text-align: right; font-family: var(--font-mono); font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+/* Obsidian downloads (design/obsidian/06-downloads.html): a 36 file box, a 3 cobalt track, quiet actions */
+.dl-list { gap: 24px; }
+.dl-row, .dl-row.live { padding: 14px 20px; gap: 16px; }
+.dl-row .icon-box-32 { width: 36px; height: 36px; border-radius: var(--radius-btn); background: var(--raised); border-color: var(--card-edge); color: var(--muted); }
+.dl-name { font-size: 14px; font-weight: 400; }
+.dl-state, .dl-summary { font-size: 12px; color: var(--dim); }
+.dl-pct { color: var(--accent-text); }
+.dl-track { height: 3px; background: var(--hairline); }
+.dl-row.kept:hover { background: var(--raised-hover); }
+.dl-act { border-radius: var(--radius-md); background: transparent; border-color: transparent; color: var(--faint); }
+.dl-act:hover { background: var(--raised-hover); border-color: var(--card-edge); color: var(--ink); }
+.dl-act.red:hover { color: var(--danger-text); border-color: var(--danger-edge); background: var(--danger-wash); }
+.dl-page-foot { color: var(--dim); }
+.dlf { border-radius: var(--plate-radius); border-color: var(--card-edge); }
+.dlf-head h2 { font-size: 14px; }
+.dlf-foot { border-top-color: var(--hair); }
+
+/* Settings › Focus (FocusPage.tsx): the same cards and controls as every section. */
+.focus-page { display: flex; flex-direction: column; gap: 24px; }
+.focus-page .st-group-head { margin-bottom: 0; }
+.st-card { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 18px; border-radius: var(--radius-xl); background: var(--card-solid); border: 1px solid var(--card-edge); }
+.st-title { font-size: 14px; line-height: 20px; color: var(--ink); }
+.st-detail { font-size: 13px; line-height: 18px; color: var(--muted); }
+.st-card .pill-st { height: 30px; padding: 0 12px; font-size: 12.5px; }
+.st-card > div:has(> .pill-st) { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-field { width: 100%; min-height: 96px; padding: 10px 12px; resize: vertical; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--raised); color: var(--ink); font-family: var(--font-mono); font-size: 12.5px; line-height: 20px; user-select: text; }
+.st-field::placeholder { color: var(--dim); }
+.st-field:focus { outline: none; border-color: var(--rule-strong); box-shadow: 0 0 0 3px var(--accent-wash); }
+.st-btn { align-self: flex-start; height: 34px; padding: 0 14px; border-radius: var(--radius-btn); background: var(--raised); border: 1px solid var(--card-edge); color: var(--ink); font-size: 13px; font-weight: 500; transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .st-btn:hover { background: var(--raised-hover); border-color: var(--hairline-strong); } }

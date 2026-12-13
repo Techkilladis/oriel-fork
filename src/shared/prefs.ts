@@ -28,14 +28,16 @@ export const defaults = {
   'home.theme.image': '',
   'home.tuning': '',
   'home.shuffle': false,
-  'canopy.palette': 'linen',
+  'newtab.wallpaper': 'none', // none | night | grain | image
+  'newtab.wallpaperDim': 0.78,
+  'canopy.palette': 'obsidian', // obsidian | graphite (Light is the light look)
   'canopy.scene': 'daylight',
   'canopy.scrim': 'balanced',
   'canopy.use24h': true,
   'canopy.focusIntention': '',
   'canopy.focusAnchor': true,
   // Appearance › Light and dark
-  'look': 'system', // light | dark | system
+  'look': 'dark', // light | dark | system — Obsidian (dark) by default
   /** Text size of Oriel's own interface and pages, 1 to 1.4 (Settings › Appearance › Text size). */
   'text.scale': 1,
   'pages.dusk': false,
@@ -197,7 +199,7 @@ export const defaults = {
   'agents': false,
   // hidden (studio/06 §1.15)
   'settings.page': 'general',
-  'sidebar.width': 240,
+  'sidebar.width': 272,
   'sidepanel.width': 380,
   'autocorrect': true,
 } as const

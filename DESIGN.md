@@ -1,101 +1,132 @@
 ---
-name: Pane New Tab — Sunlit Study (Linen & Stone)
-description: Calm, atmospheric New Tab sanctuary anchored in Sunlit Study photography across Daylight, Evening, Night, and Rain variations over the Linen & Stone palette, designed in OpenPencil (design/pane-home.fig) and prototyped in prototype/cozy-sanctuary.html.
+name: Pane — Obsidian (direction C, Structured workspace)
+description: Quiet, professional near-black workspace for every Pane surface — a 260px sidebar panel, a page card with its own bar, Inter + Roboto Mono, one cobalt accent and emerald for Focus. Mockups in design/obsidian/, system in design/obsidian/design-system.md.
 colors:
-  linen-ground: "#F6F3EC"
-  linen-frame: "#ECE7DD"
-  linen-card: "#FCFBF7"
-  linen-ink: "#1E2421"
-  linen-secondary: "#4B554F"
-  linen-muted: "#67706A"
-  linen-accent: "#3F5E46"
-  linen-rain-ground: "#F2F4F1"
-  linen-rain-frame: "#E6EBE6"
-  linen-dark-ground: "#151917"
-  linen-dark-frame: "#1B201E"
-  linen-dark-card: "#222926"
-  linen-dark-ink: "#EEECE5"
-  linen-dark-secondary: "#B0B9B3"
-  linen-dark-muted: "#8B958F"
-  linen-dark-accent: "#84A98C"
+  obsidian-window: "#030003"
+  obsidian-surface: "#080608"
+  obsidian-card: "#101010"
+  obsidian-control: "#111111"
+  obsidian-control-hover: "#171517"
+  obsidian-edge: "#242124"
+  obsidian-card-edge: "#252125"
+  obsidian-hair: "#1A171A"
+  obsidian-ink: "#F5F4F5"
+  obsidian-ink-pure: "#FFFFFF"
+  obsidian-muted: "#888888"
+  obsidian-dim: "#808080"
+  obsidian-faint: "#666666"
+  accent-cobalt: "#2F6DF6"
+  accent-cobalt-text: "#6B9BFF"
+  focus-emerald: "#31C48D"
+  focus-emerald-ink: "#062418"
+  danger: "#D93036"
+  danger-text: "#FF8A8D"
+  graphite-window: "#18181A"
+  graphite-surface: "#1D1D20"
+  graphite-card: "#242427"
+  light-window: "#F2F2F4"
+  light-surface: "#FFFFFF"
+  light-card: "#FAFAFA"
+  light-edge: "#E6E6E8"
+  light-ink: "#0B0B0C"
+  light-muted: "#5F5F65"
 typography:
-  display:
-    fontFamily: "Plus Jakarta Sans Variable, Plus Jakarta Sans, Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
-    fontSize: "clamp(24px, 2.8vw, 28px)"
-    fontWeight: 500
-    lineHeight: 1.15
-    letterSpacing: "-0.02em"
-  clock:
-    fontFamily: "JetBrains Mono, Cascadia Mono, Consolas, ui-monospace, monospace"
-    fontSize: "clamp(26px, 3vw, 32px)"
-    fontWeight: 500
-    lineHeight: 1
-    letterSpacing: "-0.02em"
+  page-title:
+    fontFamily: "Inter Variable, Inter, Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
+    fontSize: "22px"
+    fontWeight: 600
+    lineHeight: "28px"
+    letterSpacing: "-0.4px"
+  wordmark:
+    fontFamily: "Inter Variable, Inter, Segoe UI, sans-serif"
+    fontSize: "20px"
+    fontWeight: 600
+    letterSpacing: "-0.6px"
   body:
-    fontFamily: "Plus Jakarta Sans Variable, Plus Jakarta Sans, Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
+    fontFamily: "Inter Variable, Inter, Segoe UI Variable Text, Segoe UI, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: "20px"
+  small:
+    fontFamily: "Inter Variable, Inter, Segoe UI, sans-serif"
     fontSize: "13px"
     fontWeight: 400
-    lineHeight: 1.25
   label:
-    fontFamily: "JetBrains Mono, Cascadia Mono, Consolas, ui-monospace, monospace"
-    fontSize: "12px"
+    fontFamily: "Roboto Mono, Cascadia Mono, Consolas, ui-monospace, monospace"
+    fontSize: "11px"
     fontWeight: 400
+    letterSpacing: "0.6px"
+  clock:
+    fontFamily: "Roboto Mono, Cascadia Mono, Consolas, ui-monospace, monospace"
+    fontSize: "44px"
+    fontWeight: 400
+    letterSpacing: "-1.5px"
+  timer:
+    fontFamily: "Roboto Mono, Cascadia Mono, Consolas, ui-monospace, monospace"
+    fontSize: "88px"
+    fontWeight: 400
+    letterSpacing: "-3px"
 rounded:
   sm: "6px"
   md: "8px"
+  btn: "10px"
   lg: "12px"
-  xl: "14px"
+  xl: "18px"
+  pill: "20px"
 spacing:
-  rail-pad: "24px"
-  grid-gap: "12px"
+  card-gap: "12px"
+  sidebar: "272px"
+  card-bar: "48px"
+  settings-rail: "220px"
+  settings-column: "640px"
+  list-column: "760px"
 components:
   button-primary:
-    backgroundColor: "{colors.linen-accent}"
-    textColor: "#F8FAF7"
-    rounded: "{rounded.md}"
-    padding: "0 20px"
-    height: "36px"
-  home-tile:
-    backgroundColor: "{colors.linen-card}"
-    textColor: "{colors.linen-ink}"
+    backgroundColor: "{colors.accent-cobalt}"
+    textColor: "#FFFFFF"
+    rounded: "{rounded.btn}"
+    height: "34px"
+  button-focus:
+    backgroundColor: "{colors.focus-emerald}"
+    textColor: "{colors.focus-emerald-ink}"
     rounded: "{rounded.lg}"
-    padding: "12px"
-    height: "64px"
-  search-field:
-    backgroundColor: "{colors.linen-card}"
-    textColor: "{colors.linen-ink}"
-    rounded: "{rounded.lg}"
-    padding: "0 8px 0 16px"
-    height: "52px"
-  focus-anchor:
-    backgroundColor: "{colors.linen-card}"
-    textColor: "{colors.linen-ink}"
-    rounded: "{rounded.md}"
-    padding: "4px 8px 4px 12px"
     height: "40px"
+  tab-row:
+    backgroundColor: "{colors.obsidian-control}"
+    textColor: "{colors.obsidian-ink}"
+    rounded: "{rounded.lg}"
+    height: "36px"
+  bookmark-tile:
+    backgroundColor: "{colors.obsidian-card}"
+    textColor: "{colors.obsidian-ink}"
+    rounded: "{rounded.xl}"
+    padding: "18px"
+  search-field:
+    backgroundColor: "{colors.obsidian-control}"
+    textColor: "{colors.obsidian-ink-pure}"
+    rounded: "{rounded.lg}"
+    height: "60px"
 ---
 
 # Design
 
 <!-- impeccable:design-map -->
-Name: Pane New Tab — Sunlit Study (Linen & Stone)
-Design File: `design/pane-home.fig` (OpenPencil — `Cozy Sanctuary Concept` page)
-Prototype HTML: `prototype/cozy-sanctuary.html` (Assets: `prototype/assets/scenes/sunlit-{study,evening,night,rain}.jpg`)
-Palettes & Scene Variations (`Sunlit Study`):
-- **Daylight (Default):** `#F6F3EC` ground, `#ECE7DD` frame, `#FCFBF7` card, `#1E2421` ink, `#3F5E46` moss accent (`sunlit-study.jpg`)
-- **Evening:** Warm golden-amber sunset scrim over `#F6F3EC` / `#ECE7DD` / `#FCFBF7` / `#3F5E46` (`sunlit-evening.jpg`)
-- **Night (Dusk):** `#151917` ground, `#1B201E` frame, `#222926` card, `#EEECE5` ink, `#84A98C` sage accent (`sunlit-night.jpg`)
-- **Rain:** `#F2F4F1` ground, `#E6EBE6` frame, `#FCFBF7` card, `#1E2421` ink, `#3F5E46` moss accent (`sunlit-rain.jpg`)
-- **Shared Repo Palettes (`src/shared/tokens.css`):** Botanical Mist, Cedar & Clay, and Vellum & Ink remain available in shared app tokens.
-Fonts: Plus Jakarta Sans Variable (display `500`, UI `400`/`500`); JetBrains Mono / Cascadia Mono (clock, keycaps, timer)
-Spacing: 4px grid (`240px` sidebar, `56px` top rail, `64px` bottom deck, `24px` rail-pad, `704px` workspace column, `12px` grid-gap, `32px` icon boxes)
-Radius: sm 6px, md 8px, lg 12px, xl 14px (concentric: `12px` dock − `4px` pad = `8px` button)
+Name: Pane — Obsidian (direction C, Structured workspace)
+Mockups: `design/obsidian/*.html` (open in a browser) · live canvas: Superdesign project "Pane — Obsidian Redesign"
+System: `design/obsidian/design-system.md` · tokens: `src/shared/tokens.css`
+Looks (`data-look` + `data-palette` on every root, `src/ui/lib/theme.ts`):
+- **Obsidian (default, dark):** `#030003` window, `#080608` sidebar & page card, `#101010` cards, `#111111` controls, `#242124` / `#252125` edges, `#F5F4F5` ink, `#2F6DF6` cobalt accent, `#31C48D` emerald for Focus
+- **Graphite (dark):** `#18181A` window, `#1D1D20` surface, `#242427` cards, same inks and accents
+- **Light:** `#F2F2F4` window, `#FFFFFF` surface, `#FAFAFA` cards, `#E6E6E8` edges, `#0B0B0C` ink, same cobalt
+- Optional New Tab wallpaper (`newtab.wallpaper`: none | night | grain | image) under a solid scrim (`newtab.wallpaperDim`, 78%); none by default
+Fonts: Inter Variable (UI 400/500/600) and Roboto Mono (labels, URLs, times, keycaps, timers; `tabular-nums`), bundled with Fontsource (no remote fonts)
+Layout: 12px card gap; sidebar panel (272 incl. gap) with brand, address chip, PINNED tiles (3 × 52px), TODAY rows (36px); page card with a 48px bar (back/forward/reload, title, Focus pill, window buttons); websites as a sheet 6px in; Settings 220 rail + 640 column; list pages 760 column; New Tab 900 (`1fr 280px`)
+Radius: sm 6, md 8, btn 10, lg 12 (rows, inputs), xl 18 (panels, cards, tiles), pill 20
 Don't:
-- Don't add eyebrow/kicker labels, AI sparkle icons, ambient sound chrome, keyboard hint footers, or rainbow tile badges that compete with the photography.
-- Don't draw a second inner focus outline on `#searchInput` or `#anchorInput` inside `.search-field` / `.anchor-pill`; let `:focus-within` carry the unified focus ring.
-- Don't use gradient text, glowing halos, pure `#000`/`#FFF` dark-mode halation, `transition: all`, `scale(0)` entrances, or `ease-in` curves.
+- Don't add gradients, glows, glass blur on chrome, emoji, sparkle icons, coloured letter badges, keyboard-hint footers on pages, or a second accent colour.
+- Don't use pure `#FFF` except input text and timer digits, or the retired Linen & Stone / Mist / Cedar / Vellum colours and Plus Jakarta Sans / JetBrains Mono (check-ui bans them).
+- Don't use `#666` for text people read: it is for icons and placeholders only; text greys are ≥ 4.5:1 (`#808080` and up on Obsidian).
 Do:
-- Do keep chrome quiet (`9–10%` ink hairlines, soft neutral shadows, `16px` monochrome `1.5px`-stroke SVG site icons in `32px` neutral boxes) so the *Sunlit Study* photography carries the atmosphere.
-- Do use `font-variant-numeric: tabular-nums` on all clock, timer, and numeric readouts, and period-free context headlines (`Monday, December 7` / `Sunlit Study · Daylight`).
-- Do use `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)` on compositor-only `transform`/`opacity` (`0.97` press scale, sliding dock/scrim indicators, origin-aware popover, dual-layer backdrop crossfade), and preserve `prefers-reduced-motion: reduce`, `prefers-reduced-transparency: reduce`, and `forced-colors: active`.
-Full: .impeccable/design-full.md (read a section when you need its detail)
+- Do let hierarchy come from ink, not boxes: hairline edges, mono uppercase section labels, one accent per screen.
+- Do use `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`, 150–200ms colour/border transitions, never `transition: all`, and keep `prefers-reduced-motion`, `prefers-reduced-transparency` and `forced-colors` guards.
+- Do keep every surface keyboard operable with a visible focus ring (2px cobalt).

@@ -140,8 +140,10 @@ export function SpaceDot() {
       onClick={e => openMenu(spaceMenu(), { x: e.clientX, y: e.clientY }, 'space')}
       onContextMenu={e => { e.preventDefault(); e.stopPropagation(); openMenu(spaceMenu(), { x: e.clientX, y: e.clientY }, 'space') }}>
       <span class="dot-clip">
-        <For each={shown()}>{s => <span class="dot-symbol"><Glyph name={s.symbol} pt={12} weight="medium" /></span>}</For>
+        <For each={shown()}>{s => <span class="dot-symbol"><Glyph name={s.symbol} pt={11} weight="medium" /></span>}</For>
       </span>
+      <span class="space-label">{space()?.name ?? 'Space'}</span>
+      <svg class="space-chevrons" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path d="M2.5 4.5 5 2l2.5 2.5M2.5 7.5 5 10l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" /></svg>
       <Show when={named()}>{n => <span class="space-name">{n()}</span>}</Show>
     </button>
   )

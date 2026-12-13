@@ -152,16 +152,16 @@ describe('F5 — Auto-Break Scheduling', () => {
     assert.deepEqual(ctx.store.timerStatus(), { running: true, digits: '05:00' })
   })
 
-  it('wires dismissible break suggestion chip in HarborTimer.tsx and accessible footer timer navigation in HarborHome.tsx', () => {
+  it('wires dismissible break suggestion chip in HarborTimer.tsx and accessible Focus pill navigation in the card bar', () => {
     const timerTsx = readFileSync(new URL('../src/ui/themes/HarborTimer.tsx', import.meta.url), 'utf8')
     assert.match(timerTsx, /getSuggestedBreak/)
     assert.match(timerTsx, /acceptBreakSuggestion/)
     assert.match(timerTsx, /dismissBreakSuggestion/)
     assert.match(timerTsx, /getTimerDuration/)
-    assert.match(timerTsx, /harbor-break-chip/)
+    assert.match(timerTsx, /class="fx-break" role="region" aria-label="Break suggestion"/)
 
-    const homeTsx = readFileSync(new URL('../src/ui/themes/HarborHome.tsx', import.meta.url), 'utf8')
-    assert.match(homeTsx, /class="harbor-timer-status"[\s\S]*onClick=\{\(\) => newTabStore\.setView\('focus'\)\}/)
-    assert.match(homeTsx, /class="harbor-timer-status"[\s\S]*aria-label=/)
+    const barTsx = readFileSync(new URL('../src/ui/chrome/CardBar.tsx', import.meta.url), 'utf8')
+    assert.match(barTsx, /newTabStore\.setView\('focus'\)/)
+    assert.match(barTsx, /class="focus-pill"[\s\S]*aria-label=/)
   })
 })

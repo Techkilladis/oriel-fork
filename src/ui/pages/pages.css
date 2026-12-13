@@ -375,3 +375,53 @@
   .pw-actions,
   .pw-act { transition: none; }
 }
+
+/* ── Obsidian (design/obsidian/07-passwords.html, 10-whats-new.html) ────────
+   The same page as History: a 760 column, a 22 title with its actions, a 40
+   search, cards of radius 18 with 52 rows, mono details. */
+.pg-shell { background: var(--ground); }
+.pg-header { border-bottom: 0; background: transparent; }
+.pg-header-inner { max-width: calc(var(--list-column) + 64px); padding: 40px 32px 0; min-height: 0; }
+.pg-header-left .icon-box-32 { display: none; }
+.pg-header h1 { font-size: var(--fs-page-title); line-height: 28px; font-weight: 600; letter-spacing: -0.4px; }
+.pg-count { height: 22px; border-radius: var(--radius-sm); background: var(--raised); border-color: var(--card-edge); color: var(--dim); font-size: 11px; }
+.pg-scroll { padding: 24px 32px 48px; }
+.pg-col { max-width: var(--list-column); gap: 24px; }
+.pg-card { border-radius: var(--radius-xl); border-color: var(--card-edge); background: var(--card-solid); box-shadow: none; }
+.pg-rule { background: var(--hair); }
+.pg-btn { height: 34px; padding-inline: 14px; border-radius: var(--radius-btn); background: var(--raised); border: 1px solid var(--card-edge); color: var(--ink); font-size: 13px; font-weight: 500; }
+@media (hover: hover) and (pointer: fine) { .pg-btn:hover:not(:disabled) { background: var(--raised-hover); border-color: var(--hairline-strong); } }
+.pg-btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .pg-btn-primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); opacity: .92; } }
+.pg-btn-danger-outline { color: var(--danger-text); background: var(--danger-wash); border-color: var(--danger-edge); }
+.pg-btn-danger { background: var(--danger); border-color: var(--danger); color: var(--danger-ink); }
+
+.pw { gap: 24px; }
+.pw-search { height: 40px; border-radius: var(--radius-lg); background: var(--raised); border: 1px solid var(--hairline); box-shadow: none; }
+.pw-search:focus-within { border-color: var(--rule-strong); box-shadow: 0 0 0 3px var(--accent-wash); }
+.pw-search-icon { color: var(--faint); }
+.pw-search input::placeholder { color: var(--dim); }
+.pw-site-row { min-height: 52px; padding: 8px 20px; gap: 14px; }
+.pw-site-row .icon-box-32 { width: 16px; height: 16px; border: 0; background: none; color: var(--muted); }
+.pw-site-row:hover, .pw-site-row:focus-visible { background: var(--raised-hover); }
+.pw-site-row.open { background: var(--raised-hover); }
+.pw-host { font-size: 14px; font-weight: 400; }
+.pw-sub { font-size: 13px; color: var(--muted); }
+.pw-chevron { color: var(--faint); }
+.pw-account { padding-inline: 20px; }
+.pw-account + .pw-account { border-top-color: var(--hair); }
+.pw-user { color: var(--muted); }
+.pw-secret { font-family: var(--font-mono); color: var(--dim); }
+.pw-act { border-radius: var(--radius-md); background: var(--raised); border-color: var(--card-edge); }
+.pw-field { height: 40px; border-radius: var(--radius-lg); background: var(--raised); border: 1px solid var(--hairline); }
+.pw-field:focus { border-color: var(--rule-strong); box-shadow: 0 0 0 3px var(--accent-wash); }
+
+/* What's New: a reading column, the version in mono, items on hairlines with an emerald dot. */
+.rn { max-width: 600px; margin: 0 auto; }
+.rn-date { font-family: var(--font-mono); font-size: 12px; color: var(--dim); }
+.rn-name, .rn-title { font-weight: 600; letter-spacing: -0.3px; color: var(--ink); }
+.rn-section { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: .6px; text-transform: uppercase; color: var(--dim); }
+.rn-item { padding-block: 10px; font-size: 14px; line-height: 22px; color: var(--ink); }
+.rn-item + .rn-item { border-top: 1px solid var(--hair); }
+.rn-dot { background: var(--focus); }
+.rn-text { color: var(--ink); }

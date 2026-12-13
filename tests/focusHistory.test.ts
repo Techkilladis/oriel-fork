@@ -169,9 +169,9 @@ describe('F4 — Session History & Streaks', () => {
     assert.match(tsx, /Completed/)
     assert.match(tsx, /Interrupted/)
 
-    assert.match(css, /\.harbor-history-summary\b/)
-    assert.match(css, /\.harbor-history-streak\b/)
-    assert.match(css, /\.harbor-history-log\b/)
+    assert.match(css, /\.fx-history-summary\b/)
+    assert.match(css, /\.fx-history-streak\b/)
+    assert.match(css, /\.fx-history-log\b/)
     assert.match(css, /font-variant-numeric:\s*tabular-nums/)
     assert.match(css, /var\(--font-mono\)/)
   })

@@ -99,7 +99,7 @@ function Square(p: { tab: TabView; cell: { x: number; y: number; w: number; h: n
     <div ref={el} class="square" data-tab={p.leaving ? undefined : t().id} data-pin={t().pinID}
       classList={{ live: live(), picked: picked(t().id), asleep: t().asleep, carried: carried(), faded: carried() && !!carry()?.faded, gliding: p.gliding, leaving: !!p.leaving }}
       // `translate`, so the scale of coming and going stays in its cell.
-      style={{ translate: pos(), width: `${p.cell.w}px`, height: `${p.cell.h}px`, '--r': `${+(scale() * 8 / 34).toFixed(2)}px` }}
+      style={{ translate: pos(), width: `${p.cell.w}px`, height: `${p.cell.h}px`, '--r': '12px' }}
       title={label(t())}
       onPointerDown={e => {
         if (e.button !== 0 || lettering()) return
@@ -128,26 +128,27 @@ function Square(p: { tab: TabView; cell: { x: number; y: number; w: number; h: n
       onMouseDown={e => { if (e.button === 1) e.preventDefault() }}
       onContextMenu={e => { e.preventDefault(); e.stopPropagation(); openMenu(tabMenu(t()), { x: e.clientX, y: e.clientY }, `tab:${t().id}`) }}>
       <div class="ground" />
-      <div class="glyph" style={{ width: `${scale() * 16 / 34}px`, height: `${scale() * 16 / 34}px` }}>
+      <div class="glyph" style={{ width: '16px', height: '16px' }}>
         <Show when={!lettering()} fallback={
           <RenameField letter initial={letter()} class="letter-field"
             done={v => { if (v && pin()) void cmd({ do: 'pin.letter', id: pin()!.id, letter: v }); setEditing(null) }} />
         }>
           <Show when={!state.tabHints?.[t().id]} fallback={<span class="hint-number">{state.tabHints![t().id]}</span>}>
-          <Show when={!t().loading} fallback={<Ring size={scale() * 11 / 34} />}>
+          <Show when={!t().loading} fallback={<Ring size={12} />}>
             <Show when={P.icons() && t().favicon} fallback={
-              <span class="pin-letter" style={{ 'font-size': `${+(scale() * 12 / 34).toFixed(2)}px` }}>{letter()}</span>
+              <span class="pin-letter" style={{ 'font-size': '12px' }}>{letter()}</span>
             }>
-              <Mark tab={{ ...t(), label: label(t()) }} size={scale() * 16 / 34} dim={t().asleep} icon />
+              <Mark tab={{ ...t(), label: label(t()) }} size={16} dim={t().asleep} icon />
             </Show>
           </Show>
           </Show>
         </Show>
         {/* What its page counts as waiting, from its title (UnreadBadge.swift) */}
         <Show when={pref('tabs.pinCounts', true) && !lettering() && !state.tabHints?.[t().id] && unread(t())}>{c => (
-          <span class="unread" style={{ 'font-size': `${Math.max(7, scale() * 16 / 34 * 0.45).toFixed(2)}px` }}>{c()}</span>
+          <span class="unread" style={{ 'font-size': '8px' }}>{c()}</span>
         )}</Show>
       </div>
+      <Show when={p.cell.h >= 44 && !lettering()}><span class="pin-name">{label(t())}</span></Show>
       {/* Its page plays sound, or was muted: the icons-only tile's speaker, in
           the same corner, a press muting it (Search 1.0.22, idea 1328). */}
       <Show when={cornerSpeaks(t()) && !lettering()}><CornerSpeaker tab={t()} /></Show>

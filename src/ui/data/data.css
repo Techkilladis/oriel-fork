@@ -326,3 +326,48 @@
 .bm-row.drop-into { background: var(--wash); }
 .bm-rows.dragging .bm-row:hover:not(.drop-into) { background: transparent; }
 .bm-drop { position: absolute; right: 10px; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--ink); pointer-events: none; }
+
+/* ── Obsidian list pages (design/obsidian/05-history.html, 06, 08) ──────────
+   History, Archived Tabs and Downloads: a 760 column, the title and its
+   actions, a 40 search, mono day labels over cards of radius 18 with 52 rows. */
+.inner-header { min-height: 0; max-width: calc(var(--list-column) + 64px); width: 100%; margin: 0 auto; padding: 40px 32px 0; border-bottom: 0; background: transparent; }
+.inner-header h1 { font-size: var(--fs-page-title); line-height: 28px; font-weight: 600; letter-spacing: -0.4px; }
+.inner-header-left .icon-box-32 { display: none; }
+.count-chip { height: 22px; border-radius: var(--radius-sm); background: var(--raised); border-color: var(--card-edge); color: var(--dim); font-size: 11px; }
+.inner-scroll { padding: 24px 32px 48px; gap: 24px; }
+.col-704 { max-width: var(--list-column); gap: 24px; }
+
+.btn { height: 34px; padding-inline: 14px; border-radius: var(--radius-btn); background: var(--raised); border: 1px solid var(--card-edge); font-size: 13px; }
+@media (hover: hover) and (pointer: fine) { .btn:hover:not(:disabled) { background: var(--raised-hover); border-color: var(--hairline-strong); } }
+.btn-danger-outline { color: var(--danger-text); background: var(--danger-wash); border-color: var(--danger-edge); }
+@media (hover: hover) and (pointer: fine) { .btn-danger-outline:hover:not(:disabled) { background: var(--danger-wash); border-color: var(--danger); } }
+.btn-danger { background: var(--danger); border-color: var(--danger); color: var(--danger-ink); font-weight: 600; }
+
+.compact-search { height: 40px; padding-inline: 14px 10px; border-radius: var(--radius-lg); background: var(--raised); border: 1px solid var(--hairline); box-shadow: none; color: var(--faint); }
+.compact-search:focus-within { border-color: var(--rule-strong); box-shadow: 0 0 0 3px var(--accent-wash); }
+.compact-search input { font-size: 14px; }
+.compact-search input::placeholder { color: var(--dim); }
+.keycap { height: 22px; padding-inline: 7px; border-radius: var(--radius-sm); background: var(--raised); border-color: var(--card-edge); color: var(--ink); font-size: 11.5px; }
+
+.group-label { margin-top: 0; padding-inline: 4px; font-family: var(--font-mono); font-size: var(--fs-label); line-height: 16px; letter-spacing: .6px; text-transform: uppercase; font-weight: 400; color: var(--dim); }
+.surface-card { border-radius: var(--radius-xl); border-color: var(--card-edge); box-shadow: none; }
+.card-row { min-height: 52px; padding: 8px 20px; gap: 14px; }
+.card-row + .card-row { border-top-color: var(--hair); }
+@media (hover: hover) and (pointer: fine) { .card-row.interactive:hover { background: var(--raised-hover); } }
+.row-title { font-size: 14px; font-weight: 400; }
+.row-detail { font-family: var(--font-mono); font-size: 12px; color: var(--dim); }
+
+/* a history row: mono time, the site's icon, title and domain */
+.hp-day { gap: 10px; }
+.hp-row .icon-box-32 { width: 16px; height: 16px; border: 0; background: none; color: var(--muted); border-radius: 3px; }
+.hp-row .icon-box-32 svg { width: 15px; height: 15px; }
+.hp-time { order: -1; width: 44px; font-size: 12px; color: var(--dim); }
+.hp-go { gap: 14px; }
+.hp-remove { height: 28px; border-radius: var(--radius-md); background: transparent; border-color: transparent; color: var(--faint); opacity: 0; }
+.hp-row:hover .hp-remove, .hp-row:focus-within .hp-remove, .hp-remove:focus-visible { opacity: 1; color: var(--danger-text); border-color: var(--danger-edge); background: var(--danger-wash); }
+.hp-confirm { border-color: var(--danger-edge); padding: 16px 20px; }
+.hp-empty { padding: 24px 20px; text-align: center; color: var(--muted); }
+
+/* Obsidian bookmarks bar: names in muted ink, the hovered one raised. */
+.bookmarks-bar button, .bookmarks-bar a { border-radius: var(--radius-md); color: var(--muted); font-size: 12.5px; }
+.bookmarks-bar button:hover, .bookmarks-bar a:hover { background: var(--raised-hover); color: var(--ink); }

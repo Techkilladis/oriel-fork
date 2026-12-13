@@ -28,7 +28,9 @@ function makeDeps(overrides: {
   onHidePopup?: () => void
   downloads?: UpdateDownloadsCoordinator
 } = {}) {
-  const prefs: Record<string, unknown> = { ...overrides.prefs }
+  // Install updates on its own off unless a test turns it on: most tests here
+  // drive the Download / Later prompt.
+  const prefs: Record<string, unknown> = { 'update.install': false, ...overrides.prefs }
   const pages: unknown[] = []
   const said: string[] = []
   const shownPopups: UpdatePopup[] = []
@@ -152,7 +154,7 @@ describe('updater release notes endpoint', () => {
 })
 
 describe('consent-first update prompt (Download vs Later) and ready/relaunch flow', () => {
-  it('never auto-downloads on check, prompts Download/Later, and re-prompts on next 1-hour check after Later', async () => {
+  it('with Install updates on its own off, never auto-downloads on check, prompts Download/Later, and re-prompts on next 1-hour check after Later', async () => {
     let nowMs = 1_700_000_000_000
     let downloadCalls = 0
     let installCalls = 0
@@ -202,7 +204,7 @@ describe('consent-first update prompt (Download vs Later) and ready/relaunch flo
 
     const shownPopups: UpdatePopup[] = []
     let hidPopups = 0
-    const prefs: Record<string, unknown> = { 'update.install': true }
+    const prefs: Record<string, unknown> = { 'update.install': false }
     const updater = createUpdater({
       source,
       portable: false,
@@ -997,5 +999,54 @@ describe("post-update What's New version range filtering", () => {
       to: '0.1.50',
     })
     assert.equal(probed.prefs['whatsnew.seen'], '0.1.50')
+  })
+})
+
+describe('Install updates on its own', () => {
+  it('fetches quietly on check when on (or unset) and asks once, to relaunch', async () => {
+    let downloads = 0
+    let installs = 0
+    const source: Source = {
+      async check() { return { version: '0.1.54', notes: 'Quiet' } },
+      async download() { downloads++ },
+      install() { installs++ },
+    }
+    for (const prefs of [{ 'update.install': true }, { 'update.install': undefined }]) {
+      downloads = 0
+      installs = 0
+      const { updater, shownPopups } = makeDeps({ source, prefs })
+      await updater.check(false, true)
+      assert.equal(downloads, 1)
+      assert.equal(updater.update.stage.kind, 'ready')
+      // No Download / Later prompt: the only popup is the ready one.
+      assert.deepEqual(shownPopups, [{ version: '0.1.54', notes: 'Quiet', ready: true, fetching: false }])
+
+      // Later hourly checks neither fetch again nor ask again.
+      updater.dismissPopup()
+      await updater.check(false)
+      assert.equal(downloads, 1)
+      assert.equal(shownPopups.length, 1)
+
+      updater.relaunch()
+      assert.equal(installs, 1)
+    }
+  })
+
+  it('leaves a failed quiet fetch waiting for Install, and the next check tries again', async () => {
+    let attempts = 0
+    const source: Source = {
+      async check() { return { version: '0.1.54' } },
+      async download() { if (++attempts === 1) throw new Error('network lost') },
+      install() {},
+    }
+    const { updater, shownPopups } = makeDeps({ source, prefs: { 'update.install': true } })
+    await updater.check(false, true)
+    assert.equal(updater.update.stage.kind, 'waiting')
+    assert.equal(shownPopups.length, 0)
+
+    await updater.check(false)
+    assert.equal(attempts, 2)
+    assert.equal(updater.update.stage.kind, 'ready')
+    assert.equal(shownPopups.length, 1)
   })
 })

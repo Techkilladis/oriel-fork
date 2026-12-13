@@ -8,8 +8,8 @@ import type { GroupView, PinFolderView, TabView } from '../../shared/state'
 import { state } from '../lib/store'
 import { P, parts, folderLines, foldersShown, rowHeight, spaceColours, pairSlot, type Move, type PairSlot } from './derive'
 
-export const GAP = 2
-export const INDENT = 14
+export const GAP = 3
+export const INDENT = 12
 export const GROUP_INSET = 4
 /** A split's pages in the list sit in one frame (studio/01 §8.29): its edge is
  * this far from the rows, so the rows' radius 9 and the frame's 11 are concentric. */
@@ -34,7 +34,7 @@ function showsLine(kept: number, listed: number, loose: number): boolean {
 export function layout(move?: Move | null): Layout {
   const icons = P.iconColumn()
   const row = rowHeight()
-  const heading = icons ? 18 : 24
+  const heading = icons ? 18 : 30
   const { squares, listed, groups, loose } = parts(move)
   const items: Item[] = []
   let y = 0
@@ -107,19 +107,25 @@ export function layout(move?: Move | null): Layout {
   return { items, height: y, squares }
 }
 
-/** The pinned squares' cells (Side.swift `pinCells`): at most four a row,
- * as even as they go with the fuller rows first; each row splits the room;
- * every row as tall as its narrowest cell allows, never over 34. */
+/** The column's inner room: its width less the panel's inset (the card gap)
+ * and the panel's padding, on both sides (sidebar.css `.side-body`). */
+export const PANEL_INSET = 12
+export const PANEL_PAD = 12
+export const pinRoom = (width: number) => width - 2 * (PANEL_INSET + PANEL_PAD)
+
+/** The pinned tiles' cells (Obsidian, DESIGN.md): three a row, as even as they
+ * go with the fuller rows first; each row splits the room; tiles 52 high,
+ * the site's icon over its name. */
 export function pinCells(count: number, width: number): { x: number; y: number; w: number; h: number }[] {
   if (count <= 0) return []
-  const room = width - 20
-  const gap = 4, square = 34
-  const fits = Math.floor((room + gap) / (square + gap))
-  const most = Math.min(4, Math.max(1, fits))
+  const room = pinRoom(width)
+  const gap = 6, square = 52
+  const fits = Math.floor((room + gap) / (56 + gap))
+  const most = Math.min(3, Math.max(1, fits))
   const n = Math.ceil(count / most)
-  const base = Math.floor(count / n), extra = count % n
-  const rows = Array.from({ length: n }, (_, i) => (i < extra ? base + 1 : base))
-  const slots = rows.map(r => (rows.length === 1 ? Math.max(r, Math.min(3, fits)) : r))
+  // a steady grid: every row has the same cells, the last one filled as far as it goes
+  const rows = Array.from({ length: n }, (_, i) => Math.min(most, count - i * most))
+  const slots = rows.map(() => most)
   const widths = slots.map(s => Math.max(20, (room - (s - 1) * gap) / s))
   const h = Math.min(square, ...widths)
   const cells: { x: number; y: number; w: number; h: number }[] = []

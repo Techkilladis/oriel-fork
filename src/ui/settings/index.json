@@ -486,6 +486,25 @@
    "kind": "wide"
   },
   {
+   "id": "newtab.wallpaper",
+   "group": "theme",
+   "icon": "photo",
+   "title": "New Tab wallpaper",
+   "detail": "None by default. A picture sits under a dark veil so the page stays easy to read",
+   "keys": [
+    "newtab.wallpaper",
+    "newtab.wallpaperDim"
+   ],
+   "words": [
+    "wallpaper",
+    "background",
+    "picture",
+    "image",
+    "new tab"
+   ],
+   "kind": "wide"
+  },
+  {
    "id": "pages.dusk",
    "group": "theme",
    "icon": "moon",

@@ -3,10 +3,10 @@
 // Owned by the data module.
 
 import type { ID, Rect } from '../state'
+import { brand } from '../brand'
 
-/** The app's name where the interface says it. TODO(brand): brand.name from
- * src/shared/brand.ts once main is merged. */
-export const appName = 'Oriel'
+/** The app's name where the interface says it (src/shared/brand.ts). */
+export const appName = brand.name
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 type None = {}

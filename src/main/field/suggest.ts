@@ -357,3 +357,28 @@ export function suggestionRow(word: string, chip: SearchSite | null): Suggestion
   const url = chip ? siteURL(chip, word) : searchURL(word)
   return url ? row('suggested', 'search', word, '', url) : null
 }
+
+/** Pane's own pages and settings sections by name (the command field's
+ * Actions): "appear" finds Appearance settings, "hist" History. Two at most,
+ * after the places; each opens its oriel:// page. */
+const ACTIONS: { title: string; detail: string; url: string; words: string[] }[] = [
+  { title: 'Settings', detail: 'Settings', url: 'oriel://settings', words: ['settings', 'preferences', 'options'] },
+  { title: 'Appearance', detail: 'Settings', url: 'oriel://settings/appearance', words: ['appearance', 'theme', 'look', 'dark', 'light', 'obsidian', 'graphite', 'wallpaper'] },
+  { title: 'Focus settings', detail: 'Settings', url: 'oriel://settings/focus', words: ['focus', 'block', 'blocklist', 'hard block', 'distraction'] },
+  { title: 'Shortcuts', detail: 'Settings', url: 'oriel://settings.shortcuts', words: ['shortcuts', 'keyboard', 'keys', 'hotkeys'] },
+  { title: 'Privacy settings', detail: 'Settings', url: 'oriel://settings/privacy', words: ['privacy', 'cookies', 'trackers', 'clear data'] },
+  { title: 'History', detail: 'Page', url: 'oriel://history', words: ['history', 'visited'] },
+  { title: 'Downloads', detail: 'Page', url: 'oriel://downloads', words: ['downloads', 'files'] },
+  { title: 'Passwords', detail: 'Page', url: 'oriel://passwords', words: ['passwords', 'logins', 'accounts'] },
+  { title: 'Archived tabs', detail: 'Page', url: 'oriel://archive', words: ['archived', 'archive', 'closed tabs'] },
+  { title: "What's New", detail: 'Page', url: 'oriel://release-notes', words: ['whats new', "what's new", 'release notes', 'changelog'] },
+]
+
+export function actionOffers(typed: string): Suggestion[] {
+  const q = typed.trim().toLowerCase()
+  if (chars(q) < 3 || addressURL(typed) && /[./:]/.test(typed)) return []
+  return ACTIONS
+    .filter(a => a.title.toLowerCase().startsWith(q) || a.words.some(w => w.startsWith(q)))
+    .slice(0, 2)
+    .map(a => row('command', 'command', a.title, a.detail, a.url))
+}
