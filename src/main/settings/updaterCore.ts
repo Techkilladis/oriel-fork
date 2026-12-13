@@ -416,8 +416,10 @@ export function createUpdater(deps: UpdaterDeps) {
     changed()
   }
 
-  /** Checks the feed; `byHand` says "This is the latest one" when nothing's new;
-   * never auto-downloads — always prompts with Download / Later when an update is found. */
+  /** Checks the feed; `byHand` says "This is the latest one" when nothing's new.
+   * With Install updates on its own (`update.install`, on by default) a new
+   * version is fetched quietly and the popup asks once, to relaunch; off, the
+   * popup offers Download / Later and nothing is fetched until the user says so. */
   async function check(byHand = false, _atLaunch = false): Promise<string | null> {
     if (!source) return null
     if (update.checking) {
@@ -450,6 +452,11 @@ export function createUpdater(deps: UpdaterDeps) {
     }
     update.stage = { kind: 'waiting', version: found.version, notes: found.notes }
     changed()
+    if (deps.getPref<boolean>('update.install') !== false) {
+      // Fetching has its own row in Downloads; the popup waits for ready.
+      await fetchIt(found, true)
+      return null
+    }
     showPopup(true)
     return null
   }
