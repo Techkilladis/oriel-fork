@@ -140,3 +140,32 @@
 .extset-site-add { display: flex; align-items: center; gap: 8px; }
 .extset-site-field { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 7px; background: var(--wash); color: var(--ink); font-size: 12px; user-select: text; }
 .extset-site-note { font-size: 11px; line-height: 13px; color: var(--muted); }
+
+/* ── Obsidian (DESIGN.md) ───────────────────────────────────────────────────
+   The puzzle's card, the install dialog and the store banner on the shared
+   plate; rows 32 raised on hover; the Settings section's rows like the others. */
+.ext-card, .ext-plate, .ext-store { border-radius: var(--plate-radius); border-color: var(--card-edge); }
+.ext-arrow { box-shadow: 0 0 0 1px var(--card-edge); }
+.ext-veil { background: rgb(3 0 3 / .6); }
+.ext-row { height: 32px; font-size: 13px; }
+@media (hover: hover) and (pointer: fine) { .ext-row:hover, .ext-foot-item:hover { background: var(--raised-hover); } }
+.ext-foot-item { height: 32px; font-size: 13px; }
+.ext-initial { background: var(--raised); color: var(--muted); }
+.ext-badge { background: var(--accent); color: var(--accent-ink); }
+.ext-box { border-top-color: var(--hair); }
+.ext-field, .extset-field, .extset-site-field { height: 36px; padding: 0 12px; border-radius: var(--radius-lg); border: 1px solid var(--hairline); background: var(--raised); color: var(--ink); font-size: 13px; }
+.ext-field:focus, .extset-field:focus, .extset-site-field:focus { border-color: var(--rule-strong); box-shadow: 0 0 0 3px var(--accent-wash); outline: none; }
+@media (hover: hover) and (pointer: fine) { .ext-installed .ext-line:hover { background: var(--raised-hover); } }
+.ext-pill { height: 32px; padding: 0 14px; border-radius: var(--radius-btn); background: var(--raised); border-color: var(--card-edge); font-size: 13px; }
+@media (hover: hover) and (pointer: fine) { .ext-pill:hover:not(:disabled) { background: var(--raised-hover); } }
+.ext-pill.full { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.ext-switch { width: 32px; height: 18px; background: var(--rule-strong); }
+.ext-switch span { top: 3px; left: 3px; width: 12px; height: 12px; background: #BDBDBD; box-shadow: none; }
+.ext-switch.on span { transform: translateX(14px); background: #FFFFFF; }
+.ext-store-button { height: 30px; line-height: 30px; border-radius: var(--radius-btn); font-weight: 600; }
+.ext-store-button.ext-store-remove { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--card-edge); }
+.extset-row:hover { background: var(--raised-hover); }
+.extset-icon { width: 32px; height: 32px; border-radius: var(--radius-btn); background: var(--raised); border-color: var(--card-edge); color: var(--muted); }
+.extset-runs { border-radius: var(--radius-sm); background: var(--raised); border-color: var(--card-edge); color: var(--dim); font-family: var(--font-mono); font-size: 11px; }
+.extset-more { color: var(--faint); }
+.extset-more:hover { background: var(--raised-hover); color: var(--ink); }

@@ -59,3 +59,11 @@
 
 /* Room for descenders under a cut value (settings.css says why). */
 .dd-value { padding-bottom: 2px; margin-bottom: -2px; }
+
+/* Obsidian: the select is a 32 control on the raised ground; its list is the shared plate (DESIGN.md). */
+.dd-button { height: 32px; padding: 0 8px 0 12px; border-radius: var(--radius-btn); background: var(--raised); box-shadow: inset 0 0 0 1px var(--card-edge); font-size: 13px; color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .dd-button:hover:not(:disabled), .dd-button.open { background: var(--raised-hover); } }
+.dd-button.small { height: 28px; font-size: 12px; }
+.dd-arrows { color: var(--faint); }
+.dd-list { padding: 6px 0; border-radius: var(--radius-lg); background: var(--card-solid); border: 1px solid var(--card-edge); box-shadow: var(--shadow-lg); }
+.dd-row { height: 32px; margin: 0 6px; border-radius: var(--radius-md); font-size: 13px; }

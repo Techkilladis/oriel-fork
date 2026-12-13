@@ -38,7 +38,7 @@
 .th-scene[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-ring); }
 .th-scene-bg { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .88; }
 .th-scene-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(21, 25, 23, 0.72), rgba(21, 25, 23, 0.12)); }
-.th-scene-copy { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1px; color: #F8FAF7; }
+.th-scene-copy { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1px; color: #FFFFFF; }
 .th-scene-name { font-size: 12.5px; font-weight: 500; line-height: 1.25; }
 .th-scene-sub { font-size: 11px; line-height: 1.2; opacity: .86; }
 .th-palettes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }

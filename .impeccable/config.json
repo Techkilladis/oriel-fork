@@ -39,6 +39,21 @@
         "value": "\\s*var\\(--font-ui\\)/)",
         "createdAt": "2026-12-08T03:04:55.118Z",
         "reason": "false positive: regex literal in tests/pages-error.test.ts matching CSS var(--font-ui)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "\\s*var\\(--font-mono\\)[^",
+        "createdAt": "2026-12-10T05:09:31.331Z",
+        "reason": "Claude triage: tests/downloads-history.test.ts regexes asserting CSS uses the --font-mono token (tokens.css), not a font declaration"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "\\s*var\\(--font-mono\\)",
+        "files": [
+          "tests/settings.test.ts"
+        ],
+        "createdAt": "2026-12-13T17:41:54.260Z",
+        "reason": "Claude: test regex matching var(--font-mono), not a rendered font"
       }
     ]
   }

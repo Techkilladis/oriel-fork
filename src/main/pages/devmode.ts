@@ -146,15 +146,15 @@ const INSET = 10 // from the page's bottom right corner (DevBar .padding(10))
  * says what was pressed and its size with console lines the main process
  * reads ("oriel-dev:"). */
 const barPage = `<!doctype html><meta charset=utf-8><style>
-:root{--ground:#FCFBF7;--ink:#1E2421;--muted:#545D57;--hairline:rgba(30,36,33,.09);--wash:rgba(30,36,33,.075);--hover:rgba(30,36,33,.045);color-scheme:light}
-:root.dark{--ground:#222926;--ink:#EEECE5;--muted:#8B958F;--hairline:rgba(238,236,229,.10);--wash:rgba(238,236,229,.085);--hover:rgba(238,236,229,.055);color-scheme:dark}
+:root{--ground:#FAFAFA;--ink:#0B0B0C;--muted:#5F5F65;--hairline:rgba(11, 11, 12,.09);--wash:rgba(11, 11, 12,.075);--hover:rgba(11, 11, 12,.045);color-scheme:light}
+:root.dark{--ground:#101010;--ink:#F5F4F5;--muted:#888888;--hairline:rgba(255, 255, 255,.10);--wash:rgba(255, 255, 255,.085);--hover:rgba(255, 255, 255,.055);color-scheme:dark}
 html,body{margin:0;background:transparent;overflow:hidden}
 body{font:12px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 #bar{position:absolute;left:${MARGIN}px;top:${MARGIN}px;display:flex;align-items:center;gap:2px;height:26px;box-sizing:border-box;
  padding-right:3px;border:1px solid var(--hairline);border-radius:13px;background:var(--ground);box-shadow:0 3px 8px rgba(0,0,0,.08);white-space:nowrap}
 #mark{display:grid;place-items:center;color:var(--muted);padding:0 4px 0 9px}
 #mark svg{width:11px;height:11px;stroke-width:1.9}
-#url{display:flex;min-width:0;max-width:420px;padding-right:6px;font:11px "JetBrains Mono","Cascadia Mono",Consolas,monospace;color:var(--ink);
+#url{display:flex;min-width:0;max-width:420px;padding-right:6px;font:11px "Roboto Mono","Cascadia Mono",Consolas,monospace;color:var(--ink);
  -webkit-user-select:text;user-select:text;cursor:text}
 #url .a{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 #url .b{flex:none}

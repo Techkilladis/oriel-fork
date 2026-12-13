@@ -22,15 +22,22 @@ const STRIP = '.drag, .top-strip'
 /** Windows' drag threshold (SM_CXDRAG) at 100%. */
 const THRESHOLD = 4
 
+/** The card's bar (CardBar.tsx) is the window's title bar, though it is in the card. */
+const BAR = '.card-bar'
+const BAR_TAKEN = 'button, input, textarea, select, a, [contenteditable], [data-no-drag], .caption-buttons'
+
 export function isMoveSurface(target: EventTarget | null): boolean {
   const el = target as Element | null
   if (!el?.closest) return false
+  if (el.closest(BAR)) return !el.closest(BAR_TAKEN)
   return !el.closest(TAKEN) && !!el.closest(MOVES)
 }
 
 export function isStrip(target: EventTarget | null): boolean {
   const el = target as Element | null
-  return !!el?.closest && !el.closest(TAKEN) && !!el.closest(STRIP)
+  if (!el?.closest) return false
+  if (el.closest(BAR)) return !el.closest(BAR_TAKEN)
+  return !el.closest(TAKEN) && !!el.closest(STRIP)
 }
 
 const drawn = () => state.frame?.kind === 'drawn'

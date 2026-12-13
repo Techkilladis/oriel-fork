@@ -8,12 +8,12 @@ import { runChecks } from '../scripts/check-ui.mjs'
 const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8')
 
 describe('Browser Shell defaults & Reveal geometry', () => {
-  it('defaults sidebar.width to 240px on the 4px grid', () => {
-    assert.equal(defaults['sidebar.width'], 240)
+  it('defaults sidebar.width to 272px (a 248px panel inset by the 12px card gap)', () => {
+    assert.equal(defaults['sidebar.width'], 272)
     const storeTs = read('src/ui/lib/store.ts')
-    assert.match(storeTs, /sidebar:\s*\{[^}]*width:\s*240\b/)
+    assert.match(storeTs, /sidebar:\s*\{[^}]*width:\s*272\b/)
     const sidebarTsx = read('src/ui/sidebar/Sidebar.tsx')
-    assert.match(sidebarTsx, /do:\s*'sidebar\.resize',\s*width:\s*240\b/)
+    assert.match(sidebarTsx, /do:\s*'sidebar\.resize',\s*width:\s*272\b/)
   })
 
   it('keeps revealRegion bounded inside visual bounds across normal and narrow widths', () => {
@@ -22,34 +22,57 @@ describe('Browser Shell defaults & Reveal geometry', () => {
   })
 })
 
-describe('Browser Shell Sunlit Study (Linen & Stone) Contracts', () => {
-  it('aligns Sidebar with 32px helm buttons, 8px rows/pins, --accent live dots, --card-solid active pill, and 12px page card', () => {
+describe('Browser Shell Obsidian Contracts', () => {
+  it('draws the sidebar as a panel with the Pane mark, address chip, mono labels, 52px pinned tiles and 36px rows', () => {
     const tokensCss = read('src/shared/tokens.css')
     const sidebarCss = read('src/ui/sidebar/sidebar.css')
-    const rowTsx = read('src/ui/sidebar/Row.tsx')
-    const pinsTsx = read('src/ui/sidebar/Pins.tsx')
-    const tilesTsx = read('src/ui/sidebar/Tiles.tsx')
     const sidebarTsx = read('src/ui/sidebar/Sidebar.tsx')
+    const pinsTsx = read('src/ui/sidebar/Pins.tsx')
+    const layoutTs = read('src/ui/sidebar/layout.ts')
+    const deriveTs = read('src/ui/sidebar/derive.ts')
 
-    assert.match(tokensCss, /--side-default:\s*240px\b/)
-    assert.match(tokensCss, /--card-radius:\s*var\(--radius-lg\)/)
+    assert.match(tokensCss, /--card-radius:\s*var\(--radius-xl\)/)
+    assert.match(tokensCss, /--row:\s*36px\b/)
 
-    // 32px helm buttons with 8px radius
-    assert.match(sidebarCss, /\.helm\s+\.door\s*\{[^}]*width:\s*32px;[^}]*height:\s*32px;[^}]*border-radius:\s*var\(--radius-md\)/)
+    // the panel, its brand and the address chip
+    assert.match(sidebarCss, /\.sidebar::before\s*\{[^}]*background:\s*var\(--rail\);[^}]*border:\s*1px solid var\(--hairline\);[^}]*border-radius:\s*var\(--radius-xl\)/)
+    assert.match(sidebarTsx, /import paneIcon from '\.\.\/chrome\/pane-icon\.svg'/)
+    assert.match(sidebarTsx, /class="brand-name">Pane</)
+    assert.match(sidebarTsx, /<AddressLine height=\{36\} \/>/)
+    assert.match(sidebarTsx, /class="side-label">Pinned</)
+    assert.match(sidebarTsx, /class="side-label">Today</)
+    assert.match(sidebarCss, /\.side-label\s*\{[^}]*font-family:\s*var\(--font-mono\);[^}]*text-transform:\s*uppercase/)
+    // back, forward and reload live in the card's bar now
+    assert.doesNotMatch(sidebarTsx, /<Helm/)
 
-    // Active row pill uses --card-solid and --hairline, tab-dot uses --accent when live
-    assert.match(sidebarCss, /\.row\.live\s+\.ground\s*\{[^}]*background:\s*var\(--card-solid\)/)
-    assert.match(sidebarCss, /\.live-pill\s*\{[^}]*background:\s*var\(--card-solid\)/)
-    assert.match(sidebarCss, /\.tab-dot\s*\{[^}]*border-radius:\s*50%/)
-    assert.match(sidebarCss, /\.(?:row\.live|strip-tab\.live)\s+[^{]*\.tab-dot\s*\{[^}]*background:\s*var\(--accent\)/)
-    assert.match(rowTsx, /class="tab-dot"/)
+    // rows and tiles
+    assert.match(deriveTs, /rowHeight = \(\) => \(P\.iconColumn\(\) \? 36 : P\.roomy\(\) \? 40 : 36\)/)
+    assert.match(sidebarCss, /\.row\.live \.ground\s*\{[^}]*background:\s*var\(--raised\);[^}]*var\(--card-edge\)/)
+    assert.match(layoutTs, /const gap = 6, square = 52/)
+    assert.match(layoutTs, /Math\.min\(3, Math\.max\(1, fits\)\)/)
+    assert.match(pinsTsx, /class="pin-name"/)
 
-    // 8px pinned tiles and icons-only tiles
-    assert.doesNotMatch(pinsTsx, /\*\s*9\s*\/\s*34/)
-    assert.match(pinsTsx, /\*\s*8\s*\/\s*34|var\(--radius-md\)/)
-    assert.match(tilesTsx, /'--r':\s*'var\(--radius-md\)'/)
-    assert.match(sidebarCss, /\.tile\s+\.ground\s*\{[^}]*border-radius:\s*var\(--radius-md\)/)
-    assert.doesNotMatch(sidebarTsx, /'9px'/)
+    // no colour washes: groups are a dot and a hairline
+    assert.match(sidebarCss, /\.wash\s*\{\s*display:\s*none;/)
+    assert.match(sidebarCss, /\.group-dot\s*\{[^}]*border-radius:\s*50%/)
+  })
+
+  it('puts back/forward/reload, the title and the Focus pill in the card bar, the page measured under it', () => {
+    const cardBar = read('src/ui/chrome/CardBar.tsx')
+    const chrome = read('src/ui/chrome/Chrome.tsx')
+    const appCss = read('src/ui/app.css')
+    const frameTs = read('src/ui/chrome/frame.ts')
+
+    assert.match(cardBar, /aria-label="Back"/)
+    assert.match(cardBar, /aria-label="Forward"/)
+    assert.match(cardBar, /class="card-bar-title"/)
+    assert.match(cardBar, /export function FocusPill/)
+    assert.match(chrome, /<div class="card-slot" ref=\{slot\}/)
+    assert.match(appCss, /\.card-bar\s*\{[^}]*height:\s*var\(--card-bar\)/)
+    assert.match(appCss, /\.card-slot\s*\{[^}]*top:\s*var\(--card-bar\)/)
+    assert.match(appCss, /\.focus-pill\.running\s*\{[^}]*background:\s*var\(--focus\)/)
+    // the bar moves the window as a title bar does
+    assert.match(frameTs, /const BAR = '\.card-bar'/)
   })
 
   it('unifies Folded Drawer, Top Tab Strip, and Top-Edge Reveal Bar with translucent material, concentric radii, 14px reveal plate, and tabular-nums FullscreenClock', () => {

@@ -35,9 +35,9 @@ export const P = {
   iconColumn: () => state.sidebar.icons || (P.narrowIcons() && pref('sidebar.narrowed', false)),
 }
 
-export const rowHeight = () => (P.iconColumn() ? 32 : P.roomy() ? 36 : 28)
-export const titleSize = () => (P.roomy() ? 14 : 12.5)
-export const markSize = () => (P.roomy() ? 17 : 15)
+export const rowHeight = () => (P.iconColumn() ? 36 : P.roomy() ? 40 : 36)
+export const titleSize = () => 14
+export const markSize = () => 16
 
 /** A tab's words (Tab.label, §2.8): the model's label, its title, its site. */
 export function label(t: TabView): string {

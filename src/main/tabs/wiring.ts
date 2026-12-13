@@ -28,7 +28,7 @@ registerSlice('spacesOn', () => model.spacesOn())
 registerSlice('reopen', c => ({
   title: model.reopenTitle(c.record),
   can: c.record.ghosts.length > 0 || model.closedWindows.length > 0,
-  recent: model.recentlyClosed(c.record).map(g => ({ id: g.id, title: model.closedTitle(c.record, g), url: g.url })),
+  recent: model.recentlyClosed(c.record).map(g => ({ id: g.id, title: model.closedTitle(c.record, g), url: g.url, at: g.at, favicon: g.favicon })),
 }))
 
 // keys (studio/03 table "Mac → Windows", studio/01 §3.7, §3.10, §3.22, §3.24, §3.25, §7.16)

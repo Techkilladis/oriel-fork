@@ -81,3 +81,12 @@
   .menu.leaving { transform: none; }
   .swatch:active, .ask .pill-button:active, .icon-cell:active { transform: none; }
 }
+
+/* Obsidian (DESIGN.md): menus of radius 12 on the card ground, 32 rows, mono shortcuts. */
+:root { --menu-edge: var(--card-edge); --menu-rule: var(--hair); --menu-hot: var(--raised-hover); --menu-secondary: var(--dim); }
+.menu { padding: 6px 0; border-radius: var(--menu-radius); border-color: var(--card-edge); }
+.menu-item { height: var(--menu-row); margin: 0 6px; font-size: 13.5px; }
+.menu-accel { font-family: var(--font-mono); font-size: 12px; }
+.menu-glyph { color: var(--muted); }
+.menu-header { font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .6px; text-transform: uppercase; color: var(--dim); }
+.menu-sep { height: 13px; margin: 0 12px; }

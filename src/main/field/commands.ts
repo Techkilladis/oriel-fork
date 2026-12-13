@@ -13,7 +13,7 @@ import type { FieldMode, SiteView } from '../../shared/modules/field'
 import { need } from '../context'
 import { destination, engineURL, shiftTemplate, siteMatch, siteURL, type SearchSite } from './engines'
 import {
-  EngineSuggester, engineQuestion, openPages, placeOffers, recentPlaces, SUGGEST_MOST, suggestionRow, switcherFallback, tabOffers,
+  EngineSuggester, engineQuestion, openPages, placeOffers, actionOffers, recentPlaces, SUGGEST_MOST, suggestionRow, switcherFallback, tabOffers,
 } from './suggest'
 import { cancelTabEdit, tabEditing } from './tabedit'
 import { placeLine } from './line'
@@ -237,7 +237,7 @@ function guess(c: WindowController, deleting = false): Promise<void> {
     const { offers, ending } = await placeOffers(typed)
     if (serial !== m.serial) return
     m.offer = offer
-    m.offers = offers
+    m.offers = [...offers, ...actionOffers(typed)]
     m.ending = deleting ? null : ending
     pick(m, null)
     if (m.launching && model.pref<boolean>('newtab.arc')) offerTabs(c, m, deleting)

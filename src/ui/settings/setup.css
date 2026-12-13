@@ -707,3 +707,12 @@
     color: HighlightText;
   }
 }
+
+/* Obsidian first run: the plate on the card ground, its edge, cobalt Continue, raised choices. */
+.harbor-setup-shell { border-radius: var(--plate-radius); border-color: var(--card-edge); }
+.harbor-setup-btn { border-radius: var(--radius-btn); }
+.harbor-setup-btn.harbor-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.harbor-setup-chip, .harbor-setup-browser { border-radius: var(--radius-lg); background: var(--raised); border-color: var(--card-edge); }
+.harbor-setup-chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
+.harbor-setup-eyebrow, .harbor-setup-step-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: var(--dim); }
+.harbor-setup-dot[aria-current="step"], .harbor-setup-dot.on { background: var(--accent); }

@@ -182,7 +182,7 @@ export function Row(p: { tab: TabView; grouped?: boolean; pinned?: boolean; pair
         </Show>
       </div>
       <div class="body">
-        <Show when={!t().empty} fallback={<span class="tab-dot" aria-hidden="true" />}><Mark tab={{ ...t(), label: label(t()) }} size={markSize()} dim={putAway() || dim()} /></Show>
+        <Show when={!t().empty} fallback={<span class="empty-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.6" /><path d="m10.6 10.6 3 3" /></svg></span>}><Mark tab={{ ...t(), label: label(t()) }} size={markSize()} dim={putAway() || dim()} /></Show>
         <Show when={t().shy}><G.eyeSlash pt={9} class="sign" /></Show>
         <Show when={t().capturing}><G.record pt={10} class="sign rec" /></Show>
         <Show when={isEditing()} fallback={<>

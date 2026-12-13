@@ -1,4 +1,4 @@
-export const PALETTES = new Set(['linen', 'mist', 'cedar', 'vellum'])
+export const PALETTES = new Set(['obsidian', 'graphite'])
 
 export interface ThemeRoot {
   dataset: Record<string, string | undefined>
@@ -19,7 +19,7 @@ export function syncRootTheme(
   root: ThemeRoot = document.documentElement,
   raf: (cb: () => void) => unknown = requestAnimationFrame,
 ): void {
-  const palette = typeof rawPalette === 'string' && PALETTES.has(rawPalette) ? rawPalette : 'linen'
+  const palette = typeof rawPalette === 'string' && PALETTES.has(rawPalette) ? rawPalette : 'obsidian'
   const changed = root.dataset.look !== look || root.dataset.palette !== palette
   if (changed && root.dataset.look) {
     root.classList.add('theme-switching')

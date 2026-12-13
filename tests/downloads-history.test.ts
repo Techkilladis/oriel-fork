@@ -14,7 +14,8 @@ function parseHex(hex: string): [number, number, number] {
 }
 
 function parseRgba(val: string): [number, number, number, number] | null {
-  const m = val.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i)
+  if (/^#[0-9a-fA-F]{6}$/.test(val)) { const n = parseInt(val.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1] }
+  const m = val.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/i)
   if (!m) return null
   return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])]
 }
@@ -146,7 +147,7 @@ describe('Downloads (Page, Float & Update Peek), History & Archived Tabs (#47)',
     for (const [, selector, body] of blocks) {
       const cardSolid = body.match(/--card-solid:\s*(#[0-9a-fA-F]{6})/)?.[1]
       const dangerText = body.match(/--danger-text:\s*(#[0-9a-fA-F]{6})/)?.[1]
-      const dangerWash = body.match(/--danger-wash:\s*(rgba?\([^)]+\))/)?.[1]
+      const dangerWash = body.match(/--danger-wash:\s*(#[0-9a-fA-F]{6}|rgba?\([^)]+\))/)?.[1]
       if (!cardSolid || !dangerText || !dangerWash) continue
       const washRgba = parseRgba(dangerWash)
       assert.ok(washRgba, `Invalid --danger-wash in ${selector}`)

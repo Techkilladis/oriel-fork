@@ -145,3 +145,29 @@
 /* the site Tab put in the field, in proportion: 20 in a row of 28, radius 5 (9 less its 4 of air) */
 .address-line .field-chip { height: 20px; padding: 0 7px; gap: 5px; border-radius: 5px; }
 .address-line .field-chip-name { font-size: 12px; }
+
+/* ── Obsidian (design/obsidian/11-command-field.html) ────────────────────────
+   Over a page: a dark veil, one 640 panel, the field on top and its list under
+   a hairline; rows 44, the walked-to one raised, details in mono. */
+.field { background: var(--raised); box-shadow: inset 0 0 0 1px var(--hairline); }
+.field:focus-within { box-shadow: inset 0 0 0 1px var(--rule-strong), 0 0 0 3px var(--accent-wash); }
+.field input { color: var(--ink-pure); caret-color: var(--ink-pure); }
+.field input::placeholder { color: var(--dim); }
+.field-breath { display: none; }
+.field-veil { background: rgb(3 0 3 / .6); }
+.field-veil.high { padding-top: 120px; }
+.field-veil .field-wrap { width: min(640px, calc(100% - 32px)); }
+.field-veil .field { height: 60px; padding: 0 20px; border-radius: var(--radius-xl); background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--hairline-strong), 0 24px 64px rgb(0 0 0 / .6); }
+.field-veil .field-wrap:has(.field-list) .field { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+.field-veil .field-list { top: 60px; padding: 8px; border-radius: 0 0 var(--radius-xl) var(--radius-xl); border: 1px solid var(--hairline-strong); border-top-color: var(--hair); box-shadow: 0 24px 64px rgb(0 0 0 / .6); max-height: min(440px, 60vh); }
+.field-list { border-radius: var(--plate-radius); border-color: var(--card-edge); }
+.field-row { min-height: 44px; padding: 0 14px; gap: 12px; border-radius: var(--radius-btn); }
+.field-row:hover { background: var(--hover); }
+.field-row.picked, .field-row.picked:hover { background: var(--raised-hover); }
+.field-key { font-size: 14px; line-height: 20px; }
+.field-title { font-family: var(--font-mono); font-size: 12px; color: var(--dim); }
+.field-icon, .field-trail { color: var(--muted); }
+.field-tabkey { font-size: 11px; font-weight: 400; color: var(--ink); background: var(--raised); box-shadow: inset 0 0 0 1px var(--card-edge); }
+.find-pill { border-radius: var(--plate-radius); border-color: var(--card-edge); }
+/* The panel near the top of the window, as in the mockup, wherever it was opened from. */
+.field-veil, .field-veil.high { align-items: start; padding-top: max(96px, 15vh); padding-bottom: 0; }

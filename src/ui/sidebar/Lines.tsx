@@ -14,6 +14,10 @@ import { openMenu } from '../menus/open'
 import { folderMenu, groupMenu, columnMenu, pastable } from '../menus/build'
 import { press } from './drag'
 
+/** A group's dot (Obsidian): its colour, or the muted ink with none. */
+const DOTS = ['var(--space-blue)', 'var(--space-green)', 'var(--space-orange)', 'var(--space-red)', 'var(--space-violet)']
+export const groupDot = (colour?: number) => (colour && DOTS[colour - 1]) || 'var(--faint)'
+
 export function GroupHeading(p: { group: GroupView; compact?: boolean }) {
   const g = () => p.group
   const isEditing = () => editing()?.kind === 'group' && editing()?.id === g().id
@@ -27,6 +31,7 @@ export function GroupHeading(p: { group: GroupView; compact?: boolean }) {
         <span class="initial">{(g().name[0] ?? '•').toUpperCase()}</span>
         <G.chevronDown pt={6.5} weight="bold" class="fold-mark" />
       </>}>
+        <span class="group-dot" style={{ background: groupDot(g().colour) }} aria-hidden="true" />
         <Show when={isEditing()} fallback={<span class="name">{g().name}</span>}>
           <RenameField initial={g().name} placeholder="Group name" class="rename heading-field"
             done={name => { if (name) void cmd({ do: 'group.rename', id: g().id, name }); setEditing(null) }} />

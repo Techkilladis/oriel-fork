@@ -108,3 +108,9 @@
     border: 1px solid ButtonBorder;
   }
 }
+
+/* Obsidian (DESIGN.md): every floating surface on one plate, 14 round, the card edge;
+   its icon boxes raised; the panels that draw their own plate follow it. */
+.plate { border-radius: var(--plate-radius); border-color: var(--card-edge); }
+.icon-box-32 { border-radius: var(--radius-btn); background: var(--raised); border-color: var(--card-edge); color: var(--muted); }
+.bm-card, .dlf, .pq-card, .up-plate, .star-card, .permissions-popover, .th-plate, .ext-plate { border-radius: var(--plate-radius); border-color: var(--card-edge); }

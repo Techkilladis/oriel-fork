@@ -5,13 +5,13 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
 if (location.protocol === 'oriel:' && window === window.top) {
-  let theme = { look: 'system', palette: 'linen' }
+  let theme = { look: 'dark', palette: 'obsidian' }
   try {
     const raw = ipcRenderer.sendSync('oriel:theme') as { look?: unknown; palette?: unknown } | null
     if (raw && typeof raw === 'object') {
       theme = {
-        look: typeof raw.look === 'string' ? raw.look : 'system',
-        palette: typeof raw.palette === 'string' ? raw.palette : 'linen',
+        look: typeof raw.look === 'string' ? raw.look : 'dark',
+        palette: raw.palette === 'graphite' ? 'graphite' : 'obsidian',
       }
     }
   } catch {}

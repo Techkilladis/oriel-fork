@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pane — Command field</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap');
+:root{--bg-obsidian:#030003;--bg-surface:#080608;--bg-card:#101010;--bg-control:#111111;--bg-control-hover:#171517;--border-window:#242124;--border-card:#252125;--hair:#1a171a;--ink-primary:#f5f4f5;--ink-pure:#ffffff;--ink-muted:#8f8f8f;--ink-mono:#7c7c7c;--ink-hint:#666666;--ink-dim:#7c7c7c;--ink-url:#808080;--accent-cobalt:#2f6df6;--status-emerald:#31c48d;--status-emerald-ink:#062418;--danger:#e5484d}
+*{box-sizing:border-box;font-family:'Inter',-apple-system,'Segoe UI',sans-serif}
+body{margin:0;background:#030003}
+.mono{font-family:'Roboto Mono',monospace;font-variant-numeric:tabular-nums}
+.label{font-family:'Roboto Mono',monospace;font-size:11px;line-height:16px;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-mono)}
+.row{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:12px;border:1px solid transparent;color:var(--ink-dim);font-size:14px}
+.row.active{background:var(--bg-control);border-color:var(--border-card);color:var(--ink-primary)}
+.door{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--ink-hint)}
+.card{background:var(--bg-card);border:1px solid var(--border-card);border-radius:18px}
+.field{display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;border-radius:12px;background:var(--bg-control);border:1px solid var(--border-window);font-size:14px;color:var(--ink-dim)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 14px;border-radius:10px;font-size:13px;font-weight:500;background:var(--bg-control);border:1px solid var(--border-card);color:var(--ink-primary);white-space:nowrap}
+.btn.primary{background:var(--accent-cobalt);border-color:var(--accent-cobalt);color:#fff;font-weight:600}
+.btn.focus{background:var(--status-emerald);border-color:var(--status-emerald);color:var(--status-emerald-ink);font-weight:600}
+.btn.danger{color:#ff8a8d;border-color:#3a2224;background:#140c0d}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--ink-muted)}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--bg-surface);border:1px solid var(--border-window)}
+.seg span{padding:5px 12px;border-radius:8px;font-size:12px;color:var(--ink-muted);border:1px solid transparent}
+.seg span.on{background:var(--bg-control);border-color:var(--border-card);color:var(--ink-primary)}
+.tg{width:32px;height:18px;border-radius:999px;background:#262326;position:relative;flex-shrink:0}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:#bdbdbd}
+.tg.on{background:var(--accent-cobalt)}.tg.on::after{left:17px;background:#fff}
+.srow{display:flex;align-items:center;gap:16px;min-height:60px;padding:12px 20px}
+.srow + .srow{border-top:1px solid var(--hair)}
+.lrow{display:flex;align-items:center;gap:14px;height:52px;padding:0 20px;font-size:14px;color:var(--ink-primary)}
+.lrow + .lrow{border-top:1px solid var(--hair)}
+.kbd{font-family:'Roboto Mono',monospace;font-size:11.5px;padding:3px 7px;border-radius:6px;border:1px solid var(--border-card);background:var(--bg-control);color:var(--ink-primary)}
+.scroll::-webkit-scrollbar{width:4px}.scroll::-webkit-scrollbar-thumb{background:var(--border-card);border-radius:4px}
+</style>
+</head>
+<body>
+<div class="relative w-[1280px] h-[820px] p-4 flex gap-4 overflow-hidden" style="background:var(--bg-obsidian)">
+
+  <aside class="w-[260px] shrink-0 flex flex-col rounded-[18px] px-4 pt-5 pb-3" style="background:var(--bg-surface);border:1px solid var(--border-window)">
+    <div class="flex items-center gap-[10px] px-[6px] pb-4">
+      <img src="https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/65e10bb4-fbc7-43cc-b299-e3be260910df/brand-assets/build-icon-icon.svg/icon.svg" width="20" height="20" class="rounded-[5px]" alt="Pane">
+      <span style="font-size:20px;line-height:24px;font-weight:600;letter-spacing:-0.6px;color:var(--ink-primary)">Pane</span>
+      <button class="door ml-auto"><iconify-icon icon="lucide:panel-left" width="16"></iconify-icon></button>
+    </div>
+    <div class="flex items-center gap-2 h-9 px-3 rounded-[12px] mb-5" style="background:var(--bg-control);border:1px solid var(--border-window)">
+      <iconify-icon icon="lucide:lock" width="14" style="color:var(--ink-hint)"></iconify-icon>
+      <span class="text-[13px] truncate" style="color:var(--ink-dim)">docs.solidjs.com</span>
+    </div>
+    <div style="">
+      <div class="label px-2 pb-[10px]">Pinned</div>
+      <div class="grid grid-cols-3 gap-[6px] pb-5">
+        <div class="h-[52px] rounded-[12px] flex flex-col items-center justify-center gap-1" style="background:var(--bg-card);border:1px solid var(--border-card);color:var(--ink-primary)"><iconify-icon icon="simple-icons:github" width="15"></iconify-icon><span class="text-[11px]" style="color:var(--ink-muted)">GitHub</span></div><div class="h-[52px] rounded-[12px] flex flex-col items-center justify-center gap-1" style="background:var(--bg-card);border:1px solid var(--border-card);color:var(--ink-primary)"><iconify-icon icon="simple-icons:linear" width="15"></iconify-icon><span class="text-[11px]" style="color:var(--ink-muted)">Linear</span></div><div class="h-[52px] rounded-[12px] flex flex-col items-center justify-center gap-1" style="background:var(--bg-card);border:1px solid var(--border-card);color:var(--ink-primary)"><iconify-icon icon="simple-icons:figma" width="15"></iconify-icon><span class="text-[11px]" style="color:var(--ink-muted)">Figma</span></div><div class="h-[52px] rounded-[12px] flex flex-col items-center justify-center gap-1" style="background:var(--bg-card);border:1px solid var(--border-card);color:var(--ink-primary)"><iconify-icon icon="simple-icons:notion" width="15"></iconify-icon><span class="text-[11px]" style="color:var(--ink-muted)">Notion</span></div><div class="h-[52px] rounded-[12px] flex flex-col items-center justify-center gap-1" style="background:var(--bg-card);border:1px solid var(--border-card);color:var(--ink-primary)"><iconify-icon icon="simple-icons:gmail" width="15"></iconify-icon><span class="text-[11px]" style="color:var(--ink-muted)">Mail</span></div><div class="h-[52px] rounded-[12px] flex flex-col items-center justify-center gap-1" style="background:var(--bg-card);border:1px solid var(--border-card);color:var(--ink-primary)"><iconify-icon icon="lucide:calendar" width="15"></iconify-icon><span class="text-[11px]" style="color:var(--ink-muted)">Calendar</span></div>
+      </div>
+    </div>
+    <div class="label px-2 pb-[10px]">Today</div>
+    <nav class="flex flex-col gap-[3px] flex-1 overflow-hidden">
+      <div class="row active"><iconify-icon icon="simple-icons:solid" width="16"></iconify-icon><span class="flex-1 truncate">SolidJS Documentation</span><iconify-icon icon="lucide:x" width="13" style="color:var(--ink-hint)"></iconify-icon></div>
+      <div style="" class="flex flex-col gap-[3px]">
+        <div class="flex items-center gap-2 px-[10px] pt-2 pb-1">
+          <span class="w-[6px] h-[6px] rounded-full" style="background:var(--accent-cobalt)"></span>
+          <span class="text-[12px] font-medium" style="color:var(--ink-muted)">Sprint 14</span>
+          <iconify-icon icon="lucide:chevron-down" width="12" style="color:var(--ink-hint);margin-left:auto"></iconify-icon>
+        </div>
+        <div class="row ml-3" style="border-left:1px solid var(--border-window);border-radius:0 12px 12px 0"><iconify-icon icon="simple-icons:linear" width="14"></iconify-icon><span class="flex-1 truncate">Linear — Sprint 14</span></div>
+        <div class="row ml-3" style="border-left:1px solid var(--border-window);border-radius:0 12px 12px 0"><iconify-icon icon="simple-icons:github" width="14"></iconify-icon><span class="flex-1 truncate">GitHub — Pull Requests</span></div>
+        <div class="mt-1"></div>
+        <div class="row"><iconify-icon icon="simple-icons:solid" width="14"></iconify-icon><span class="flex-1 truncate">SolidJS Documentation</span></div>
+        <div class="row"><iconify-icon icon="simple-icons:figma" width="14"></iconify-icon><span class="flex-1 truncate">Figma — Design System</span></div>
+        <div class="row" style="color:var(--ink-muted)"><iconify-icon icon="lucide:plus" width="16"></iconify-icon><span class="flex-1">New tab</span></div>
+      </div>
+    </nav>
+    <div class="flex items-center justify-between pt-3 px-1" style="border-top:1px solid var(--border-window)">
+      <button class="inline-flex items-center gap-2 h-8 px-2 rounded-[10px] text-[13px] font-medium" style="color:var(--ink-primary)">
+        <span class="w-5 h-5 rounded-[6px] grid place-items-center" style="background:rgba(47,109,246,.14);color:var(--accent-cobalt)"><iconify-icon icon="lucide:briefcase" width="12"></iconify-icon></span>Work
+        <iconify-icon icon="lucide:chevrons-up-down" width="12" style="color:var(--ink-hint)"></iconify-icon>
+      </button>
+      <div class="flex items-center">
+        <button class="door"><iconify-icon icon="lucide:arrow-down-to-line" width="16"></iconify-icon></button>
+        <button class="door"><iconify-icon icon="lucide:bookmark" width="16"></iconify-icon></button>
+        <button class="door"><iconify-icon icon="lucide:puzzle" width="16"></iconify-icon></button>
+      </div>
+    </div>
+  </aside>
+  <main class="flex-1 flex flex-col rounded-[18px] overflow-hidden" style="background:var(--bg-surface);border:1px solid var(--border-window)">
+
+    <div class="h-12 shrink-0 flex items-center px-3" style="border-bottom:1px solid var(--border-window)">
+      <div class="flex items-center gap-[2px] w-44">
+        <button class="door"><iconify-icon icon="lucide:arrow-left" width="16"></iconify-icon></button>
+        <button class="door" style="color:#3a3a3a"><iconify-icon icon="lucide:arrow-right" width="16"></iconify-icon></button>
+        <button class="door"><iconify-icon icon="lucide:rotate-cw" width="15"></iconify-icon></button>
+      </div>
+      <div class="flex-1 text-center text-[13px]" style="color:var(--ink-muted)">SolidJS Documentation</div>
+      <div class="w-44 flex justify-end items-center gap-2"><button class="inline-flex items-center gap-[6px] h-7 px-[10px] rounded-[20px] text-[12px] font-medium" style="background:var(--bg-control);border:1px solid var(--border-card);color:var(--ink-muted)"><span class="w-[6px] h-[6px] rounded-full" style="background:var(--status-emerald)"></span>Focus</button></div>
+    </div>
+<div class="flex-1 p-10" style="background:#fafafa"><div class="w-[640px] mx-auto"><div class="h-6 w-56 rounded" style="background:#e6e6e8"></div><div class="h-3 w-full rounded mt-6" style="background:#eeeef0"></div><div class="h-3 w-5/6 rounded mt-3" style="background:#eeeef0"></div><div class="h-3 w-4/6 rounded mt-3" style="background:#eeeef0"></div><div class="h-40 w-full rounded-[12px] mt-8" style="background:#eeeef0"></div></div></div>
+  </main>
+
+  <div class="absolute inset-0" style="background:rgba(3,0,3,.6)"></div>
+  <div class="absolute left-1/2 top-[120px] -translate-x-1/2 w-[640px] rounded-[18px] overflow-hidden" style="background:var(--bg-card);border:1px solid #2c282c;box-shadow:0 24px 64px rgba(0,0,0,.6)">
+    <div class="flex items-center gap-3 h-[60px] px-5" style="border-bottom:1px solid var(--hair)"><iconify-icon icon="lucide:search" width="18" style="color:var(--ink-hint)"></iconify-icon><span class="flex-1 text-[16px]" style="color:var(--ink-pure)">sol<span style="color:var(--ink-dim)">idjs.com/docs/reactivity</span></span><span class="kbd">Esc</span></div>
+    <div class="p-2">
+      <div class="label px-3 pt-2 pb-2">Go to</div>
+      <div class="flex items-center gap-3 h-11 px-4 rounded-[10px] text-[14px]" style="background:var(--bg-control-hover);color:var(--ink-primary)"><iconify-icon icon="simple-icons:solid" width="15" style="color:var(--ink-muted)"></iconify-icon><span class="flex-1 truncate">solidjs.com/docs/reactivity</span><span class="mono text-[12px]" style="color:var(--ink-dim)">Visited 3×</span><span class="kbd">Enter</span></div>
+      <div class="flex items-center gap-3 h-11 px-4 rounded-[10px] text-[14px]" style="color:var(--ink-primary)"><iconify-icon icon="lucide:search" width="15" style="color:var(--ink-muted)"></iconify-icon><span class="flex-1 truncate">Search the web for “sol”</span><span class="mono text-[12px]" style="color:var(--ink-dim)">DuckDuckGo</span></div>
+      <div class="label px-3 pt-4 pb-2">Open tabs</div>
+      <div class="flex items-center gap-3 h-11 px-4 rounded-[10px] text-[14px]" style="color:var(--ink-primary)"><iconify-icon icon="simple-icons:solid" width="15" style="color:var(--ink-muted)"></iconify-icon><span class="flex-1 truncate">SolidJS Documentation</span><span class="mono text-[12px]" style="color:var(--ink-dim)">Switch to tab</span></div>
+      <div class="label px-3 pt-4 pb-2">Actions</div>
+      <div class="flex items-center gap-3 h-11 px-4 rounded-[10px] text-[14px]" style="color:var(--ink-primary)"><iconify-icon icon="lucide:timer" width="15" style="color:var(--ink-muted)"></iconify-icon><span class="flex-1 truncate">Start a 25 minute focus session</span><span class="mono text-[12px]" style="color:var(--ink-dim)">Focus</span></div>
+      <div class="flex items-center gap-3 h-11 px-4 rounded-[10px] text-[14px]" style="color:var(--ink-primary)"><iconify-icon icon="lucide:settings" width="15" style="color:var(--ink-muted)"></iconify-icon><span class="flex-1 truncate">Solid colors — Appearance settings</span><span class="mono text-[12px]" style="color:var(--ink-dim)">Settings</span></div>
+    </div>
+    <div class="flex items-center gap-4 h-10 px-5 mono text-[11px]" style="border-top:1px solid var(--hair);color:var(--ink-url)"><span>↑↓ Move</span><span>Enter Open</span><span>Shift Enter New tab</span></div>
+  </div>
+</div>
+</body>
+</html>

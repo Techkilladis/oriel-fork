@@ -11,7 +11,7 @@ import { state, cmd } from '../lib/store'
 import { outlet } from '../lib/registry'
 import { Dynamic } from 'solid-js/web'
 import { G } from './glyphs'
-import { P, currentSpace, pref, rowHeight } from './derive'
+import { P, currentSpace, pref } from './derive'
 import { layout, pinCells, type Item } from './layout'
 import { Row } from './Row'
 import { GroupHeading, FolderHeading, KeepLine, NewTabRow, RowGhost, openColumnMenu } from './Lines'
@@ -20,11 +20,12 @@ import { Foot, capRoom, doorsUp, spaceStep } from './Foot'
 import { Tiles } from './Tiles'
 import { wash, grain } from './look'
 import { Chase, Springs, leave, stay, arrive, swipe, reducedMotion, keepLeaving, quietOn, type Box } from './motion'
-import { carry, shifted, dropMark, rowGhost, wireMenuPicks, activeTab } from './ui'
+import { carry, shifted, dropMark, rowGhost, wireMenuPicks } from './ui'
 import { setColumn } from './drag'
 import { TabBar } from '../tabbar/TabBar'
 import { AddressLine } from '../field/AddressLine'
 import { DragDetachPreview } from '../chrome/DragDetachPreview'
+import paneIcon from '../chrome/pane-icon.svg'
 
 /** A turn of the wheel ends after this long at rest (SpaceSwipe.swift `notched`). */
 const WHEEL_REST = 300
@@ -64,39 +65,16 @@ export function Wash() {
   )
 }
 
-/** Back, forward and reload (TabBar.swift `Helm`, Side.swift `Door`):
- * doors of 26, radius 8, 4 apart; dimmed to half with nowhere to go
- * (Search 1.0.22: at 0.3 the row looked as if it had lost a button). On
- * Windows the window's buttons are at the far end, so the doors start at
- * the column's edge, as the Mac's do in full screen (lights 0). */
-function Helm(p: { vertical?: boolean }) {
-  const tab = activeTab
-  const back = () => !!tab() && !tab()!.empty && tab()!.canGoBack
-  const forward = () => !!tab() && !tab()!.empty && tab()!.canGoForward
-  const web = () => !!tab() && !tab()!.empty && !tab()!.internal
-  const lights = () => (state.chrome === 'mac' && !state.fullScreen ? Math.max(0, Math.min(80, state.sidebar.width - 20 - 104 - (P.foldButton() ? 36 : 0))) : 0)
+/** The column's head (Obsidian): Pane's mark and name, and the button that hides the column. */
+function Brand(p: { compact?: boolean }) {
   return (
-    <div class="helm" classList={{ vertical: !!p.vertical }} style={{ 'padding-left': p.vertical ? undefined : `${10 + lights()}px` }}>
-      <Show when={P.foldButton() && !p.vertical}>
+    <div class="brand" classList={{ compact: !!p.compact }}>
+      <img class="brand-mark" src={paneIcon} width="20" height="20" alt="Pane" draggable={false} />
+      <Show when={!p.compact}>
+        <span class="brand-name">Pane</span>
         <button class="door fold-door" title="Hide Sidebar   Ctrl+S" aria-label="Hide Sidebar" onClick={() => void cmd({ do: 'sidebar.fold', folded: true })}>
-          <G.sidebarLeft pt={11} weight="medium" />
+          <G.sidebarLeft pt={12} weight="medium" />
         </button>
-      </Show>
-      {/* Only what Settings › Appearance › Tabs › Back, forward and reload leaves ticked (studio/01 §5.6). */}
-      <Show when={!pref('helm.back.hidden', false)}>
-        <button class="door" disabled={!back()} title="Back   Ctrl+Backspace" aria-label="Back" onClick={() => void cmd({ do: 'tab.back' })}><G.chevronLeft pt={11} weight="medium" /></button>
-      </Show>
-      <Show when={!pref('helm.forward.hidden', false)}>
-        <button class="door" disabled={!forward()} title="Forward   Ctrl+Shift+Backspace" aria-label="Forward" onClick={() => void cmd({ do: 'tab.forward' })}><G.chevronRight pt={11} weight="medium" /></button>
-      </Show>
-      <Show when={!pref('helm.reload.hidden', false)}>
-        <button class="door" disabled={!web()} title={tab()?.loading ? 'Stop   Esc' : 'Reload   Ctrl+R'} aria-label={tab()?.loading ? 'Stop' : 'Reload'}
-          onClick={() => void cmd({ do: tab()?.loading ? 'tab.stop' : 'tab.reload' })}>
-          {tab()?.loading ? <G.xmark pt={11} weight="medium" /> : <G.reload pt={11} weight="medium" />}
-        </button>
-      </Show>
-      <Show when={!p.vertical}>
-        <For each={outlet('sidebar.helm')}>{c => <Dynamic component={c} />}</For>
       </Show>
     </div>
   )
@@ -303,19 +281,16 @@ export function Column() {
     <aside class="sidebar on-frame" data-tabs-ui="column" classList={{ icons: icons(), right: state.sidebar.side === 'right', contrast: P.contrast() }}
       style={{ width: `${width()}px` }} onWheel={wheel}
       onContextMenu={e => { if (!(e.target as HTMLElement).closest('.row, .square, .tile, .group-heading, .folder-heading, .door, .address-line, .foot > *')) { e.preventDefault(); void openColumnMenu(e) } }}>
-      <Wash />
       <div class="band drag" style={{ 'padding-right': capRoom() ? `${capRoom()}px` : undefined }}>
-        <Show when={!icons()}><Helm /></Show>
+        <Brand compact={icons()} />
         <For each={outlet('sidebar.top')}>{c => <Dynamic component={c} />}</For>
-        {/* Buttons at the top (sidebar.doorsUp): the foot's doors beside the helm, when they fit */}
+        {/* Buttons at the top (sidebar.doorsUp): the foot's doors beside the brand, when they fit */}
         <Show when={doorsUp()}><Foot up /></Show>
       </div>
-      {/* Always show the address bar (address.shown): its row under the band, not in the column of icons (studio/03 §1.6) */}
-      <Show when={!icons() && pref('address.shown', false)}>
-        <div class="address-room"><AddressLine height={rowHeight()} /></div>
-      </Show>
-      <Show when={icons()}>
-        <Show when={!pref('sidebar.narrowed', false) || state.sidebar.icons}><Helm vertical /></Show>
+      {/* The page's address, a chip under the brand (Obsidian); back, forward and reload are in the card's bar (chrome/CardBar.tsx) */}
+      <Show when={!icons()}>
+        <div class="address-room"><AddressLine height={36} /></div>
+        <Show when={L().squares.length}><div class="side-label">Pinned</div></Show>
       </Show>
       <div class="side-body" ref={body}>
         <div class="pill-layer" aria-hidden="true">
@@ -326,6 +301,7 @@ export function Column() {
         </Show>
         <For each={outlet('sidebar.afterPins')}>{c => <Dynamic component={c} />}</For>
         <Show when={!icons()}>
+          <div class="side-label">Today</div>
           <div class="rows" ref={scroller} onDblClick={e => { if (e.target === scroller) void cmd({ do: 'tab.new' }) }}>
             <div class="rows-content" ref={content} classList={{ still: still(), shrinking: shrinking() }} style={{ height: `${rowsHeight()}px` }}>
               <For each={keys()}>{key => <Line key={key} item={itemOf(key)} leaving={roster.leaving(key)} fresh={roster.fresh(key)} gliding={gliding()}
@@ -341,7 +317,7 @@ export function Column() {
       </div>
       <Show when={!doorsUp()}><Foot vertical={icons()} /></Show>
       <div class="grip" classList={{ held: gripping() }} onPointerDown={startResize}
-        onDblClick={() => { void cmd({ do: 'prefs.set', key: 'sidebar.narrowed', value: false }); void cmd({ do: 'sidebar.resize', width: 240 }) }}>
+        onDblClick={() => { void cmd({ do: 'prefs.set', key: 'sidebar.narrowed', value: false }); void cmd({ do: 'sidebar.resize', width: 272 }) }}>
         <span class="grip-pill" />
       </div>
       <DragDetachPreview />
@@ -381,7 +357,7 @@ function Line(p: { key: string; item: Item | undefined; leaving: boolean; fresh:
     <Show when={p.item}>{it => (
       <div ref={el} class="line" data-key={p.key} data-kind={it().kind}
         data-ghost-tab={p.leaving && it().kind === 'row' ? (it() as Extract<Item, { kind: 'row' }>).tab.id : undefined}
-        classList={{ carried: carried(), faded: dimmed(), leaving: p.leaving, wash: it().kind === 'wash', gliding: it().kind === 'row' && p.gliding === (it() as Extract<Item, { kind: 'row' }>).tab.id }}
+        classList={{ carried: carried(), faded: dimmed(), leaving: p.leaving, wash: it().kind === 'wash', 'in-group': it().kind === 'row' && !!(it() as Extract<Item, { kind: 'row' }>).group, gliding: it().kind === 'row' && p.gliding === (it() as Extract<Item, { kind: 'row' }>).tab.id }}
         // Placed by `translate`, not `transform`: `scale` (coming, going) is
         // applied inside it, so it shrinks the line where it stands.
         style={{ translate: `0 ${y()}px`, height: `${it().h}px`, left: `${it().x}px`, right: `${it().r}px` }}>

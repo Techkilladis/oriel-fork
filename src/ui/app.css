@@ -140,7 +140,7 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 .caption-buttons.classic button:hover { color: var(--ink-hover-text); }
 .caption-buttons.classic button:hover .hl { background: var(--g-hover); }
 .caption-buttons.classic button:active .hl { background: var(--g-wash); }
-.caption-buttons.classic .close:hover { color: #F8FAF7; }
+.caption-buttons.classic .close:hover { color: #FFFFFF; }
 .caption-buttons.classic .close:hover .hl { background: var(--caption-close); }
 .caption-buttons.classic .close:active .hl { background: var(--caption-close-press); }
 .blurred .caption-buttons.classic button:not(:hover) { color: var(--caption-rest); }
@@ -388,3 +388,74 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 /* The tab whose page is in Oriel's floating window (Chrome.tsx). */
 .float-note { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; }
 .float-note p { font-size: 13px; color: var(--muted); }
+
+/* ── Obsidian shell (DESIGN.md): the card's own bar, the page under it ──────── */
+/* In a window Pane draws, the card starts at the gap like the sidebar's panel;
+   the window's buttons sit in the card's bar (chrome/CardBar.tsx). */
+:root[data-frame="drawn"] .window.windows:not(.top) { --top: var(--card-gap); }
+:root[data-frame="drawn"] .window.windows:not(.top):not(.fill) .caption-buttons.inline { top: calc(var(--card-gap) + (var(--card-bar) - var(--door)) / 2); right: calc(var(--card-gap) + 10px); }
+:root[data-frame="drawn"] .window.windows:not(.top):not(.fill) .caption-buttons.classic { top: var(--card-gap); right: var(--card-gap); }
+:root[data-frame="drawn"] .window.windows:not(.top):not(.fill) .caption-buttons.classic button { height: var(--card-bar); }
+:root[data-frame="drawn"][data-state="free"] .window.windows:not(.top) .caption-buttons.classic .close .hl { border-top-right-radius: calc(var(--card-radius) - 4px); }
+
+.card-bar { position: absolute; left: 0; right: 0; top: 0; height: var(--card-bar); z-index: 2; display: flex; align-items: center; gap: 12px;
+  padding-left: 10px; border-bottom: 1px solid var(--hairline); }
+.card.web .card-bar { border-bottom-color: transparent; }
+.card-bar-start, .card-bar-end { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: var(--door-gap); }
+.card-bar-end { justify-content: flex-end; gap: 8px; }
+.card-bar-title { flex: 0 1 auto; min-width: 0; max-width: 46%; text-align: center; font-size: var(--fs-small); color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-bar .door { width: var(--door); height: var(--door); border-radius: var(--radius-md); flex: none; display: grid; place-items: center; color: var(--faint);
+  transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .card-bar .door:not(:disabled):hover { background: var(--raised-hover); color: var(--ink); }
+}
+.card-bar .door:not(:disabled):active { transform: scale(.96); }
+.card-bar .door:disabled { opacity: .45; }
+.card-bar-doors { display: flex; align-items: center; gap: 2px; }
+.card-bar-doors .door, .card-bar-doors .permissions-indicator { color: var(--faint); }
+
+/* The Focus pill: at rest a quiet pill with an emerald dot; with a session
+   running, emerald with its time left. */
+.focus-pill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--radius-pill);
+  background: var(--raised); border: 1px solid var(--card-edge); color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap;
+  transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out); }
+.focus-pill .focus-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--focus); flex: none; }
+@media (hover: hover) and (pointer: fine) { .focus-pill:hover { color: var(--ink); border-color: var(--hairline-strong); } }
+.focus-pill.running { background: var(--focus); border-color: var(--focus); color: var(--focus-ink); font-weight: 600; }
+.focus-pill.running .focus-dot { background: var(--focus-ink); }
+.focus-digits { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* The page's place under the bar. Pane's own pages and the New Tab sit flush
+   in the card; a website is a sheet 6 in, its corners concentric with the card's. */
+.card-slot { position: absolute; top: var(--card-bar); left: 0; right: 0; bottom: 0; border-radius: 0 0 var(--card-radius) var(--card-radius); overflow: hidden; }
+.card.web .card-slot { left: 6px; right: 6px; bottom: 6px; border-radius: calc(var(--card-radius) - 6px); }
+.card-slot.stage { background: transparent; box-shadow: none; overflow: visible; }
+.window.no-card-bar .card-slot { top: 0; left: 0; right: 0; bottom: 0; border-radius: inherit; }
+.window.no-card-bar .card { border-radius: 0; }
+.card.stage { background: var(--ground); box-shadow: 0 0 0 1px var(--card-edge); border-radius: var(--card-radius); overflow: hidden; }
+.pane { border-radius: calc(var(--card-radius) - 6px); }
+.pane.focused { box-shadow: 0 0 0 1.5px rgb(47 109 246 / .6), var(--card-shadow); }
+
+/* The window's ground and the card in Obsidian: no shadows, hairline edges. */
+.card { box-shadow: 0 0 0 1px var(--hairline); }
+.window.top .card { box-shadow: 0 -1px 0 var(--hairline); }
+
+/* Obsidian error page: a quiet card of radius 18, a raised icon box, a cobalt Try again. */
+.error-card { border-radius: var(--radius-xl); border-color: var(--card-edge); box-shadow: none; padding: 28px; }
+.error-icon { color: var(--unsafe); background: var(--raised); border-color: var(--card-edge); }
+.error-page h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+.error-hint { color: var(--muted); }
+.error-url { color: var(--dim); }
+.error-retry { height: 36px; border-radius: var(--radius-btn); font-weight: 600; }
+.top-loading-bar { height: 2px; }
+.window:not(.top) .top-loading-bar { left: var(--side); right: var(--card-gap); top: calc(var(--top, var(--card-gap)) + var(--card-bar) - 1px); }
+/* Tabs across the top: the strip has back, forward and reload already. */
+.window.top .card-bar-start .door { display: none; }
+/* With the bookmarks bar above the card, the window's buttons come down with the card's bar. */
+:root[data-frame="drawn"] .window.windows.bm:not(.top):not(.fill) .caption-buttons.inline { top: calc(var(--card-gap) + var(--bookmarks-bar) + (var(--card-bar) - var(--door)) / 2); }
+:root[data-frame="drawn"] .window.windows.bm:not(.top):not(.fill) .caption-buttons.classic { top: calc(var(--card-gap) + var(--bookmarks-bar)); }
+.bookmarks-bar { padding-inline: 8px; color: var(--muted); font-size: 12.5px; }
+/* The doors beside the window's buttons when they sit over the column (sidebar on the right): on the same middle, clear of them. */
+:root[data-frame="drawn"] .window.windows:not(.top):not(.fill) .chrome-end { top: calc(var(--card-gap) + (var(--card-bar) - var(--door)) / 2); margin-right: var(--card-gap); }
+.chrome-end .door, .chrome-end .permissions-indicator { color: var(--faint); }
