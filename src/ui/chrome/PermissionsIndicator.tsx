@@ -57,15 +57,22 @@ export function PermissionsIndicator() {
       <div
         class="permissions-indicator"
         classList={{ active: currentHas() }}
-        onClick={() => setState('permissionsPopover', !state.permissionsPopover)}
-        title="Site permissions"
       >
-        <svg width="14" height="16" viewBox="0 0 14 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M7 1L1 3.5V7.5C1 12.19 4.05 16.5 7 17.5C9.95 16.5 13 12.19 13 7.5V3.5L7 1Z"
-            stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M5 8L6.5 9.5L9 6.5"
-            stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <button
+          type="button"
+          class="permissions-trigger"
+          onClick={() => setState('permissionsPopover', !state.permissionsPopover)}
+          title="Site permissions"
+          aria-label="Site permissions"
+          aria-expanded={state.permissionsPopover}
+        >
+          <svg width="14" height="16" viewBox="0 0 14 19" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 1L1 3.5V7.5C1 12.19 4.05 16.5 7 17.5C9.95 16.5 13 12.19 13 7.5V3.5L7 1Z"
+              stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M5 8L6.5 9.5L9 6.5"
+              stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
         <PermissionsPopover />
       </div>
     </Show>

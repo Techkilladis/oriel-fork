@@ -155,4 +155,11 @@ describe('Browser Shell Obsidian Contracts', () => {
     assert.match(suggestTs, /url:\s*'oriel:\/\/settings\/shortcuts'/)
     assert.doesNotMatch(suggestTs, /url:\s*'oriel:\/\/settings\.shortcuts'/)
   })
+
+  it('gives PermissionsIndicator an accessible button trigger and unclipped shield viewBox', () => {
+    const permTsx = read('src/ui/chrome/PermissionsIndicator.tsx')
+    assert.match(permTsx, /<button[\s\S]*class="permissions-trigger"[\s\S]*aria-label="Site permissions"/)
+    assert.match(permTsx, /aria-expanded=\{state\.permissionsPopover\}/)
+    assert.match(permTsx, /viewBox="0 0 14 19"/)
+  })
 })

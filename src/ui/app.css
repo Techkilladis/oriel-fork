@@ -159,9 +159,21 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
   width: var(--door);
   height: var(--door);
   border-radius: var(--door-radius);
-  cursor: pointer;
   color: var(--g-muted);
   transition: color var(--dur-quick) var(--ease-quick);
+}
+.permissions-trigger {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.permissions-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .permissions-indicator:hover {
   color: var(--g-faint);
