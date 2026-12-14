@@ -36,6 +36,9 @@ export async function launchOriel(): Promise<OrielApp> {
   // 2. Launch Electron with remote debugging port
   // Use electron.exe directly (avoids .cmd quoting issues with spaces in paths)
   const env = { ...process.env, SEARCH_PROBE: '1', SEARCH_SHOW: '0' }
+  // IDE terminals (VS Code, Antigravity, Cursor) set ELECTRON_RUN_AS_NODE=1,
+  // which makes electron.exe reject --remote-debugging-port.
+  delete env.ELECTRON_RUN_AS_NODE
   const electronExe = path.join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe')
 
   // Disable GPU for deterministic rendering in visual tests
