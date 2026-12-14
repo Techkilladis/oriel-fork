@@ -175,4 +175,21 @@ describe('F4 — Session History & Streaks', () => {
     assert.match(css, /font-variant-numeric:\s*tabular-nums/)
     assert.match(css, /var\(--font-mono\)/)
   })
+
+  it('formats recent focus sessions as Markdown for copying', async () => {
+    const { formatSessionLogMarkdown } = await import('../src/ui/themes/newTabStore.ts')
+    const now = new Date(2026, 11, 14, 15, 0, 0).getTime()
+    const md = formatSessionLogMarkdown(
+      [
+        { id: '1', mode: 'focus', duration: 25 * 60_000, intention: 'Ship Obsidian polish', startedAt: now - 30 * 60_000, completed: true },
+        { id: '2', mode: 'break', duration: 5 * 60_000, intention: '', startedAt: now - 5 * 60_000, completed: false },
+      ],
+      { days: 3, totalMinutes: 75 },
+      2,
+      now,
+    )
+    assert.match(md, /^## Focus log \(This week: 3\/7 days · 1h 15m total · 2d streak\)/)
+    assert.match(md, /- Today · .* · Ship Obsidian polish \(25m, completed\)/)
+    assert.match(md, /- Today · .* · Break \(5m, interrupted\)/)
+  })
 })

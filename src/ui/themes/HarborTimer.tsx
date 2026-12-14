@@ -9,6 +9,7 @@ import {
   DISTRACTION_PAD_MAX_LENGTH,
   formatSessionDate,
   formatSessionDuration,
+  formatSessionLogMarkdown,
   formatWeeklySummary,
   type FocusMode,
 } from './newTabStore'
@@ -52,6 +53,7 @@ export function HarborTimer(p: {
   const hardBlockEnabled = () => { rev(); return newTabStore.getHardBlockEnabled() }
   const blocklist = () => { rev(); return newTabStore.getBlocklist() }
   const [historyOpen, setHistoryOpen] = createSignal(false)
+  const [copiedLog, setCopiedLog] = createSignal(false)
   const sessions = () => { rev(); return newTabStore.getSessionData() }
   const recentSessions = () => sessions().slice(0, 7)
   const weeklySummary = () => { rev(); return formatWeeklySummary(newTabStore.getWeeklySummary()) }
@@ -202,6 +204,21 @@ export function HarborTimer(p: {
                   </li>
                 )}</For>
               </ul>
+              <div class="fx-history-foot">
+                <button
+                  type="button"
+                  class="fx-small"
+                  onClick={() => {
+                    const md = formatSessionLogMarkdown(recentSessions(), newTabStore.getWeeklySummary(), streak())
+                    void navigator.clipboard?.writeText(md).then(() => {
+                      setCopiedLog(true)
+                      setTimeout(() => setCopiedLog(false), 1500)
+                    }).catch(() => {})
+                  }}
+                >
+                  {copiedLog() ? 'Copied' : 'Copy Markdown'}
+                </button>
+              </div>
             </Show>
           </div>
         </section>
