@@ -149,4 +149,10 @@ describe('Browser Shell Obsidian Contracts', () => {
     assert.doesNotMatch(switcherTsx, /Math\.max\(5,\s*Math\.min\(8/)
     assert.deepEqual(runChecks(), [])
   })
+
+  it('routes Command Field Shortcuts action to oriel://settings/shortcuts inside Settings', () => {
+    const suggestTs = read('src/main/field/suggest.ts')
+    assert.match(suggestTs, /url:\s*'oriel:\/\/settings\/shortcuts'/)
+    assert.doesNotMatch(suggestTs, /url:\s*'oriel:\/\/settings\.shortcuts'/)
+  })
 })

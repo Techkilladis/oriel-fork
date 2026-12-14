@@ -365,7 +365,7 @@ const ACTIONS: { title: string; detail: string; url: string; words: string[] }[]
   { title: 'Settings', detail: 'Settings', url: 'oriel://settings', words: ['settings', 'preferences', 'options'] },
   { title: 'Appearance', detail: 'Settings', url: 'oriel://settings/appearance', words: ['appearance', 'theme', 'look', 'dark', 'light', 'obsidian', 'graphite', 'wallpaper'] },
   { title: 'Focus settings', detail: 'Settings', url: 'oriel://settings/focus', words: ['focus', 'block', 'blocklist', 'hard block', 'distraction'] },
-  { title: 'Shortcuts', detail: 'Settings', url: 'oriel://settings.shortcuts', words: ['shortcuts', 'keyboard', 'keys', 'hotkeys'] },
+  { title: 'Shortcuts', detail: 'Settings', url: 'oriel://settings/shortcuts', words: ['shortcuts', 'keyboard', 'keys', 'hotkeys'] },
   { title: 'Privacy settings', detail: 'Settings', url: 'oriel://settings/privacy', words: ['privacy', 'cookies', 'trackers', 'clear data'] },
   { title: 'History', detail: 'Page', url: 'oriel://history', words: ['history', 'visited'] },
   { title: 'Downloads', detail: 'Page', url: 'oriel://downloads', words: ['downloads', 'files'] },
