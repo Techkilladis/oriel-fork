@@ -153,6 +153,7 @@ describe('Browser Shell Obsidian Contracts', () => {
   it('routes Command Field Shortcuts action to oriel://settings/shortcuts inside Settings', () => {
     const suggestTs = read('src/main/field/suggest.ts')
     assert.match(suggestTs, /url:\s*'oriel:\/\/settings\/shortcuts'/)
+    assert.match(suggestTs, /url:\s*'oriel:\/\/settings\/extensions'/)
     assert.doesNotMatch(suggestTs, /url:\s*'oriel:\/\/settings\.shortcuts'/)
   })
 
