@@ -120,6 +120,8 @@
 .fx-small.primary { background: var(--focus); border-color: var(--focus); color: var(--focus-ink); }
 
 .fx-side-note { margin-top: 12px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.fx-inline-link { display: inline; padding: 0; font: inherit; color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.fx-inline-link:hover { color: var(--ink); }
 .fx-side-icon { color: var(--faint); }
 .fx-shield-state { font-family: var(--font-mono); font-size: 11px; color: var(--dim); }
 .fx-shield-state[data-on="true"] { color: var(--focus-text); }

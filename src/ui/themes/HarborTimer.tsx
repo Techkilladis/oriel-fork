@@ -3,6 +3,7 @@
 // the right; the week's sessions under the timer.
 
 import { createEffect, createSignal, For, on, onCleanup, Show, type JSX } from 'solid-js'
+import { cmd } from '../lib/store'
 import { AMBIENT_SOUNDS, createAmbientSoundController, syncAmbientSound } from './ambientSound'
 import {
   DISTRACTION_PAD_MAX_LENGTH,
@@ -192,11 +193,27 @@ export function HarborTimer(p: {
             <span class="nt-label">Shield</span>
             <span class="fx-shield-state" data-on={running() && timer().mode !== 'break' ? 'true' : 'false'}>{running() && timer().mode !== 'break' ? 'On' : 'Ready'}</span>
           </div>
-          <p class="fx-side-note">
-            {blocklist().length === 0 ? 'No sites blocked. Add them in Settings › Focus.'
-              : running() && span() ? `${blocklist().length} ${blocklist().length === 1 ? 'site' : 'sites'} blocked until ${span()!.end}`
+          <Show
+            when={blocklist().length > 0}
+            fallback={
+              <p class="fx-side-note">
+                No sites blocked.{' '}
+                <button
+                  type="button"
+                  class="fx-inline-link"
+                  onClick={() => void cmd({ do: 'tab.open', url: 'oriel://settings/focus', foreground: true })}
+                >
+                  Add them in Settings › Focus
+                </button>
+                .
+              </p>
+            }
+          >
+            <p class="fx-side-note">
+              {running() && span() ? `${blocklist().length} ${blocklist().length === 1 ? 'site' : 'sites'} blocked until ${span()!.end}`
                 : `${blocklist().length} ${blocklist().length === 1 ? 'site' : 'sites'} blocked while you focus`}
-          </p>
+            </p>
+          </Show>
           <Show when={blocklist().length > 0}>
             <div class="fx-chips"><For each={blocklist().slice(0, 8)}>{s => <span class="fx-chip">{siteName(s)}</span>}</For></div>
           </Show>
