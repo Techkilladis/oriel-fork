@@ -164,4 +164,11 @@ describe('F5 — Auto-Break Scheduling', () => {
     assert.match(barTsx, /newTabStore\.setView\('focus'\)/)
     assert.match(barTsx, /class="focus-pill"[\s\S]*aria-label=/)
   })
+
+  it('supports Space to toggle and R to reset the Focus timer outside interactive controls', () => {
+    const timerTsx = readFileSync(new URL('../src/ui/themes/HarborTimer.tsx', import.meta.url), 'utf8')
+    assert.match(timerTsx, /e\.code === 'Space'[\s\S]*newTabStore\.toggleTimer\(\)/)
+    assert.match(timerTsx, /e\.key === 'r' \|\| e\.key === 'R'[\s\S]*newTabStore\.resetTimer/)
+    assert.match(timerTsx, /\['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'\]\.includes\(target\.tagName\)/)
+  })
 })

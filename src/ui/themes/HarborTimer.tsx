@@ -95,6 +95,26 @@ export function HarborTimer(p: {
     if (visible) void refreshFocusSessions()
   }))
 
+  createEffect(() => {
+    if (!p.visible) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      if (target && (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName) || target.isContentEditable)) return
+      if (e.code === 'Space') {
+        e.preventDefault()
+        newTabStore.toggleTimer()
+      } else if (e.key === 'r' || e.key === 'R') {
+        if (!running() && timer().remaining === totalDuration()) return
+        e.preventDefault()
+        newTabStore.resetTimer(timer().mode)
+        newTabStore.setTimerNotice('Timer reset.')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    onCleanup(() => window.removeEventListener('keydown', onKeyDown))
+  })
+
   onCleanup(() => ambientSound.stop())
 
   return <>
