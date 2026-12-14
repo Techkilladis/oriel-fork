@@ -4,7 +4,7 @@
 // too (Chrome.tsx keeps room for them). The page goes under it (Chrome.tsx
 // measures the slot below).
 
-import { createSignal, For, onCleanup, Show } from 'solid-js'
+import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { state, cmd, activeTab } from '../lib/store'
 import { outlet } from '../lib/registry'
@@ -31,8 +31,13 @@ export function barTitle(tab: { empty?: boolean; shy?: boolean; title?: string; 
 function useFocusClock() {
   const rev = useNewTabRev()
   const [now, setNow] = createSignal(Date.now())
-  const t = setInterval(() => { if (!document.hidden) setNow(Date.now()) }, 1000)
-  onCleanup(() => clearInterval(t))
+  createEffect(() => {
+    void rev()
+    if (newTabStore.getTimer().deadline === null) return
+    setNow(Date.now())
+    const t = setInterval(() => { if (!document.hidden) setNow(Date.now()) }, 1000)
+    onCleanup(() => clearInterval(t))
+  })
   return () => {
     void rev()
     const timer = newTabStore.getTimer()
