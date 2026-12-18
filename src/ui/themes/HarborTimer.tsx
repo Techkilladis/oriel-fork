@@ -3,11 +3,13 @@
 // the right; the week's sessions under the timer.
 
 import { createEffect, createSignal, For, on, onCleanup, Show, type JSX } from 'solid-js'
+import { cmd } from '../lib/store'
 import { AMBIENT_SOUNDS, createAmbientSoundController, syncAmbientSound } from './ambientSound'
 import {
   DISTRACTION_PAD_MAX_LENGTH,
   formatSessionDate,
   formatSessionDuration,
+  formatSessionLogMarkdown,
   formatWeeklySummary,
   type FocusMode,
 } from './newTabStore'
@@ -51,6 +53,7 @@ export function HarborTimer(p: {
   const hardBlockEnabled = () => { rev(); return newTabStore.getHardBlockEnabled() }
   const blocklist = () => { rev(); return newTabStore.getBlocklist() }
   const [historyOpen, setHistoryOpen] = createSignal(false)
+  const [copiedLog, setCopiedLog] = createSignal(false)
   const sessions = () => { rev(); return newTabStore.getSessionData() }
   const recentSessions = () => sessions().slice(0, 7)
   const weeklySummary = () => { rev(); return formatWeeklySummary(newTabStore.getWeeklySummary()) }
@@ -93,6 +96,26 @@ export function HarborTimer(p: {
   createEffect(on(() => p.visible, visible => {
     if (visible) void refreshFocusSessions()
   }))
+
+  createEffect(() => {
+    if (!p.visible) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      if (target && (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName) || target.isContentEditable)) return
+      if (e.code === 'Space') {
+        e.preventDefault()
+        newTabStore.toggleTimer()
+      } else if (e.key === 'r' || e.key === 'R') {
+        if (!running() && timer().remaining === totalDuration()) return
+        e.preventDefault()
+        newTabStore.resetTimer(timer().mode)
+        newTabStore.setTimerNotice('Timer reset.')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    onCleanup(() => window.removeEventListener('keydown', onKeyDown))
+  })
 
   onCleanup(() => ambientSound.stop())
 
@@ -181,6 +204,21 @@ export function HarborTimer(p: {
                   </li>
                 )}</For>
               </ul>
+              <div class="fx-history-foot">
+                <button
+                  type="button"
+                  class="fx-small"
+                  onClick={() => {
+                    const md = formatSessionLogMarkdown(recentSessions(), newTabStore.getWeeklySummary(), streak())
+                    void navigator.clipboard?.writeText(md).then(() => {
+                      setCopiedLog(true)
+                      setTimeout(() => setCopiedLog(false), 1500)
+                    }).catch(() => {})
+                  }}
+                >
+                  {copiedLog() ? 'Copied' : 'Copy Markdown'}
+                </button>
+              </div>
             </Show>
           </div>
         </section>
@@ -192,11 +230,27 @@ export function HarborTimer(p: {
             <span class="nt-label">Shield</span>
             <span class="fx-shield-state" data-on={running() && timer().mode !== 'break' ? 'true' : 'false'}>{running() && timer().mode !== 'break' ? 'On' : 'Ready'}</span>
           </div>
-          <p class="fx-side-note">
-            {blocklist().length === 0 ? 'No sites blocked. Add them in Settings › Focus.'
-              : running() && span() ? `${blocklist().length} ${blocklist().length === 1 ? 'site' : 'sites'} blocked until ${span()!.end}`
+          <Show
+            when={blocklist().length > 0}
+            fallback={
+              <p class="fx-side-note">
+                No sites blocked.{' '}
+                <button
+                  type="button"
+                  class="fx-inline-link"
+                  onClick={() => void cmd({ do: 'tab.open', url: 'oriel://settings/focus', foreground: true })}
+                >
+                  Add them in Settings › Focus
+                </button>
+                .
+              </p>
+            }
+          >
+            <p class="fx-side-note">
+              {running() && span() ? `${blocklist().length} ${blocklist().length === 1 ? 'site' : 'sites'} blocked until ${span()!.end}`
                 : `${blocklist().length} ${blocklist().length === 1 ? 'site' : 'sites'} blocked while you focus`}
-          </p>
+            </p>
+          </Show>
           <Show when={blocklist().length > 0}>
             <div class="fx-chips"><For each={blocklist().slice(0, 8)}>{s => <span class="fx-chip">{siteName(s)}</span>}</For></div>
           </Show>

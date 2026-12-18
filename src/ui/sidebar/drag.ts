@@ -16,7 +16,7 @@ import type { Rect, TabView } from '../../shared/state'
 import { layout, pinCells, type Item, GAP } from './layout'
 import { P, pref, parts, folderLines, foldersShown, pinOf, splitMates, type Move } from './derive'
 import { setCarry, setShifted, setDropMark, setDropTarget, setSquareGhost, setRowGhost, carry } from './ui'
-import { splitHintAt, canSplitWith } from '../chrome/SplitDrop'
+import { pageDropHint, canSplitWith, foldedPage } from '../chrome/SplitDrop'
 import type { SplitDropHint } from '../../shared/modules/window'
 import { classifyDragPointer, createDragTargetTracker, windowRelativePoint } from '../lib/dragBoundary'
 import type { DragTargetResult } from '../../shared/modules/tabs'
@@ -209,7 +209,11 @@ function overPage(x: number, y: number): boolean {
   // comes back, to be split with (TabDrag.bringBack, §8.17).
   const opened = !!tab && state.activeID === tab.id
   const page = opened && held.cameFrom && held.cameFrom !== tab!.id ? held.cameFrom : state.activeID ?? null
-  const hint = tab ? splitHintAt(x, y, tab, held.split?.side ?? null, page) : null
+  // The column out over a folded window's page (in the overlay): the page is the rest of the window, in the window's measures.
+  const wb = state.sidebar.folded ? held.winBounds : null
+  const at = wb ? foldedPage(wb) : null
+  const px = wb ? held.last.screenX - wb.x : x, py = wb ? held.last.screenY - wb.y : y
+  const hint = tab ? pageDropHint(px, py, tab, held.shift, held.split?.side ?? null, page, at) : null
   if (hint && opened && page && page !== tab!.id && !held.broughtBack) { held.broughtBack = true; void cmd({ do: 'tab.select', id: page }) }
   const was = held.split
   held.split = hint
@@ -217,7 +221,7 @@ function overPage(x: number, y: number): boolean {
     if (was) void cmd({ do: 'split.dropHint', hint: null })
     return false
   }
-  if (!was || was.side !== hint.side || was.rect.width !== hint.rect.width || was.rect.x !== hint.rect.x) void cmd({ do: 'split.dropHint', hint })
+  if (!was || was.side !== hint.side || !!was.window !== !!hint.window || was.rect.width !== hint.rect.width || was.rect.x !== hint.rect.x) void cmd({ do: 'split.dropHint', hint })
   held.move = null
   held.place = null
   held.group = null
@@ -488,8 +492,12 @@ function onUp(): void {
   // Let go on another tab's line with Shift held: the two side by side, the
   // carried one on the right.
   if (h.onto && h.p.tab) { void cmd({ do: 'split.pair', id: h.p.tab, side: 'right', target: h.onto }); return }
-  // Let go in a band: beside the page; over the page elsewhere, nothing.
-  if (h.split) { if (h.split.side && h.p.tab) void cmd({ do: 'split.pair', id: h.p.tab, side: h.split.side, target: h.split.page }); return }
+  // Let go over the page: a window of its own; with Shift, beside the page.
+  if (h.split) {
+    if (h.split.window && h.p.tab) void cmd({ do: 'tab.detach', id: h.p.tab, screenX: h.last.screenX, screenY: h.last.screenY, newWindow: true })
+    else if (h.split.side && h.p.tab) void cmd({ do: 'split.pair', id: h.p.tab, side: h.split.side, target: h.split.page })
+    return
+  }
   if (h.detach && h.p.tab) { void cmd({ do: 'tab.detach', id: h.p.tab, screenX: h.last.screenX, screenY: h.last.screenY }); return }
   void land(h)
 }

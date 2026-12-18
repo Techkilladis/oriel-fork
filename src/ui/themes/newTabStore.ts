@@ -165,6 +165,22 @@ export function formatWeeklySummary(summary: WeeklySummary): string {
   return `This week: ${summary.days}/7 days \u00b7 ${total}`
 }
 
+/** Format recent focus sessions as Markdown for pasting into daily notes or standups. */
+export function formatSessionLogMarkdown(
+  sessions: readonly FocusSessionEntry[],
+  summary: WeeklySummary,
+  streak: number,
+  now = Date.now(),
+): string {
+  const lines = [`## Focus log (${formatWeeklySummary(summary)} \u00b7 ${streak}d streak)`]
+  for (const s of sessions) {
+    const label = s.intention.trim() || (s.mode === 'break' ? 'Break' : 'Focus session')
+    const status = s.completed ? 'completed' : 'interrupted'
+    lines.push(`- ${formatSessionDate(s.startedAt, now)} \u00b7 ${label} (${formatSessionDuration(s.duration)}, ${status})`)
+  }
+  return lines.join('\n')
+}
+
 /** Compute consecutive local calendar days with at least one completed focus session. */
 export function computeStreak(sessions: readonly FocusSessionEntry[], now = Date.now()): number {
   const completedDays = new Set<string>()

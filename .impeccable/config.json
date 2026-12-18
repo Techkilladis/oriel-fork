@@ -54,6 +54,12 @@
         ],
         "createdAt": "2026-12-13T17:41:54.260Z",
         "reason": "Claude: test regex matching var(--font-mono), not a rendered font"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "\\s*var\\(--font-mono\\)",
+        "createdAt": "2026-12-14T11:58:30.463Z",
+        "reason": "agent verified: regex assertion in unit test tests/shell.test.ts matching CSS var(--font-mono), not a font declaration"
       }
     ]
   }

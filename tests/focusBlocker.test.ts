@@ -162,4 +162,9 @@ describe('Website Blocker (F3)', () => {
     assert.match(focusPage, /aria-pressed=/)
     assert.match(focusPage, /<textarea/)
   })
+
+  it('links the Focus Shield empty state directly to oriel://settings/focus', () => {
+    const timerTsx = readFileSync(new URL('../src/ui/themes/HarborTimer.tsx', import.meta.url), 'utf8')
+    assert.match(timerTsx, /class="fx-inline-link"[\s\S]*oriel:\/\/settings\/focus/)
+  })
 })

@@ -15,6 +15,7 @@
 
 import { screen } from 'electron'
 import type { Rect } from '../../shared/state'
+import type { SplitDropHint } from '../../shared/modules/window'
 import { model } from '../model/model'
 import { allControllers, overlayFree, type WindowController } from '../views/window'
 import { win32 } from '../win/user32'
@@ -144,6 +145,21 @@ function goBack(c: WindowController, w: Watch): void {
   w.going = setTimeout(() => { w.going = null; if (leavingOut(c)) c.sendOverlay({ kind: 'none' }) }, ms)
 }
 
+/** A tab carried from the column out over the page (sidebar/drag.ts): the
+ * column stays and what letting go would do is drawn over the page beside it,
+ * the overlay grown to hold both; null puts it back to the column alone. The
+ * hint's place comes in the window's measures and goes in the overlay's. */
+export function foldDrop(c: WindowController, hint: SplitDropHint | null): void {
+  if (!peeking(c)) return
+  const column = peekRegion(c, c.frame.visual())
+  if (!hint) { c.sendOverlay({ kind: 'fold' }); c.setOverlayRegion(column, false); return }
+  const r = hint.rect
+  const x = Math.min(column.x, r.x), y = Math.min(column.y, r.y)
+  const region = { x, y, width: Math.max(column.x + column.width, r.x + r.width) - x, height: Math.max(column.y + column.height, r.y + r.height) - y }
+  c.sendOverlay({ kind: 'fold', drop: { ...hint, rect: { ...r, x: r.x - x, y: r.y - y } } } as never)
+  c.setOverlayRegion(region, false)
+}
+
 function comeOut(c: WindowController, w: Watch, v: Rect): void {
   if (w.going) { clearTimeout(w.going); w.going = null }
   w.left = null
@@ -178,7 +194,9 @@ function tickOne(c: WindowController, now: number, p: { x: number; y: number }):
   const within = strip ? p.x >= v.x && p.x < v.x + v.width : p.y >= v.y && p.y < v.y + v.height
   const reach = strip ? stripHeight() : columnWidth(c)
   if (peeking(c)) {
-    const stays = within && fromEdge > -BEYOND && fromEdge < reach
+    // A tab carried out of it (the button held): it stays out until let go,
+    // or the carry would lose the column it started in, and the drop with it.
+    const stays = (within && fromEdge > -BEYOND && fromEdge < reach) || pressing()
     if (stays) w.left = null
     else if (w.left == null) w.left = now
     else if (now - w.left > GRACE) { w.left = null; goBack(c, w) }

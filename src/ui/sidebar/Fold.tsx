@@ -18,6 +18,8 @@ import { CaptionButtons } from '../chrome/Buttons'
 import { capBand } from '../data/where'
 import { curve, Springs } from './motion'
 import { pref } from './derive'
+import { DropView } from '../chrome/SplitDrop'
+import type { SplitDropHint } from '../../shared/modules/window'
 
 export function FoldLayer(p: { layer: OverlayLayer }) {
   let el!: HTMLDivElement
@@ -54,12 +56,21 @@ export function FoldLayer(p: { layer: OverlayLayer }) {
     }
     else comeOut()
   }, { defer: true }))
+  // A tab carried from it over the page: what letting go does, beside it (main/window/edges.ts foldDrop).
+  const drop = () => (p.layer as { drop?: SplitDropHint }).drop
   return (
+    <>
+    <Show when={drop()}>{h => (
+      <div class="fold-drop" style={{ left: `${h().rect.x}px`, top: `${h().rect.y}px`, width: `${h().rect.width}px`, height: `${h().rect.height}px` }}>
+        <DropView hint={h()} />
+      </div>
+    )}</Show>
     <div ref={el} class="fold-out on-frame" data-tabs-ui="fold" classList={{ right: !strip() && state.sidebar.side === 'right', top: strip() }}
       style={{ width: strip() ? undefined : `${width()}px`, 'max-width': strip() ? undefined : 'calc(100vw - 16px)', height: strip() ? `${height()}px` : undefined, 'border-radius': corners(), overflow: 'hidden' }}>
       <Show when={strip()} fallback={<Column />}><TabBar /></Show>
       {/* The tabs folded in a window: the page fills it, the window's buttons come down with the strip. */}
       <Show when={strip() && state.chrome === 'windows' && capBand()}><CaptionButtons /></Show>
     </div>
+    </>
   )
 }

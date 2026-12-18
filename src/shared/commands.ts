@@ -16,6 +16,10 @@ export interface Commands {
   'tab.go': { id?: ID; input: string }
   'tab.back': { id?: ID }
   'tab.forward': { id?: ID }
+  /** The pages Back (or Forward) would go through, nearest first: a long press on the button lists them. */
+  'tab.history': { id?: ID; dir: 'back' | 'forward' }
+  /** Straight to one of them (an index from tab.history). */
+  'tab.goToIndex': { id?: ID; index: number }
   'tab.reload': { id?: ID; hard?: boolean }
   'tab.stop': { id?: ID }
   'tab.move': { id: ID; to: number }

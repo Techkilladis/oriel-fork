@@ -75,7 +75,7 @@ describe('Browser Shell Obsidian Contracts', () => {
     assert.match(frameTs, /const BAR = '\.card-bar'/)
   })
 
-  it('unifies Folded Drawer, Top Tab Strip, and Top-Edge Reveal Bar with translucent material, concentric radii, 14px reveal plate, and tabular-nums FullscreenClock', () => {
+  it('unifies Folded Drawer, Top Tab Strip, and Top-Edge Reveal Bar with translucent material, concentric radii, 14px reveal plate, and a tabular-nums FullscreenClock in the sidebar only', () => {
     const sidebarCss = read('src/ui/sidebar/sidebar.css')
     const tabbarCss = read('src/ui/tabbar/tabbar.css')
     const tabbarTsx = read('src/ui/tabbar/TabBar.tsx')
@@ -101,10 +101,10 @@ describe('Browser Shell Obsidian Contracts', () => {
     // Folded drawer concentric inner radius (12px / --radius-lg)
     assert.match(foldTsx, /12px|var\(--radius-lg\)/)
 
-    // 14px (--radius-xl) reveal plate + FullscreenClock in Reveal Bar with tabular-nums
+    // 14px (--radius-xl) reveal plate; the clock is the sidebar's only, never in the Reveal Bar
     assert.match(appCss, /\.reveal-strip\s*\{[^}]*border-radius:[^;]*var\(--radius-xl\)/)
     assert.match(footTsx, /export\s+function\s+FullscreenClock/)
-    assert.match(registerTsx, /FullscreenClock/)
+    assert.doesNotMatch(registerTsx, /FullscreenClock/)
     assert.match(appCss, /\.fullscreen-clock\s*\{[^}]*font-variant-numeric:\s*tabular-nums/)
     assert.match(sidebarCss, /\.fullscreen-clock\s*\{[^}]*--font-mono/)
     assert.match(sidebarCss, /\.fullscreen-clock\s*\{[^}]*font-variant-numeric:\s*tabular-nums/)
@@ -148,5 +148,19 @@ describe('Browser Shell Obsidian Contracts', () => {
     assert.match(switcherCss, /\.switcher-panel\s*\{[^}]*max-width:\s*calc\(100vw\s*-\s*32px\)/)
     assert.doesNotMatch(switcherTsx, /Math\.max\(5,\s*Math\.min\(8/)
     assert.deepEqual(runChecks(), [])
+  })
+
+  it('routes Command Field Shortcuts action to oriel://settings/shortcuts inside Settings', () => {
+    const suggestTs = read('src/main/field/suggest.ts')
+    assert.match(suggestTs, /url:\s*'oriel:\/\/settings\/shortcuts'/)
+    assert.match(suggestTs, /url:\s*'oriel:\/\/settings\/extensions'/)
+    assert.doesNotMatch(suggestTs, /url:\s*'oriel:\/\/settings\.shortcuts'/)
+  })
+
+  it('gives PermissionsIndicator an accessible button trigger and unclipped shield viewBox', () => {
+    const permTsx = read('src/ui/chrome/PermissionsIndicator.tsx')
+    assert.match(permTsx, /<button[\s\S]*class="permissions-trigger"[\s\S]*aria-label="Site permissions"/)
+    assert.match(permTsx, /aria-expanded=\{state\.permissionsPopover\}/)
+    assert.match(permTsx, /viewBox="0 0 14 19"/)
   })
 })

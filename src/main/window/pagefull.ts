@@ -8,6 +8,7 @@
 
 import { app, ipcMain, type WebContents } from 'electron'
 import { allControllers } from '../views/window'
+import { watchIdleCursor } from './idleCursor'
 
 const holderOf = (wc: WebContents) => allControllers().find(c => c.base.contentView.children.some(v => (v as Electron.WebContentsView).webContents === wc))
 
@@ -16,7 +17,7 @@ const holderOf = (wc: WebContents) => allControllers().find(c => c.base.contentV
 // the screen once the page is back in its place. Electron's own full screen
 // is off on Windows (frame.ts windowOptions, fullscreenable): it moved the
 // window before Oriel heard of the page, and twice on the way out.
-const into = (wc: WebContents) => () => setImmediate(() => holderOf(wc)?.frame.pageFull(true))
+const into = (wc: WebContents) => () => setImmediate(() => { holderOf(wc)?.frame.pageFull(true); watchIdleCursor() })
 const outOf = (wc: WebContents) => () => setImmediate(() => holderOf(wc)?.frame.pageFull(false))
 app.on('web-contents-created', (_e, wc) => {
   wc.on('enter-html-full-screen', () => { const c = holderOf(wc); c?.frame.note('enter-html-full-screen'); c?.fillWith(wc, true, into(wc)) })

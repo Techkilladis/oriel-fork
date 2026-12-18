@@ -13,20 +13,19 @@ import { curve, Springs } from '../sidebar/motion'
 import { SplitDrop } from './SplitDrop'
 import { SPLIT_DROP } from '../../shared/modules/window'
 import { G } from '../sidebar/glyphs'
-import { FullscreenClock } from '../sidebar/Foot'
 import { revealNavState } from './revealNav'
+import { historyHold } from './historyHold'
 import { AddressLine } from '../field/AddressLine'
 
 function Reveal() {
   const nav = () => revealNavState(activeTab())
-  const full = () => state.frame?.state === 'fullScreen' || !!state.fullScreen
   return (
     <div class="reveal-strip on-frame" classList={{ inline: buttonStyle() === 'inline' }} data-window-ui="reveal">
       <div class="reveal-nav">
-        <button class="door" disabled={nav().back.disabled} title={nav().back.title} onClick={() => void cmd(nav().back.command)}>
+        <button class="door" disabled={nav().back.disabled} title={nav().back.title} {...historyHold('back', () => void cmd(nav().back.command), () => activeTab()?.id)}>
           <G.chevronLeft pt={11} weight="medium" />
         </button>
-        <button class="door" disabled={nav().forward.disabled} title={nav().forward.title} onClick={() => void cmd(nav().forward.command)}>
+        <button class="door" disabled={nav().forward.disabled} title={nav().forward.title} {...historyHold('forward', () => void cmd(nav().forward.command), () => activeTab()?.id)}>
           <G.chevronRight pt={11} weight="medium" />
         </button>
       </div>
@@ -35,7 +34,6 @@ function Reveal() {
       </div>
       {/* The bookmark button, up beside the window's buttons as in the band (data/where.ts). */}
       <div class="reveal-end">
-        <Show when={full()}><FullscreenClock /></Show>
         <div class="chrome-end">
           <For each={outlet('chrome.end')}>{C => <C />}</For>
         </div>

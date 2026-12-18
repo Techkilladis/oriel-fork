@@ -4,12 +4,13 @@
 // too (Chrome.tsx keeps room for them). The page goes under it (Chrome.tsx
 // measures the slot below).
 
-import { createSignal, For, onCleanup, Show } from 'solid-js'
+import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { state, cmd, activeTab } from '../lib/store'
 import { outlet } from '../lib/registry'
 import { G } from '../sidebar/glyphs'
 import { pref } from '../sidebar/derive'
+import { historyHold } from './historyHold'
 import { newTabStore, useNewTabRev } from '../themes/newTabInstance'
 
 /** The title the bar shows for a tab. */
@@ -31,8 +32,13 @@ export function barTitle(tab: { empty?: boolean; shy?: boolean; title?: string; 
 function useFocusClock() {
   const rev = useNewTabRev()
   const [now, setNow] = createSignal(Date.now())
-  const t = setInterval(() => { if (!document.hidden) setNow(Date.now()) }, 1000)
-  onCleanup(() => clearInterval(t))
+  createEffect(() => {
+    void rev()
+    if (newTabStore.getTimer().deadline === null) return
+    setNow(Date.now())
+    const t = setInterval(() => { if (!document.hidden) setNow(Date.now()) }, 1000)
+    onCleanup(() => clearInterval(t))
+  })
   return () => {
     void rev()
     const timer = newTabStore.getTimer()
@@ -65,10 +71,10 @@ export function CardBar(p: { reserve: number; end?: boolean }) {
     <div class="card-bar drag" style={{ 'padding-right': `${Math.max(12, p.reserve)}px` }}>
       <div class="card-bar-start">
         <Show when={!pref('helm.back.hidden', false)}>
-          <button class="door" disabled={!back()} title="Back   Ctrl+Backspace" aria-label="Back" onClick={() => void cmd({ do: 'tab.back' })}><G.chevronLeft pt={12} weight="medium" /></button>
+          <button class="door" disabled={!back()} title="Back   Ctrl+Backspace" aria-label="Back" {...historyHold('back', () => void cmd({ do: 'tab.back' }), () => tab()?.id)}><G.chevronLeft pt={12} weight="medium" /></button>
         </Show>
         <Show when={!pref('helm.forward.hidden', false)}>
-          <button class="door" disabled={!forward()} title="Forward   Ctrl+Shift+Backspace" aria-label="Forward" onClick={() => void cmd({ do: 'tab.forward' })}><G.chevronRight pt={12} weight="medium" /></button>
+          <button class="door" disabled={!forward()} title="Forward   Ctrl+Shift+Backspace" aria-label="Forward" {...historyHold('forward', () => void cmd({ do: 'tab.forward' }), () => tab()?.id)}><G.chevronRight pt={12} weight="medium" /></button>
         </Show>
         <Show when={!pref('helm.reload.hidden', false)}>
           <button class="door" disabled={!web()} title={tab()?.loading ? 'Stop   Esc' : 'Reload   Ctrl+R'} aria-label={tab()?.loading ? 'Stop' : 'Reload'}
