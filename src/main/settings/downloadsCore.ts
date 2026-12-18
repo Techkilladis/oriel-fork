@@ -17,6 +17,8 @@ export interface DownloadsCoreDeps {
   setTimer?: (fn: () => void, ms: number) => unknown
   clearTimer?: (id: unknown) => void
   onHidePeek?: (winId: ID) => void
+  /** A file starting: the window shows the card itself, now or as soon as nothing else floats there. */
+  onShowPeek?: (winId: ID) => void
   onUpdateDownloadCancelled?: () => void
   flashFrame?: () => void
   getKeptEntries?: () => DownloadEntry[]
@@ -34,7 +36,9 @@ export interface LiveRecord {
 }
 
 export const UPDATE_DOWNLOAD_ID = 'update-download'
-export const PEEK_AUTO_HIDE_MS = 5000
+/** How long the card stays up by itself after a file starts: long enough to
+ * see the download began, and to cancel it. */
+export const PEEK_AUTO_HIDE_MS = 10_000
 const LINGER = 5000
 
 export function createSyntheticUpdateEntry(version: string, date: number): DownloadEntry {
@@ -209,6 +213,7 @@ export function createDownloadsCore(deps: DownloadsCoreDeps) {
         if (peekOpen.delete(winId)) deps.onHidePeek?.(winId)
       }, PEEK_AUTO_HIDE_MS)
       peekTimers.set(winId, timerId)
+      deps.onShowPeek?.(winId)
     }
     const ids = new Set(deps.getWindowIds())
     for (const k of peeks.keys()) if (!ids.has(k)) { peeks.delete(k); closePeek(k) }

@@ -197,7 +197,7 @@ describe('Obsidian New Tab, WCAG Contrast, and Design System Contract', () => {
     assert.match(home, /Start \$\{minutes\(\)\}m focus/)
     assert.match(field, /'Search or enter address'/)
     assert.match(harborCss, /grid-template-columns:\s*minmax\(0, 1fr\) 280px/)
-    assert.match(harborCss, /\.nt \.home-grid\.home-grid-flow\s*\{[^}]*repeat\(3, minmax\(0, 1fr\)\)/)
+    assert.match(harborCss, /\.nt \.home-grid\.home-grid-flow\s*\{[^}]*repeat\(6, minmax\(0, 1fr\)\)/)
     assert.match(harborCss, /\.nt-clock\s*\{[^}]*font-variant-numeric:\s*tabular-nums/)
     assert.match(harborCss, /@media \(max-width: 980px\)/)
 

@@ -1,6 +1,7 @@
 // Settings › Tabs › Show the Home bookmarks on a new tab (`home.grid`,
 // HomeGrid.swift, Bookmarks.homeSites): the sites of the top-level bookmark
-// folder called Home, sixteen at most, as tiles under an empty tab's field.
+// folder called Home, eighteen at most (three rows of six), each address
+// once, as tiles under an empty tab's field.
 // The window's state carries them while the row is on (the interface draws
 // them: src/ui/tabs/HomeGrid.tsx).
 // Oriel's own (carpa, 27 Nov 2026): turned on, the folder is made when there
@@ -17,19 +18,23 @@ import { registerSlice, allControllers } from '../views/window'
 import { bookmarks } from '../data/store'
 import { homeFolder } from '../data/bookmarks'
 import { iconFor } from '../data/icons'
+import { HOME_TILES_MAX } from '../../shared/sites'
 
-export interface HomeSite { id: string; title: string; url: string; favicon?: string }
+export interface HomeSite { id: string; title: string; url: string; favicon?: string; named?: boolean }
 
 function homeSites(): HomeSite[] {
   const roots = bookmarks().roots
   const home = homeFolder(roots)
   const homeLinks = (home?.children ?? []).filter(n => n.url != null)
   const source = homeLinks.length ? homeLinks : roots.filter(n => n.url != null)
-  return source.slice(0, 16).map(n => ({
+  const seen = new Set<string>()
+  const once = source.filter(n => !seen.has(n.url!) && !!seen.add(n.url!))
+  return once.slice(0, HOME_TILES_MAX).map(n => ({
     id: n.id,
     title: n.title,
     url: n.url!,
     favicon: iconFor(n.url!),
+    named: n.named,
   }))
 }
 

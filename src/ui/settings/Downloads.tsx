@@ -8,6 +8,7 @@
 // stays on it.
 
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js'
+import { createStore, reconcile } from 'solid-js/store'
 import type { DownloadEntry } from '../../shared/modules/settings'
 import type { OverlayLayer } from '../../shared/state'
 import { state, cmd } from '../lib/store'
@@ -260,6 +261,15 @@ export function summaryOf(data: Listed | null): string {
   return data ? `Files go to ${data.folderName || 'Downloads'}` : ''
 }
 
+/** The list as it last came, each download kept by its id: news of a file
+ * coming in updates its row in place. Made afresh, the row (and the Cancel
+ * under the pointer) was replaced many times a second, and a click pressed
+ * on one button and let go on another never happened. */
+function listedSignal(): [() => Listed | null, (l: Listed) => void] {
+  const [store, setStore] = createStore<{ listed: Listed | null }>({ listed: null })
+  return [() => store.listed, l => setStore('listed', reconcile(l, { key: 'id' }))]
+}
+
 /** The list, asked for one request at a time: news while one is on its way
  * asks once more after it. A download sends news many times a second, and
  * answers overtaking each other had the bar going back and forth. */
@@ -305,7 +315,7 @@ export function DownloadsList(p: { data: Listed | null; run: (command: string, i
 
 /** oriel://downloads: 56px header + 704px centered column + 44px search. */
 export function DownloadsPage() {
-  const [data, setData] = createSignal<Listed | null>(null)
+  const [data, setData] = listedSignal()
   const [query, setQuery] = createSignal('')
   let huntEl: HTMLInputElement | undefined
   const load = lister(() => call<Listed>({ do: 'download.list' }), setData)
@@ -393,7 +403,7 @@ export function DownloadsPage() {
  * Shown by a download starting (a peek), it goes by itself after a few
  * seconds, unless the pointer is on it or it was clicked. */
 export function DownloadsFloat(p: { layer?: OverlayLayer }) {
-  const [data, setData] = createSignal<Listed | null>(null)
+  const [data, setData] = listedSignal()
   const load = lister(async () => await cmd({ do: 'download.list' }) as Listed, setData)
   // The store reconciles each download in place: read what moves in each,
   // not the list itself, or the card would stay as it first was.
@@ -418,13 +428,15 @@ export function DownloadsFloat(p: { layer?: OverlayLayer }) {
     void document.fonts.ready.then(() => requestAnimationFrame(fit))
   })
   createEffect(on(() => !!data()?.completed.length, () => requestAnimationFrame(fit), { defer: true }))
-  const peek = () => !!((p.layer as { data?: { peek?: boolean } } | undefined)?.data?.peek)
+  const peekData = () => (p.layer as { data?: { peek?: boolean; ms?: number } } | undefined)?.data
+  const peek = () => !!peekData()?.peek
+  const lasts = () => peekData()?.ms ?? 10_000
   let timer: ReturnType<typeof setTimeout> | undefined
   let held = false
   const arm = (ms: number) => { clearTimeout(timer); if (peek() && !held) timer = setTimeout(() => void cmd({ do: 'downloads.hide' }), ms) }
-  onMount(() => arm(5000))
+  onMount(() => arm(lasts()))
   // Another download starting while it shows by itself: it stays for it too.
-  createEffect(on(() => state.settings?.downloadsPeek ?? 0, () => arm(5000), { defer: true }))
+  createEffect(on(() => state.settings?.downloadsPeek ?? 0, () => arm(lasts()), { defer: true }))
   onCleanup(() => clearTimeout(timer))
   return (
     <div class="dlf" role="dialog" aria-label="Downloads"
@@ -459,25 +471,6 @@ function doorSays(): string {
   }
   if (s?.downloadsDone) return 'Downloads: all done'
   return 'Downloads'
-}
-
-/** Watches for newly started downloads in this window and opens the floating
- * downloads card—anchoring to the downloads button when visible,
- * or falling back to a screen-edge popup when the sidebar is hidden/fullscreen. */
-export function DownloadsPeek() {
-  createEffect(on(() => state.settings?.downloadsPeek ?? 0, (n, prior) => {
-    if (prior === undefined || !n || n === prior) return
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const btn = [...document.querySelectorAll<HTMLElement>('.fetch-door')].find(el => {
-        const r = el.getBoundingClientRect()
-        return r.width > 0 && r.height > 0
-      })
-      const r = btn?.getBoundingClientRect()
-      const anchor = r ? { x: r.left + r.width / 2, y: r.top } : undefined
-      void cmd({ do: 'downloads.show', peek: true, ...(anchor ? { anchor } : {}) })
-    }))
-  }))
-  return null
 }
 
 /** The downloads button (Fetching.swift:658-773 FetchDoor): at the column's
