@@ -97,6 +97,22 @@ describe('dragBoundary', () => {
     assert.equal(classifyDragPointer({ ...aboveWindow, tab: pinned }), 'in-window')
   })
 
+  it('opens a tab let go over its own page without Shift in a new window', () => {
+    assert.deepEqual(
+      resolveDragRelease({
+        id: 't1',
+        carrying: true,
+        onto: null,
+        split: { side: null, page: 't2', window: true },
+        detach: false,
+        to: null,
+        screenX: 600,
+        screenY: 400,
+      }),
+      { kind: 'detach', id: 't1', screenX: 600, screenY: 400, newWindow: true },
+    )
+  })
+
   it('resolves top tab strip release into detach, split, move, or noop', () => {
     assert.deepEqual(
       resolveDragRelease({

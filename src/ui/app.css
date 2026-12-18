@@ -86,6 +86,9 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 .window.col-right.room-left .side-room { left: var(--card-gap); }
 .window.col-right.room-right .card { right: calc(var(--side) + var(--room-w) + var(--card-gap)); }
 .window.col-right.room-right .side-room { right: var(--side); }
+/* In full screen, edge to edge on the left and up to the column on the right:
+   the full screen rule above put the card over the column. */
+:root[data-state="fullScreen"]:not([data-cards-full-screen="true"]) .window.col-right .card { left: 0; right: var(--side); }
 /* Top-Border Loading Bar: 4px progressive indicator spanning the topmost edge
    of the entire window in --accent. */
 .top-loading-bar {
@@ -299,7 +302,6 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 @media (max-width: 600px) {
   .reveal-strip { gap: 8px; }
   .reveal-end { gap: 8px; }
-  .reveal-strip .fullscreen-clock { display: none; }
 }
 /* The page's zoom (main/window/zoom.ts): the Mac's announcement, centred 30
    above the page's foot (studio/02 §4.6 Avviso: ground, hairline, 12, 15 / 9,
@@ -389,6 +391,9 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
   font-size: 13px; color: var(--secondary); animation: split-drop-in var(--dur-quick, 140ms) var(--ease-out); }
 .split-half span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .split-half.carried { background: var(--accent-wash); border-color: var(--accent); color: var(--ink); font-weight: 500; }
+/* Let go over the page without Shift: a window of its own. */
+.window-drop .split-half { align-content: center; gap: 6px; text-align: center; }
+.window-drop .split-half small { font-size: var(--fs-detail); font-weight: 400; color: var(--secondary); }
 
 /* The bookmarks bar (data/BookmarksBar.tsx) right above the page: the card,
    the room beside it and the loading line come down by its 30 (studio/01

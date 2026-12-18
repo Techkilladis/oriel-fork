@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { revealNavState } from '../src/ui/chrome/revealNav.ts'
+import { historyEntries, revealNavState } from '../src/ui/chrome/revealNav.ts'
 
 describe('Top-Edge Reveal Bar navigation state', () => {
   it('disables both Back and Forward when there is no active tab or the active tab is empty', () => {
@@ -29,5 +29,20 @@ describe('Top-Edge Reveal Bar navigation state', () => {
     const canBoth = revealNavState({ empty: false, canGoBack: true, canGoForward: true })
     assert.equal(canBoth.back.disabled, false)
     assert.equal(canBoth.forward.disabled, false)
+  })
+})
+
+describe('Back and Forward held down: the history of the tab', () => {
+  it('lists each page that way by title, the address standing in for a missing title, then the full history', () => {
+    const entries = historyEntries([{ index: 3, title: 'Numbers', url: 'https://iana.org/numbers' }, { index: 2, title: '', url: 'https://example.org/' }], 't1')
+    assert.deepEqual(entries.map(e => e.label), ['Numbers', 'https://example.org/', undefined, 'Show Full History'])
+    assert.deepEqual(entries[0].act, { cmd: { do: 'tab.goToIndex', index: 3, id: 't1' } })
+    assert.deepEqual(entries[1].act, { cmd: { do: 'tab.goToIndex', index: 2, id: 't1' } })
+    assert.equal(entries[2].separator, true)
+    assert.deepEqual(entries[3].act, { cmd: { do: 'history.show' } })
+  })
+
+  it('shows nothing with no page that way', () => {
+    assert.deepEqual(historyEntries([]), [])
   })
 })

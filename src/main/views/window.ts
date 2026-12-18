@@ -6,7 +6,7 @@
 // The model is the truth; this sends the window's slice to both interface
 // roots as patches.
 
-import { BaseWindow, WebContentsView, nativeTheme, screen, session as electronSession, type Session, type WebContents } from 'electron'
+import { app, BaseWindow, WebContentsView, nativeTheme, screen, session as electronSession, webContents, type Session, type WebContents } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ID, OverlayLayer, Rect, WindowState } from '../../shared/state'
@@ -179,7 +179,7 @@ export class WindowController {
     this.base.on('restore', () => rest(false))
     this.base.on('show', () => { rest(false); raiseController(this) })
     this.base.on('maximize', () => rest(false))
-    this.base.on('focus', () => { rest(false); raiseController(this) })
+    this.base.on('focus', () => { rest(false); raiseController(this); this.keepKeys() })
 
     this.layout()
     // The frame is read again first, so the margin is right before the pages move.
@@ -371,6 +371,7 @@ export class WindowController {
 
   /** Attach the pages that have a slot, detach the rest. */
   placePages(): void {
+    this.keepKeys()
     const want = new Set<ID>()
     for (const id of this.slots.keys()) {
       const tab = model.tabs.get(id)
@@ -601,6 +602,12 @@ export class WindowController {
   /** A page is in its own full screen in this window. */
   isFilling(): boolean { return !!this.filling }
 
+  /** The page in its own full screen, if one is. */
+  fillingContents(): WebContents | null {
+    const wc = this.filling ? runtimes.get(this.filling)?.view?.webContents : undefined
+    return wc && !wc.isDestroyed() ? wc : null
+  }
+
   /** Room beside the page for another view (the extensions' side panel,
    * studio/02 §4.1): the card gets narrower on that side and `place` is
    * told where the room is, now and whenever it moves; null gives it back
@@ -655,8 +662,37 @@ export class WindowController {
 
   focusPage(): void {
     const rt = this.activeRuntime()
-    if (rt?.view && !rt.record?.empty) rt.view.webContents.focus()
-    else this.ui.webContents.focus()
+    // A page not yet in the window can't take the keys: the interface keeps them meanwhile.
+    if (rt?.view && !rt.record?.empty && this.base.contentView.children.includes(rt.view)) rt.view.webContents.focus()
+    else if (!this.ui.webContents.isDestroyed()) this.ui.webContents.focus()
+  }
+
+  /** The last of this window's views that had the keys (the hook after the class). */
+  lastKeys: WebContents | null = null
+  private keysTimer: NodeJS.Timeout | null = null
+
+  /** Whether one of this window's views is this one. */
+  holds(wc: WebContents): boolean {
+    return !this.base.isDestroyed() && this.base.contentView.children.some(v => (v as WebContentsView).webContents === wc)
+  }
+
+  /** Never a window in front with no view holding the keys. Windows gives the
+   * window back its activation (Alt+Tab, the taskbar, a window closed over it)
+   * without giving Chromium's views their focus back, and a view taken out of
+   * the window takes the keys with it: then every shortcut (Ctrl+T, Ctrl+N,
+   * Ctrl+Shift+N) went nowhere until a click in the window. */
+  keepKeys(): void {
+    if (this.keysTimer) return
+    this.keysTimer = setTimeout(() => {
+      this.keysTimer = null
+      if (this.base.isDestroyed() || !this.base.isFocused()) return
+      const now = webContents.getFocusedWebContents()
+      if (now && !now.isDestroyed()) return
+      const last = this.lastKeys
+      const seen = !!last && !last.isDestroyed() && this.holds(last) && (last !== this.overlay.webContents || !!this.overlayRect)
+      if (seen) last!.focus()
+      else this.focusPage()
+    }, 30)
   }
 
   /** Offset of the sender view within this window's content bounds (non-zero when sent from a positioned overlay such as FoldLayer). */
@@ -668,6 +704,15 @@ export class WindowController {
     return { x: 0, y: 0 }
   }
 }
+
+// Which view of a window has the keys, for every view a window holds (the
+// interface, the overlay, pages, an extension's popup, a side panel, a peek):
+// the one that had them gets them back, and one that goes (closed, taken out
+// of the window, moved to another) never leaves its window without keys.
+app.on('web-contents-created', (_e, wc) => {
+  wc.on('focus', () => { for (const c of controllers.values()) if (c.holds(wc)) c.lastKeys = wc })
+  wc.on('blur', () => { for (const c of controllers.values()) if (!c.base.isDestroyed() && c.base.isFocused()) c.keepKeys() })
+})
 
 /** The window's own parts, sent again together on mark('window'). */
 const WINDOW_KEYS = ['chrome', 'look', 'focused', 'maximized', 'fullScreen', 'controlsWidth']

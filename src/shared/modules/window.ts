@@ -81,6 +81,8 @@ export interface SplitDropHint {
   panes: { title: string; carried: boolean }[]
   /** The page let go on (the one in front, or the one from before the press). */
   page: string
+  /** Let go here, the carried tab opens in a window of its own (no Shift held), not beside the page. */
+  window?: boolean
 }
 
 declare module '../state' {

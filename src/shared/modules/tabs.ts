@@ -41,8 +41,10 @@ declare module '../commands' {
     'tab.group': { ids: ID[]; group: ID | null }
     /** Move to Space (§7.31). */
     'tab.toSpace': { ids: ID[]; space: ID }
-    /** Detach an ordinary tab into a new window at screen drop coordinates. */
-    'tab.detach': { id: ID; screenX: number; screenY: number }
+    /** Detach an ordinary tab into a new window at screen drop coordinates.
+     * `newWindow`: let go over its own window's page, always a new window,
+     * in full screen or maximized as the window it left. */
+    'tab.detach': { id: ID; screenX: number; screenY: number; newWindow?: boolean }
     /** Query what dropping a dragged tab at screen coordinates would do. */
     'tab.dragTarget': { id: ID; screenX: number; screenY: number }
     // pins (§6)

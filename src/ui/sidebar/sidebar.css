@@ -337,6 +337,9 @@
 /* the folded column out over the page: unified translucent frame material, concentric radii */
 .fold-out { position: fixed; top: 0; bottom: 0; left: 0; max-width: calc(100vw - 16px); background: var(--raised); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--hairline); box-shadow: var(--shadow-lg); transform: translateX(0); }
 .fold-out.right { left: auto; right: 0; box-shadow: var(--shadow-lg); }
+/* A tab carried from the column out over the page: the drop drawn beside it (Fold.tsx). */
+.fold-drop { position: fixed; pointer-events: none; }
+.fold-drop .split-drop { position: absolute; }
 @media (prefers-reduced-transparency: reduce) {
   .fold-out { background: var(--frame); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }

@@ -27,6 +27,7 @@ import { TabField, tabFieldText, fieldTextWidth } from '../field/TabField'
 import { AddressLine } from '../field/AddressLine'
 import { press as carryPress, lifted, stripMark } from './drag'
 import { DragDetachPreview } from '../chrome/DragDetachPreview'
+import { historyHold } from '../chrome/historyHold'
 
 const TAB = 186, MIN = 36, TITLED = 104, PIN = 30, PLUS = 30, HOLD = 40, GAP = 2, AFTER = 8
 
@@ -248,10 +249,10 @@ export function TabBar() {
   const Helm = () => (
     <div class="strip-helm">
       <Show when={!pref('helm.back.hidden', false)}>
-        <button class="door" disabled={!back()} title="Back   Ctrl+Backspace" onClick={() => void cmd({ do: 'tab.back' })}><G.chevronLeft pt={11} weight="medium" /></button>
+        <button class="door" disabled={!back()} title="Back   Ctrl+Backspace" {...historyHold('back', () => void cmd({ do: 'tab.back' }), () => tab()?.id)}><G.chevronLeft pt={11} weight="medium" /></button>
       </Show>
       <Show when={!pref('helm.forward.hidden', false)}>
-        <button class="door" disabled={!forward()} title="Forward   Ctrl+Shift+Backspace" onClick={() => void cmd({ do: 'tab.forward' })}><G.chevronRight pt={11} weight="medium" /></button>
+        <button class="door" disabled={!forward()} title="Forward   Ctrl+Shift+Backspace" {...historyHold('forward', () => void cmd({ do: 'tab.forward' }), () => tab()?.id)}><G.chevronRight pt={11} weight="medium" /></button>
       </Show>
       <Show when={!pref('helm.reload.hidden', false)}>
         <button class="door" disabled={!tab() || tab()!.empty} title={tab()?.loading ? 'Stop   Esc' : 'Reload   Ctrl+R'}

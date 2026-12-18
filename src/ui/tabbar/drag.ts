@@ -13,7 +13,7 @@ import { createSignal, batch } from 'solid-js'
 import { state, cmd } from '../lib/store'
 import type { Rect as BoundsRect, TabView } from '../../shared/state'
 import type { SplitDropHint } from '../../shared/modules/window'
-import { splitHintAt, canSplitWith } from '../chrome/SplitDrop'
+import { pageDropHint, canSplitWith, foldedPage } from '../chrome/SplitDrop'
 import { setDropTarget } from '../sidebar/ui'
 import { pref } from '../sidebar/derive'
 import { classifyDragPointer, createDragTargetTracker, resolveDragRelease, windowRelativePoint } from '../lib/dragBoundary'
@@ -162,7 +162,11 @@ function overPage(tab: TabView, x: number, y: number, dx: number, dy: number): b
   // comes back, to be split with (TabDrag.bringBack, §8.17).
   const opened = state.activeID === tab.id
   const page = opened && held.cameFrom && held.cameFrom !== tab.id ? held.cameFrom : state.activeID ?? null
-  const hint = splitHintAt(x, y, tab, held.split?.side ?? null, page)
+  // The strip out over a folded window's page (in the overlay): the page is the rest of the window, in the window's measures.
+  const wb = state.sidebar.folded ? held.winBounds : null
+  const at = wb ? foldedPage(wb) : null
+  const px = wb ? held.last.screenX - wb.x : x, py = wb ? held.last.screenY - wb.y : y
+  const hint = pageDropHint(px, py, tab, held.shift, held.split?.side ?? null, page, at)
   if (hint && opened && page && page !== tab.id && !held.broughtBack) { held.broughtBack = true; void cmd({ do: 'tab.select', id: page }) }
   const was = held.split
   held.split = hint
@@ -170,7 +174,7 @@ function overPage(tab: TabView, x: number, y: number, dx: number, dy: number): b
     if (was) void cmd({ do: 'split.dropHint', hint: null })
     return false
   }
-  if (!was || was.side !== hint.side || was.rect.width !== hint.rect.width || was.rect.x !== hint.rect.x) void cmd({ do: 'split.dropHint', hint })
+  if (!was || was.side !== hint.side || !!was.window !== !!hint.window || was.rect.width !== hint.rect.width || was.rect.x !== hint.rect.x) void cmd({ do: 'split.dropHint', hint })
   held.onto = null
   held.to = null
   batch(() => { setLifted({ id: tab.id, dx, dy: Math.max(-6, Math.min(6, dy)), faded: true }); setStripMark(null); setDropTarget(null) })
@@ -263,7 +267,7 @@ function onUp(): void {
   window.addEventListener('click', swallow, { capture: true, once: true })
   setTimeout(() => window.removeEventListener('click', swallow, true), 0)
   if (action.kind === 'split') void cmd({ do: 'split.pair', id: action.id, side: action.side, target: action.target })
-  else if (action.kind === 'detach') void cmd({ do: 'tab.detach', id: action.id, screenX: action.screenX, screenY: action.screenY })
+  else if (action.kind === 'detach') void cmd({ do: 'tab.detach', id: action.id, screenX: action.screenX, screenY: action.screenY, newWindow: action.newWindow })
   else if (action.kind === 'move') void cmd({ do: 'tab.move', id: action.id, to: action.to })
 }
 

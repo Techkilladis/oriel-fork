@@ -16,6 +16,9 @@ import { putToSleep } from './sleep'
 import { focusPageSoon } from './focus'
 
 const win = (c: WindowController) => c.record
+
+interface HistoryEntry { index: number; title: string; url: string }
+const HISTORY_MOST = 12
 const resolve = (input: string) => (internalKind(input.trim()) ? input.trim() : resolveInput(input, model.pref<string>('search.engine')).url)
 
 // tabs
@@ -92,6 +95,19 @@ handle('tab.go', ({ id, input }, ctx) => {
 
 handle('tab.back', ({ id }, ctx) => tabRuntime(need(ctx), id)?.contents?.navigationHistory.goBack())
 handle('tab.forward', ({ id }, ctx) => tabRuntime(need(ctx), id)?.contents?.navigationHistory.goForward())
+/** A long press on Back or Forward (as Chrome's): the pages that way, nearest first, at most 12. */
+handle('tab.history', ({ id, dir }, ctx): HistoryEntry[] => {
+  const h = tabRuntime(need(ctx), id)?.contents?.navigationHistory
+  if (!h) return []
+  const at = h.getActiveIndex()
+  const all = h.getAllEntries().map((e, index) => ({ index, title: e.title, url: e.url }))
+  const way = dir === 'back' ? all.slice(0, Math.max(0, at)).reverse() : all.slice(at + 1)
+  return way.slice(0, HISTORY_MOST)
+})
+handle('tab.goToIndex', ({ id, index }, ctx) => {
+  const h = tabRuntime(need(ctx), id)?.contents?.navigationHistory
+  if (h && Number.isInteger(index) && index >= 0 && index < h.length() && index !== h.getActiveIndex()) h.goToIndex(index)
+})
 handle('tab.reload', ({ id, hard }, ctx) => tabRuntime(need(ctx), id)?.reload(hard))
 handle('tab.stop', ({ id }, ctx) => tabRuntime(need(ctx), id)?.contents?.stop())
 handle('tab.move', ({ id, to }, ctx) => model.moveTab(win(need(ctx)), id, to))
@@ -155,12 +171,13 @@ handle('tab.dragTarget', ({ id, screenX, screenY }, ctx) => {
   return classifyDragTarget(windowHitCandidates(), src.record.id, { x: screenX, y: screenY }, tab, count)
 })
 
-handle('tab.detach', ({ id, screenX, screenY }, ctx) => {
+handle('tab.detach', ({ id, screenX, screenY, newWindow }, ctx) => {
   const src = need(ctx)
   const tab = model.tabs.get(id)
   if (!tab || tab.win !== src.record.id || tab.pinID || tab.letter) return false
 
-  const hit = findCompatibleDropTarget(
+  // Let go over its own window's page: a new window, never one behind it.
+  const hit = newWindow ? null : findCompatibleDropTarget(
     windowHitCandidates(),
     src.record.id,
     { x: screenX, y: screenY },
@@ -182,7 +199,10 @@ handle('tab.detach', ({ id, screenX, screenY }, ctx) => {
 
   const kind = frameKind(src.chrome)
   const margin = kind === 'drawn' ? ROOM : { top: 0, right: 0, bottom: 0, left: 0 }
-  const isMaxOrFull = src.base.isMaximized() || src.frame.isFullScreen()
+  // The new window as the one it came from: in full screen from a full screen, maximized from a maximized one.
+  const full = src.frame.isFullScreen()
+  const maximized = !full && src.base.isMaximized()
+  const isMaxOrFull = maximized || full
   const sourceSize = isMaxOrFull ? null : src.frame.visual()
   const workArea = screen.getDisplayNearestPoint({ x: Math.round(screenX), y: Math.round(screenY) }).workArea
   const bounds = computeDetachedWindowBounds({
@@ -192,7 +212,13 @@ handle('tab.detach', ({ id, screenX, screenY }, ctx) => {
     margin,
   })
 
-  const dest = openWindow({ shy: !!tab.shy, restore: false, bounds, fullScreen: false })
+  const dest = openWindow({ shy: !!tab.shy, restore: false, bounds, fullScreen: full })
+  // Maximized once it is on screen (the window shows when its interface has loaded), and the keys to the page carried there.
+  dest.ui.webContents.once('did-finish-load', () => setImmediate(() => {
+    if (dest.base.isDestroyed()) return
+    if (maximized) dest.frame.maximize()
+    focusPageSoon(dest)
+  }))
   src.detachView(id)
   const res = model.detachTab(src.record, id, dest.record, true)
   if (!res) {

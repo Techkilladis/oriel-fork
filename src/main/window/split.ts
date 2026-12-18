@@ -10,6 +10,7 @@ import { handle } from '../router'
 import { model, type WindowRecord } from '../model/model'
 import { need } from '../context'
 import { allControllers, overlayFree, type WindowController } from '../views/window'
+import { foldDrop } from './edges'
 
 /** TabSplit.most */
 export const MOST = 4
@@ -110,6 +111,8 @@ const showingDrop = (c: WindowController) => c.overlayLayer.kind === 'panel' && 
 
 handle('split.dropHint', ({ hint }, ctx) => {
   const c = need(ctx)
+  // Carried from the column out over a folded window: drawn beside it.
+  if (c.overlayLayer.kind === 'fold') { foldDrop(c, hint); return }
   if (!hint) { if (showingDrop(c)) c.sendOverlay({ kind: 'none' }); return }
   // Something else over the page (the field, a menu) goes first.
   if (!overlayFree(c.overlayLayer) && !showingDrop(c)) return

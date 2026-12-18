@@ -59,7 +59,7 @@ export interface DragReleaseInput {
   id: string
   carrying: boolean
   onto: string | null
-  split: { side: 'left' | 'right' | null; page: string } | null
+  split: { side: 'left' | 'right' | null; page: string; window?: boolean } | null
   detach: boolean
   to: number | null
   screenX: number
@@ -69,7 +69,7 @@ export interface DragReleaseInput {
 export type DragReleaseAction =
   | { kind: 'click' }
   | { kind: 'split'; id: string; side: 'left' | 'right'; target: string }
-  | { kind: 'detach'; id: string; screenX: number; screenY: number }
+  | { kind: 'detach'; id: string; screenX: number; screenY: number; newWindow?: boolean }
   | { kind: 'move'; id: string; to: number }
   | { kind: 'noop' }
 
@@ -77,6 +77,8 @@ export type DragReleaseAction =
 export function resolveDragRelease(input: DragReleaseInput): DragReleaseAction {
   if (!input.carrying) return { kind: 'click' }
   if (input.onto) return { kind: 'split', id: input.id, side: 'right', target: input.onto }
+  // Over its own window's page without Shift: a window of its own.
+  if (input.split?.window) return { kind: 'detach', id: input.id, screenX: input.screenX, screenY: input.screenY, newWindow: true }
   if (input.split?.side) return { kind: 'split', id: input.id, side: input.split.side, target: input.split.page }
   if (input.detach) return { kind: 'detach', id: input.id, screenX: input.screenX, screenY: input.screenY }
   if (input.to !== null) return { kind: 'move', id: input.id, to: input.to }

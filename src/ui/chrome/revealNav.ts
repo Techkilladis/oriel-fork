@@ -1,4 +1,5 @@
 import type { TabView } from '../../shared/state'
+import type { Entry } from '../menus/bridge'
 
 export interface RevealNavButtonState {
   disabled: boolean
@@ -32,4 +33,19 @@ export function revealNavState(
       command: { do: 'tab.forward' },
     },
   }
+}
+
+/** One page of a tab's history (tab.history), nearest first. */
+export interface HistoryEntry { index: number; title: string; url: string }
+
+/** The long press's menu for a tab's history that way (chrome/historyHold.ts):
+ * each page by its title (its address without one), then the whole history;
+ * with no page that way, nothing to show. */
+export function historyEntries(list: HistoryEntry[], id?: string): Entry[] {
+  if (!list.length) return []
+  return [
+    ...list.map(e => ({ label: e.title || e.url, act: { cmd: { do: 'tab.goToIndex', index: e.index, id } } }) as Entry),
+    { separator: true },
+    { label: 'Show Full History', accel: 'Ctrl+H', act: { cmd: { do: 'history.show' } } },
+  ]
 }
