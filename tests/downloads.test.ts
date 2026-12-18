@@ -195,7 +195,7 @@ describe('synthetic update download entry', () => {
     assert.equal(cancelled, 1)
   })
 
-  it('surfaces Downloads peek on startUpdateDownload and automatically minimizes it after 5 seconds without interrupting the download', () => {
+  it('surfaces Downloads peek on startUpdateDownload and automatically minimizes it after 10 seconds without interrupting the download', () => {
     let nowMs = 1_700_000_000_000
     let nextTimerId = 1
     const timers = new Map<number, { at: number; fn: () => void }>()
@@ -241,16 +241,31 @@ describe('synthetic update download entry', () => {
     assert.equal(hiddenWindows.length, 0)
     assert.equal(core.listed().current.length, 1)
 
-    // Still open just before 5 seconds
-    advanceBy(4999)
+    // Still open just before 10 seconds
+    advanceBy(9999)
     assert.equal(core.isPeekOpen('win-1'), true)
     assert.equal(hiddenWindows.length, 0)
 
-    // Automatically minimizes/closes at 5 seconds without interrupting the active download
+    // Automatically minimizes/closes at 10 seconds without interrupting the active download
     advanceBy(1)
     assert.equal(core.isPeekOpen('win-1'), false)
     assert.deepEqual(hiddenWindows, ['win-1'])
     assert.equal(core.listed().current.length, 1)
     assert.equal(core.listed().current[0].state, 'downloading')
+  })
+
+  it('asks the window to show the card itself the moment a file starts, without waiting on the chrome', () => {
+    const shown: string[] = []
+    const { core } = makeDeps({ onShowPeek: (winId) => { shown.push(winId) } })
+    core.addLive('dl-1', { id: 'dl-1', name: 'Firefox Setup.exe', from: 'mozilla.org', received: 0, total: 100, state: 'downloading', canResume: false, canRetry: true, date: 0 }, { shy: false, winId: 'win-1' })
+    assert.deepEqual(shown, ['win-1'])
+    assert.equal(core.isPeekOpen('win-1'), true)
+  })
+
+  it('never shows the card when Settings turns the peek off', () => {
+    const shown: string[] = []
+    const { core } = makeDeps({ getPref: <T,>(key: string) => (key === 'downloads.peek' ? false : undefined) as T, onShowPeek: (winId) => { shown.push(winId) } })
+    core.addLive('dl-1', { id: 'dl-1', name: 'a.zip', from: 'x', received: 0, total: 1, state: 'downloading', canResume: false, canRetry: false, date: 0 }, { shy: false, winId: 'win-1' })
+    assert.deepEqual(shown, [])
   })
 })

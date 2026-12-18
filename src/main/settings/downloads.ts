@@ -26,7 +26,7 @@ import { allControllers, registerSlice, type WindowController } from '../views/w
 import { openInternal, scheme, tellPages } from './internal'
 import { downloadsFolder, probeAnswers, said } from './prefs'
 import { markAllSettings, settingsPart, showPanel, hidePanel, markSettings } from './slice'
-import { createDownloadsCore } from './downloadsCore'
+import { createDownloadsCore, PEEK_AUTO_HIDE_MS } from './downloadsCore'
 
 /** downloads.json, as Loot.swift writes it: date in seconds since 2001;
  * `size` (bytes) is Oriel's, for the list. */
@@ -86,6 +86,7 @@ const core = createDownloadsCore({
     const c = allControllers().find(w => w.record.id === winId)
     if (c) { hidePanel(c, 'settings.downloads'); markSettings(c) }
   },
+  onShowPeek: (winId) => { peekIn(winId) },
   getKeptEntries: () => keptList().map((k): DownloadEntry => {
     const seen = k.path ? lookAt(k.path) : { there: false }
     return {
@@ -485,40 +486,74 @@ export function forgetDownloadAddresses(): void {
   core.notifyChanged()
 }
 
+/** The card by the button, in its place by the window's foot. A peek's
+ * card puts itself away after a while (DownloadsFloat), unless the pointer
+ * is on it. */
+function showCard(c: WindowController, peek: boolean): void {
+  if (!peek) core.holdPeek(c.record.id)
+  open.add(c.record.id)
+  watchCards()
+  const b = c.base.getContentBounds()
+  const m = c.frame.margin()
+  // Bigger with Oriel's text size (Settings › Appearance).
+  const width = Math.round(372 * textScale()), height = Math.round(440 * textScale())
+  const x = Math.max(m.left + 8, b.width - m.right - width - 12)
+  const top = false
+  const y = Math.max(m.top + 8, b.height - m.bottom - height - 12)
+  // Its bottom edge stays put as the card fits what it holds (downloads.fit).
+  cards.set(c.record.id, { x, width, top, edge: y + height, most: height })
+  showPanel(c, 'settings.downloads', { x, y, width, height }, peek ? { peek: true, ms: PEEK_AUTO_HIDE_MS } : undefined)
+  markSettings(c)
+}
+
+/** Nothing else floating over the page (a menu, the field, the folded
+ * column, another panel) and no page filling the screen. */
+const free = (c: WindowController) => c.overlayLayer.kind === 'none' && !c.isFilling()
+
+/** A file starting shows the card in its window, whichever way Downloads
+ * opens (06 §3.2), so a download never starts unnoticed. It never covers
+ * anything else floating there: it waits for that to go, for as long as
+ * the peek lasts, rather than not showing at all. Shown, its time starts
+ * then (DownloadsFloat). */
+const peekWaits = new Set<ID>()
+let peekTimer: NodeJS.Timeout | null = null
+function peekIn(winId: ID): void {
+  const c = allControllers().find(w => w.record.id === winId)
+  if (!c) return
+  // Up already: the card times itself, and starts over for this file too.
+  if (open.has(winId)) { core.holdPeek(winId); return }
+  if (free(c)) { core.holdPeek(winId); showCard(c, true); return }
+  peekWaits.add(winId)
+  if (peekTimer) return
+  peekTimer = setInterval(() => {
+    for (const id of peekWaits) {
+      const w = allControllers().find(x => x.record.id === id)
+      // The peek's time ran out, or the card opened some other way.
+      if (!w || !core.isPeekOpen(id) || open.has(id)) { peekWaits.delete(id); continue }
+      if (free(w)) { peekWaits.delete(id); core.holdPeek(id); showCard(w, true) }
+    }
+    if (!peekWaits.size && peekTimer) { clearInterval(peekTimer); peekTimer = null }
+  }, 250)
+  peekTimer.unref?.()
+}
+
 /** Downloads, wherever Settings › Downloads › Open Downloads says; the
  * button toggles what it opened, Ctrl+J only ever shows (Browser.showDownloads). */
 handle('downloads.show', async ({ toggle, peek }, ctx) => {
   const c = need(ctx)
+  if (peek) { peekIn(c.record.id); return { open: open.has(c.record.id) } }
   const where = model.pref<string>('downloads.open')
-  // A download starting (peek) floats the card whichever way
-  // Downloads opens, and never over anything else floating there.
-  if (peek) {
-    if (open.has(c.record.id)) return { open: true }
-    if (c.overlayLayer.kind !== 'none') return { open: false }
-  } else if (where !== 'popover' && where !== 'panel') {
+  if (where !== 'popover' && where !== 'panel') {
     // The side panel isn't there yet: "In the side panel" floats the card.
     return { tab: await openInternal(c, `${scheme}://downloads`) }
   }
-  const on = peek ? true : toggle ? !open.has(c.record.id) : true
-  if (on) {
-    if (!peek) core.holdPeek(c.record.id)
-    open.add(c.record.id)
-    watchCards()
-    const b = c.base.getContentBounds()
-    const m = c.frame.margin()
-    // Bigger with Oriel's text size (Settings › Appearance).
-    const width = Math.round(372 * textScale()), height = Math.round(440 * textScale())
-    const x = Math.max(m.left + 8, b.width - m.right - width - 12)
-    const top = false
-    const y = Math.max(m.top + 8, b.height - m.bottom - height - 12)
-    // Its bottom edge stays put as the card fits what it holds (downloads.fit).
-    cards.set(c.record.id, { x, width, top, edge: y + height, most: height })
-    showPanel(c, 'settings.downloads', { x, y, width, height }, { peek: !!peek })
-  } else {
+  const on = toggle ? !open.has(c.record.id) : true
+  if (on) showCard(c, false)
+  else {
     open.delete(c.record.id)
     hidePanel(c, 'settings.downloads')
+    markSettings(c)
   }
-  markSettings(c)
   return { open: on }
 })
 

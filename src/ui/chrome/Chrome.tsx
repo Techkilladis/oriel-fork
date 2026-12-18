@@ -16,7 +16,6 @@ import { foldSlide } from './slide'
 import { capBand, cornerRight } from '../data/where'
 import { BookmarksBar, barShown } from '../data/BookmarksBar'
 import { TopLoadingBar } from './LoadingBar'
-import { DownloadsPeek } from '../settings/Downloads'
 import { CardBar, barHoldsButtons } from './CardBar'
 import { cornerDoorsWidth } from '../data/where'
 
@@ -211,7 +210,6 @@ export function ChromeRoot() {
       </Show>
       {/* Behind a page going into its own full screen: black comes up as it grows, goes as it comes back. */}
       <div class="curtain" classList={{ up: state.curtain === 'on' }} />
-      <DownloadsPeek />
     </div>
   )
 }

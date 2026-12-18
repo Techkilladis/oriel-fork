@@ -18,6 +18,8 @@ export interface BookmarkNode {
   title: string
   url?: string
   children?: BookmarkNode[]
+  /** Renamed by you: a tile shows this title, not the site's own name (src/shared/sites.ts). */
+  named?: boolean
 }
 
 /** One kept password as a list needs it: never the secret (Vault.Kept). */

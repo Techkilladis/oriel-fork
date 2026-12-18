@@ -54,6 +54,7 @@ function pretty(u: URL): string {
 function clean(n: BookmarkNode): BookmarkNode {
   const out: BookmarkNode = { id: n.id, title: n.title }
   if (n.url != null) out.url = n.url
+  if (n.named) out.named = true
   if (n.children) out.children = n.children.map(clean)
   return out
 }
@@ -168,7 +169,10 @@ export class Bookmarks {
 
   rename(id: string, title: string): void {
     const roots = structuredClone(this.roots)
-    const walk = (nodes: BookmarkNode[]) => nodes.forEach(n => { if (n.id === id) n.title = title; walk(n.children ?? []) })
+    const walk = (nodes: BookmarkNode[]) => nodes.forEach(n => {
+      if (n.id === id) { n.title = title; if (n.url != null && title.trim()) n.named = true; else delete n.named }
+      walk(n.children ?? [])
+    })
     walk(roots)
     this.set(roots)
   }
